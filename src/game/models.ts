@@ -213,6 +213,14 @@ export function buildArtifactModel(shape: ArtifactShape, color: number): THREE.O
       b.rotation.y = 0.3;
       break;
     }
+    case 'casing': {
+      // Polished white limestone casing block with the pyramid's sloping outer face
+      const shape = new THREE.Shape([new THREE.Vector2(-0.2, -0.13), new THREE.Vector2(0.2, -0.13), new THREE.Vector2(0.2, 0.13), new THREE.Vector2(0.02, 0.13)]);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.28, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 });
+      geo.translate(0, 0, -0.14);
+      add(geo, std(0xfbf7ec, { roughness: 0.35, emissive: 0x2a2620 }));
+      break;
+    }
     case 'chisel': {
       add(new THREE.BoxGeometry(0.035, 0.36, 0.035), std(color, { metalness: 0.7, roughness: 0.35 }), [0, 0, 0], [0, 0, 0.6]);
       add(new THREE.SphereGeometry(0.08, 10, 8), std(0x8a8070, { flatShading: true, roughness: 1 }), [0.16, 0.08, 0]);

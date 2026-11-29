@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { VRButton } from 'three/examples/jsm/webxr/VRButton.js';
 import { PanoramaBackdrop } from './panorama';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import MODEL_ASPECTS from '../data/modelAspects.json';
 
 /** Camera height the panoramas were painted from (metres). */
 const EYE_HEIGHT = 1.6;
@@ -74,6 +76,8 @@ export class Engine {
   private hemi: THREE.HemisphereLight;
   private sun: THREE.DirectionalLight;
   private textureLoader = new THREE.TextureLoader();
+  private gltf = new GLTFLoader();
+  private modelCache = new Map<string, Promise<THREE.Object3D>>();
   private backdrop = new PanoramaBackdrop(EYE_HEIGHT, SPAWN);
   private panoToken = 0;
   private panoTextures = new Map<string, THREE.Texture>();
@@ -219,8 +223,8 @@ export class Engine {
     this.scene.fog = pano ? null : new THREE.Fog(z.fog, id === 'nile' ? 20 : 30, id === 'egypt' ? 160 : 90);
     const indoorDim = id === 'nile' && !pano;
     this.hemi.color.set(id === 'treehouse' && pano ? 0xffe2b8 : indoorDim ? 0xfff0dd : 0xffffff);
-    this.hemi.intensity = indoorDim ? 1.0 : 1.3;
-    this.sun.intensity = indoorDim ? 0.6 : id === 'treehouse' && pano ? 1.4 : id === 'egypt' ? 3 : 2.4;
+    this.hemi.intensity = indoorDim ? 1.0 : pano ? 2.6 : 1.3; // painted scenes are bright; light 3D models to match
+    this.sun.intensity = indoorDim ? 0.6 : id === 'treehouse' && pano ? 1.4 : pano ? 2.6 : id === 'egypt' ? 3 : 2.4;
     this.setPanorama(z.panorama, z.panoramaYaw ?? 0);
 
     const { group, floor } = buildZone(id, pano);
@@ -241,9 +245,12 @@ export class Engine {
     };
     for (const p0 of propsInZone(id)) {
       const p = place(p0, p0.id);
-      const g = this.sprite(`props/${p.image}.png`, p.height, { flat: p.flat, billboard: !p.fixed && !p.flat, shadow: !p.fixed && !p.flat && p.position[1] === 0 });
+      const g = p.model
+        ? this.model3d(p.model, p.height)
+        : this.sprite(`props/${p.image}.png`, p.height, { flat: p.flat, billboard: !p.fixed && !p.flat, shadow: !p.fixed && !p.flat && p.position[1] === 0 });
       g.position.set(...p.position);
-      if (p.fixed) g.lookAt(SPAWN.x, p.position[1], SPAWN.z);
+      if (p.fixed || p.model) g.lookAt(SPAWN.x, p.position[1], SPAWN.z);
+      if (p.model && p.turn) g.rotateY(THREE.MathUtils.degToRad(p.turn));
       this.dynamicGroup.add(g);
     }
 
@@ -287,6 +294,51 @@ export class Engine {
   }
 
 
+
+  /** A 3D museum model (public/assets/models/<slug>.glb) scaled to `height` metres, base at y=0. Fills in when loaded. */
+  private model3d(slug: string, height: number, shadow = true): THREE.Group {
+    const g = new THREE.Group();
+    if (!this.modelCache.has(slug)) {
+      this.modelCache.set(slug, this.gltf.loadAsync(`${BASE}assets/models/${slug}.glb`).then((res) => {
+        res.scene.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; }
+        });
+        return res.scene;
+      }));
+    }
+    void this.modelCache.get(slug)!.then((scene) => {
+      const inst = scene.clone(true);
+      inst.scale.setScalar(height);
+      g.add(inst);
+    }).catch(() => { /* missing model: nothing shown */ });
+    if (shadow) {
+      const [ax, , az] = (MODEL_ASPECTS as Record<string, number[]>)[slug] ?? [0.5, 1, 0.5];
+      const blob = this.blobShadow(Math.max(0.3, ax * height * 1.3), Math.max(0.25, az * height * 1.3));
+      g.add(blob);
+    }
+    return g;
+  }
+
+  private blobShadow(w: number, d: number): THREE.Mesh {
+    if (!this.blobTex) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const ctx = c.getContext('2d')!;
+      const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(0,0,0,0.45)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      this.blobTex = new THREE.CanvasTexture(c);
+    }
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.blobTex, transparent: true, depthWrite: false }));
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.006;
+    blob.scale.set(w, d, 1);
+    blob.userData.noBillboard = true;
+    return blob;
+  }
 
   private blobTex: THREE.Texture | null = null;
 
@@ -336,14 +388,25 @@ export class Engine {
   private spawnArtifact(a: Artifact) {
     const node = new THREE.Group();
     node.position.set(...a.position);
-    if (a.static) node.lookAt(SPAWN.x, a.position[1], SPAWN.z);
-    const model = buildArtifactModel(a.shape, a.color);
-    if (a.zone !== 'treehouse') model.scale.setScalar(1.8); // stand-in models read too small next to the painted scenery
+    if (a.static || a.model) node.lookAt(SPAWN.x, a.position[1], SPAWN.z);
+    const standH0 = a.standHeight ?? (a.zone === 'nile' ? 0.8 : 0.75);
+    let model: THREE.Object3D;
+    if (a.model) {
+      // Solid 3D museum scan standing on its stand (or the floor)
+      model = this.model3d(a.model, a.modelHeight ?? 0.5, standH0 === 0);
+      model.position.y = standH0 - a.position[1];
+      if (a.modelTurn) model.rotation.y = THREE.MathUtils.degToRad(a.modelTurn);
+      model.userData.noSpin = !a.modelSpin;
+      model.userData.spin = !!a.modelSpin;
+    } else {
+      model = buildArtifactModel(a.shape, a.color);
+      if (a.zone !== 'treehouse') model.scale.setScalar(1.8); // stand-in models read too small next to the painted scenery
+    }
     node.add(model);
     node.userData.artifact = a;
 
     // Swap in the transparent PNG cutout if it has been added to public/assets/cutouts/
-    this.textureLoader.load(
+    if (!a.model) this.textureLoader.load(
       `${BASE}assets/cutouts/${a.cutout}`,
       (tex) => {
         const img = tex.image as HTMLImageElement;
@@ -379,7 +442,7 @@ export class Engine {
       const [color, width, glass] = style[a.zone];
       const stand =
         a.zone === 'treehouse' ? this.sprite('props/tree-stump.png', standH + 0.12, { billboard: true, shadow: true })
-        : a.zone === 'egypt' || a.zone === 'pyramid' ? this.sprite('props/egypt-pedestal.png', standH + 0.06, { billboard: true, shadow: true, back: 0.12 })
+        : a.zone === 'egypt' || a.zone === 'pyramid' || a.zone === 'tomb' ? this.sprite('props/egypt-pedestal.png', standH + 0.06, { billboard: true, shadow: true, back: 0.12 })
         : a.zone === 'nile' ? this.sprite('props/nile-display-stand.png', standH * 2, { billboard: true, shadow: true, back: 0.18 })
         : pedestal(color, standH, width, glass && !a.static);
       stand.position.set(a.position[0], 0, a.position[2]);
@@ -389,6 +452,11 @@ export class Engine {
     const onTable = a.zone === 'treehouse' && standH === 0;
     const box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
+    if (a.model) {
+      const [ax, , az] = (MODEL_ASPECTS as Record<string, number[]>)[a.model] ?? [0.5, 1, 0.5];
+      const h = a.modelHeight ?? 0.5;
+      size.set(ax * h, h, az * h);
+    }
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(Math.max(0.32, Math.max(size.x, size.z) * 0.6), 0.015, 8, 48),
       new THREE.MeshBasicMaterial({ color: 0xf7c95c }),
@@ -399,7 +467,9 @@ export class Engine {
 
     const label = makeLabel(a.name, 0.85);
     const picH = a.cutoutHeight ?? 0.45;
-    label.mesh.position.set(0, a.static ? standH + picH - a.position[1] + 0.15 : Math.max(box.max.y, picH / 2) + 0.12, 0);
+    label.mesh.position.set(0,
+      a.model ? standH + (a.modelHeight ?? 0.5) - a.position[1] + 0.18
+      : a.static ? standH + picH - a.position[1] + 0.15 : Math.max(box.max.y, picH / 2) + 0.12, 0);
     label.mesh.userData.billboard = true;
     if (!onTable) node.add(label.mesh); // tabletop items rely on their glow ring; the name shows when selected
     this.labels.push(label);
@@ -928,7 +998,8 @@ export class Engine {
     for (const n of this.artifactNodes) {
       n.node.position.y = n.baseY + Math.sin(t * 1.6 + n.baseY * 5) * 0.04;
       const model = n.node.children[0];
-      if (n.artifact.static || n.artifact.lieFlat) { n.node.position.y = n.baseY; }
+      if (n.artifact.model) { n.node.position.y = n.baseY; if (model?.userData.spin) model.rotation.y = t * 0.4; }
+      else if (n.artifact.static || n.artifact.lieFlat) { n.node.position.y = n.baseY; }
       else if (model && !model.userData.billboard && !model.userData.noSpin) model.rotation.y = t * 0.6;
       n.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.05);
     }

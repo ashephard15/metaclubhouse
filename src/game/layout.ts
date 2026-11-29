@@ -20,6 +20,9 @@ interface ArcLayout {
   left: [id: string, width: number][];
   /** Items right of the clear window, listed nearest-centre first. */
   right: [id: string, width: number][];
+  /** Decoration on an outer ring behind the main arc: [id, degrees]. */
+  decor?: [id: string, deg: number][];
+  decorRadius?: number;
 }
 
 interface FixedLayout {
@@ -31,15 +34,17 @@ interface FixedLayout {
 export const LAYOUTS: Partial<Record<ZoneId, ArcLayout | FixedLayout>> = {
   // Market goods on the market (left) side, writing and river things toward the Nile (right).
   egypt: {
-    kind: 'arc', radius: 5.0, clear: 20, gap: 0.6,
-    left: [['egypt-welcome', 1.4], ['bastet-statue', 1.0], ['golden-scarab', 0.9], ['canopic-jar', 0.9]],
-    right: [['ankh', 0.9], ['papyrus-scroll', 0.9], ['hieroglyphic-tablet', 1.2], ['nile-discovery', 1.6], ['egypt-guide', 1.6]],
+    kind: 'arc', radius: 5.4, clear: 18, gap: 0.55,
+    left: [['egypt-welcome', 1.4], ['bastet-statue', 1.0], ['nefertiti', 0.9], ['golden-scarab', 0.9], ['canopic-jar', 0.9]],
+    right: [['ankh', 0.9], ['eye-of-ra', 0.9], ['papyrus-scroll', 0.9], ['thoth', 0.9], ['hieroglyphic-tablet', 1.2], ['nile-discovery', 1.6], ['egypt-guide', 1.6]],
+    decorRadius: 7.6, decor: [['sphinx-statue', -112], ['amun-ram', -132], ['pharaoh-plaque', -79], ['travertine-jar', -46], ['cosmetic-pot', -61]],
   },
   // Fossil stands around the pavilion; the arch back home stays clear ahead.
   nile: {
     kind: 'arc', radius: 3.8, clear: 16, gap: 0.9,
     left: [['dig-basket', 0.9], ['ammonite', 1.0], ['croc-skull', 1.0]],
     right: [['trilobite', 1.0], ['whale-tooth', 1.0]],
+    decorRadius: 4.8, decor: [['ox-skull', -95]],
   },
   // On the deck: two rows along the rails, steering oar at the stern beside the way home.
   river: {
@@ -51,19 +56,23 @@ export const LAYOUTS: Partial<Record<ZoneId, ArcLayout | FixedLayout>> = {
       'papyrus-reeds': [-1.6, -1.8],
       'fishing-net': [1.3, -2.6],
       'steering-oar': [2.0, 6.2],
+      'zawada-vessel': [2.5, 3.6],
+      'groove-pot': [2.6, 2.8],
     },
   },
   // Building tools and stones either side of the path to the doorway.
   pyramid: {
     kind: 'arc', radius: 4.0, clear: 18, gap: 0.7,
     left: [['pyramid-welcome', 1.4], ['limestone-block', 1.1], ['cubit-rod', 0.9]],
-    right: [['copper-chisel', 0.9], ['casing-stone', 0.9], ['pyramidion', 0.9]],
+    right: [['copper-chisel', 0.9], ['casing-stone', 0.9], ['pyramidion', 1.1]],
+    decorRadius: 6.4, decor: [['stela-khentika', -63], ['benben', -36], ['glyph-pyramid', 60]],
   },
   // Burial goods around the sarcophagus, which lies in the middle before the throne.
   tomb: {
     kind: 'arc', radius: 3.6, clear: 0, gap: 0.7,
-    left: [['treasure-chest', 1.1], ['canopic-set', 1.2], ['dark-statue', 1.0]],
-    right: [['sarcophagus', 1.9], ['pharaoh-statue', 1.0], ['offering-table', 1.4]],
+    left: [['treasure-chest', 1.1], ['cat-mummy', 0.8], ['canopic-set', 0.8], ['ushabti', 0.8]],
+    right: [['sarcophagus', 1.0], ['pharaoh-statue', 1.0], ['meteorite-dagger', 0.8], ['offering-table', 1.4]],
+    decorRadius: 5.8, decor: [['osiris', -37], ['isis', 40], ['sekhmet', -86], ['anubis', 67], ['false-door', -125]],
   },
 };
 
@@ -81,6 +90,10 @@ export function layoutPositions(zone: ZoneId): Map<string, [number, number]> {
     out.set(id, [SPAWN.x + Math.sin(a) * L.radius, SPAWN.z - Math.cos(a) * L.radius]);
   };
   const toDeg = (m: number) => (m / L.radius) * (180 / Math.PI);
+  for (const [id, deg] of L.decor ?? []) {
+    const a = (deg * Math.PI) / 180, R = L.decorRadius ?? L.radius + 2;
+    out.set(id, [SPAWN.x + Math.sin(a) * R, SPAWN.z - Math.cos(a) * R]);
+  }
   if (L.clear === 0) {
     // One continuous arc centred straight ahead (centre item is the first of `right`)
     const all = [...L.left, ...L.right];

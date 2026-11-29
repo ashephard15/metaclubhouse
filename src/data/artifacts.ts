@@ -6,7 +6,7 @@ export type ArtifactShape =
   | 'ammonite' | 'crocodile' | 'trilobite' | 'tooth'
   | 'bastet' | 'stela' | 'mapTable'
   | 'oar' | 'nilometer' | 'shaduf' | 'reeds' | 'net'
-  | 'block' | 'chisel' | 'cubit' | 'pyramidion' | 'chest';
+  | 'block' | 'chisel' | 'cubit' | 'pyramidion' | 'chest' | 'casing';
 
 export interface QuizQuestion {
   question: string;
@@ -27,6 +27,14 @@ export interface Artifact {
   inspectImage?: string;
   /** Pedestal/table height under the artifact (default 0.75). Use 0 for objects that stand on the ground. */
   standHeight?: number;
+  /** 3D museum model (public/assets/models/<slug>.glb). Used instead of the cutout picture when set. */
+  model?: string;
+  /** Height of the 3D model in metres. */
+  modelHeight?: number;
+  /** Extra turn (degrees) so the model's best side faces the player. */
+  modelTurn?: number;
+  /** Small models turn slowly on their stand so you can see all sides. */
+  modelSpin?: boolean;
   /** Height in metres of the cutout picture in the world (default 0.45). */
   cutoutHeight?: number;
   /** Lies flat on the table (e.g. an unrolled map). cutoutHeight is then its width. */
@@ -146,8 +154,8 @@ export const ARTIFACTS: Artifact[] = [
 
   // ---------- Ancient Egypt Arrival ----------
   {
-    id: 'golden-scarab', name: 'Golden Scarab Amulet', zone: 'egypt', shape: 'scarab',
-    cutout: 'golden-scarab.png', position: [-3.22, 1.4, -0.9], color: 0x1abc9c, standHeight: 1.0, cutoutHeight: 0.7,
+    id: 'golden-scarab', name: 'Scarab Amulet', zone: 'egypt', shape: 'scarab',
+    cutout: 'golden-scarab.png', position: [-3.22, 1.4, -0.9], color: 0x1abc9c, model: 'skarabi-scarab', modelHeight: 0.22, modelSpin: true, standHeight: 1.0,
     fieldNote: 'Egyptians saw the scarab beetle rolling dung balls and linked it to the god Khepri rolling the Sun across the sky. Scarab amulets stood for rebirth.',
     quiz: { question: 'What did the scarab symbolize in ancient Egypt?', options: ['War', 'Rebirth and the rising Sun', 'Rain'], answerIndex: 1 },
   },
@@ -165,7 +173,7 @@ export const ARTIFACTS: Artifact[] = [
   },
   {
     id: 'canopic-jar', name: 'Canopic Jar', zone: 'egypt', shape: 'canopic',
-    cutout: 'canopic-jar.png', position: [3.07, 1.4, 2.16], color: 0xbfa77a, standHeight: 1.0, cutoutHeight: 0.7,
+    cutout: 'canopic-jar.png', position: [3.07, 1.4, 2.16], color: 0xbfa77a, model: 'vas-canopy', modelHeight: 0.6, standHeight: 1.0,
     fieldNote: 'During mummification, organs were stored in four canopic jars, each protected by one of the four Sons of Horus.',
     quiz: { question: 'How many canopic jars were usually used?', options: ['Two', 'Four', 'Ten'], answerIndex: 1 },
   },
@@ -268,28 +276,28 @@ export const ARTIFACTS: Artifact[] = [
     quiz: { question: 'Which directions do the Great Pyramid\'s sides face?', options: ['They point in random directions', 'Toward the Nile only', 'Almost exactly north, south, east and west'], answerIndex: 2 },
   },
   {
-    id: 'casing-stone', name: 'White Casing Stone', zone: 'pyramid', shape: 'block',
+    id: 'casing-stone', name: 'White Casing Stone', zone: 'pyramid', shape: 'casing',
     cutout: 'casing-stone.png', position: [2.26, 1.35, 1.83], color: 0xf4efe2, standHeight: 1.0, cutoutHeight: 0.6,
     fieldNote: 'When it was new, the pyramid was covered in smooth, polished white limestone casing stones that gleamed in the sun. Most were taken away long ago to build other things, which is why it looks stepped and rough today.',
     quiz: { question: 'What did the Great Pyramid look like when it was new?', options: ['Painted bright red', 'Covered in smooth, shining white limestone', 'Covered in grass'], answerIndex: 1 },
   },
   {
     id: 'pyramidion', name: 'Pyramidion Capstone', zone: 'pyramid', shape: 'pyramidion',
-    cutout: 'pyramidion.png', position: [0.0, 1.35, -1.87], color: 0xd4af37, standHeight: 1.0, cutoutHeight: 0.6,
-    fieldNote: 'At about 146 metres (481 feet) tall, the Great Pyramid was the tallest building made by people for around 3,800 years. It is the oldest of the Seven Wonders of the Ancient World, and the only one still standing.',
+    cutout: 'pyramidion.png', position: [0.0, 1.35, -1.87], color: 0xd4af37, model: 'pyramidion-of-ptahemwia', modelHeight: 1.0, standHeight: 0,
+    fieldNote: 'A pyramidion is the capstone at the very top of a pyramid or obelisk. This one comes from the tomb of a man named Ptahemwia and is carved with prayers to the sun god. The Great Pyramid itself, at about 146 metres (481 feet), was the tallest building made by people for around 3,800 years, and it is the only one of the Seven Wonders of the Ancient World still standing.',
     quiz: { question: 'Which of the Seven Wonders of the Ancient World is still standing?', options: ['The Great Pyramid of Giza', 'The Colossus of Rhodes', 'The Hanging Gardens of Babylon'], answerIndex: 0 },
   },
   // ---------- Pharaoh's Tomb (inside the Great Pyramid) ----------
   {
-    id: 'sarcophagus', name: 'Golden Sarcophagus', zone: 'tomb', shape: 'chest',
-    cutout: 'sarcophagus.png', position: [0, 0.6, 1.6], color: 0xd4af37, standHeight: 0, cutoutHeight: 1.2, static: true,
-    fieldNote: 'A pharaoh\'s mummy was placed in nested coffins, often shaped like the king with arms crossed holding a crook and flail, the symbols of royal power. These went inside a huge stone box called a sarcophagus. Khufu\'s own sarcophagus is made of red granite and still sits inside the Great Pyramid.',
-    quiz: { question: 'What did the pharaoh hold on his coffin as symbols of power?', options: ['A sword and shield', 'A crook and flail', 'A bow and arrow'], answerIndex: 1 },
+    id: 'sarcophagus', name: 'Painted Coffin', zone: 'tomb', shape: 'chest',
+    cutout: 'sarcophagus.png', position: [0, 0.6, 1.6], color: 0xd4af37, model: 'coffin-from-el-hiba', modelHeight: 1.9, standHeight: 0,
+    fieldNote: 'A mummy was placed in a coffin shaped and painted like the person inside, covered with prayers and protective symbols. Important people had several coffins nested inside each other like Russian dolls, and the whole set went inside a huge stone box called a sarcophagus.',
+    quiz: { question: 'What is the huge stone box that holds the coffins called?', options: ['A sarcophagus', 'An obelisk', 'A pyramidion'], answerIndex: 0 },
   },
   {
-    id: 'canopic-set', name: 'Four Canopic Jars', zone: 'tomb', shape: 'canopic',
-    cutout: 'canopic-jars.png', position: [-2.4, 0.4, 2.6], color: 0xd9b77a, standHeight: 0, cutoutHeight: 0.8, static: true,
-    fieldNote: 'Each canopic jar was protected by one of the four Sons of Horus: human-headed Imsety guarded the liver, baboon-headed Hapy the lungs, jackal-headed Duamutef the stomach, and falcon-headed Qebehsenuef the intestines.',
+    id: 'canopic-set', name: 'Lidded Canopic Jar', zone: 'tomb', shape: 'canopic',
+    cutout: 'canopic-jars.png', position: [-2.4, 0.4, 2.6], color: 0xd9b77a, model: 'canopic-jar-lidded', modelHeight: 0.65, standHeight: 0.9,
+    fieldNote: 'During mummification, the organs were stored in four canopic jars. Each was protected by one of the four Sons of Horus: human-headed Imsety guarded the liver, baboon-headed Hapy the lungs, jackal-headed Duamutef the stomach, and falcon-headed Qebehsenuef the intestines.',
     quiz: { question: 'Which Son of Horus had the head of a baboon?', options: ['Imsety', 'Hapy', 'Qebehsenuef'], answerIndex: 1 },
   },
   {
@@ -305,10 +313,47 @@ export const ARTIFACTS: Artifact[] = [
     quiz: { question: 'Why did later pharaohs stop building pyramids for their tombs?', options: ['They ran out of stone', 'Pyramids were easy targets for tomb robbers', 'Pyramids were too small'], answerIndex: 1 },
   },
   {
-    id: 'pharaoh-statue', name: 'Pharaoh Statue', zone: 'tomb', shape: 'stela',
-    cutout: 'pharaoh-statue.png', position: [2.6, 1.1, 4.6], color: 0xc9a25a, standHeight: 0, cutoutHeight: 2.2, static: true,
-    fieldNote: 'Statues of the pharaoh were made as a home for his ka, his life force, in case anything happened to his mummy. The striped headcloth is called a nemes, and the rearing cobra on his forehead, the uraeus, showed he was king.',
+    id: 'pharaoh-statue', name: 'Statue of Amenhotep II', zone: 'tomb', shape: 'stela',
+    cutout: 'pharaoh-statue.png', position: [2.6, 1.1, 4.6], color: 0xc9a25a, model: 'amenhotep-ii', modelHeight: 1.5, standHeight: 0,
+    fieldNote: 'This kneeling statue shows Pharaoh Amenhotep II making an offering to the gods. Statues of the pharaoh were made as a home for his ka, his life force, in case anything happened to his mummy. The striped royal headcloth he wears is called a nemes.',
     quiz: { question: 'What is the striped royal headcloth called?', options: ['A nemes', 'A toga', 'A turban'], answerIndex: 0 },
+  },
+  // ---------- New discoveries from the Egyptian Ancient Relics models ----------
+  {
+    id: 'nefertiti', name: 'Bust of Nefertiti', zone: 'egypt', shape: 'stela',
+    cutout: 'nefertiti.png', position: [0, 1.4, 0], color: 0x2a5db0, model: 'nefertitis-bust-like-in-the-museum', modelHeight: 0.55, standHeight: 1.0,
+    fieldNote: 'Queen Nefertiti ruled alongside Pharaoh Akhenaten around 1350 BCE. This famous painted bust shows her wearing a tall blue crown, and it is one of the most famous works of art from Ancient Egypt. Her name means: the beautiful one has come.',
+    quiz: { question: 'What does the name Nefertiti mean?', options: ['The beautiful one has come', 'Daughter of the Nile', 'Queen of the desert'], answerIndex: 0 },
+  },
+  {
+    id: 'eye-of-ra', name: 'Eye of Ra Amulet', zone: 'egypt', shape: 'scarab',
+    cutout: 'eye-of-ra.png', position: [0, 1.4, 0], color: 0x1abc9c, model: 'eyeofrah', modelHeight: 0.09, modelSpin: true, standHeight: 1.0,
+    fieldNote: 'The Eye of Ra, closely linked to the Eye of Horus, was a powerful symbol of protection and healing. Egyptians wore it as an amulet to keep themselves safe and healthy, and painted it on boats and coffins too.',
+    quiz: { question: 'Why did Egyptians wear the Eye of Ra amulet?', options: ['To catch more fish', 'For protection and good health', 'To tell the time'], answerIndex: 1 },
+  },
+  {
+    id: 'thoth', name: 'Thoth the Baboon', zone: 'egypt', shape: 'bastet',
+    cutout: 'thoth.png', position: [0, 1.4, 0], color: 0x1abc9c, model: 'thoth-simplified-model', modelHeight: 0.6, standHeight: 1.0,
+    fieldNote: 'Thoth was the god of writing, wisdom and the moon. He was shown as a man with the head of an ibis bird, or as a baboon like this statue. Scribes said a little prayer to Thoth before they started writing.',
+    quiz: { question: 'Thoth was the god of what?', options: ['War and storms', 'The sea', 'Writing and wisdom'], answerIndex: 2 },
+  },
+  {
+    id: 'meteorite-dagger', name: "Tutankhamun's Dagger", zone: 'tomb', shape: 'chisel',
+    cutout: 'meteorite-dagger.png', position: [0, 1.4, 0], color: 0xd4af37, model: 'tutankhamuns-meteoric-dagger', modelHeight: 0.06, modelSpin: true, standHeight: 1.0,
+    fieldNote: "This dagger was found wrapped with the mummy of the boy king Tutankhamun. Scientists discovered that its blade is made of iron from a meteorite, a rock that fell from space! Egyptians called iron the metal of the sky.",
+    quiz: { question: "Where did the iron in Tutankhamun's dagger come from?", options: ['A meteorite from space', 'A gold mine', 'Mud from the Nile'], answerIndex: 0 },
+  },
+  {
+    id: 'ushabti', name: 'Ushabti Figure', zone: 'tomb', shape: 'stela',
+    cutout: 'ushabti.png', position: [0, 1.4, 0], color: 0x6f8f3a, model: 'ushabti-figures-1', modelHeight: 0.45, standHeight: 1.0,
+    fieldNote: 'Ushabtis were small figures placed in tombs to do work for the dead person in the afterlife, like farming the fields. Some tombs held 365 of them, one for every day of the year!',
+    quiz: { question: 'What job did ushabti figures do?', options: ['Guard the tomb from robbers', 'Work for the dead person in the afterlife', 'Hold perfume'], answerIndex: 1 },
+  },
+  {
+    id: 'cat-mummy', name: 'Cat Mummy', zone: 'tomb', shape: 'bastet',
+    cutout: 'cat-mummy.png', position: [0, 1.4, 0], color: 0xb98a52, model: 'mummy-of-a-cat', modelHeight: 0.6, standHeight: 1.0,
+    fieldNote: 'Cats were sacred to the goddess Bastet. Egyptians mummified huge numbers of cats as gifts to her, and when a family\'s pet cat died, they shaved off their eyebrows to show how sad they were!',
+    quiz: { question: 'Which goddess were cats sacred to?', options: ['Bastet', 'Isis', 'Nut'], answerIndex: 0 },
   },
 ];
 
@@ -348,7 +393,11 @@ INFO_POINTS.push({
 export interface Prop {
   /** Optional id so a scene layout can position it. */
   id?: string;
-  image: string;
+  image?: string;
+  /** 3D museum model slug (public/assets/models/<slug>.glb) instead of a picture. */
+  model?: string;
+  /** Extra turn (degrees) after facing the arrival point. */
+  turn?: number;
   zone: ZoneId;
   position: [number, number, number];
   height: number;
@@ -366,14 +415,32 @@ export const PROPS: Prop[] = [
   { zone: 'treehouse', image: 'tree-stump', position: [-1.13, 0, 1.06], height: 0.7 },
   { zone: 'treehouse', image: 'tree-stump', position: [2.04, 0, 1.5], height: 0.7 },
   // Nile River Voyage props are added when their pictures arrive
-  // Tomb
-  { id: 'dark-statue', zone: 'tomb', image: 'pharaoh-statue-dark', position: [-2.7, 0, 0.4], height: 2.2 },
+  // Tomb: statues of the gods and the False Door
+  { id: 'osiris', zone: 'tomb', model: 'god-osiris', position: [0, 0, 0], height: 1.7 },
+  { id: 'isis', zone: 'tomb', model: 'goddess-isis', position: [0, 0, 0], height: 1.7 },
+  { id: 'sekhmet', zone: 'tomb', model: 'goddess-sekhmet', position: [0, 0, 0], height: 1.5 },
+  { id: 'anubis', zone: 'tomb', model: 'stauette-of-a-jackal', position: [0, 0, 0], height: 0.9, turn: 90 },
+  { id: 'false-door', zone: 'tomb', model: 'the-false-door', position: [0, 0, 0], height: 2.3 },
+  // Great Pyramid
+  { id: 'benben', zone: 'pyramid', model: 'benben-stone', position: [0, 0, 0], height: 0.8 },
+  { id: 'glyph-pyramid', zone: 'pyramid', model: 'hieroglyph-stone-pyramid', position: [0, 0, 0], height: 0.9 },
+  { id: 'stela-khentika', zone: 'pyramid', model: 'stela-of-khentika', position: [0, 0, 0], height: 1.7 },
+  // Ancient Egypt market
+  { id: 'sphinx-statue', zone: 'egypt', model: 'crystal-palace-sphinx', position: [0, 0, 0], height: 1.0, turn: 90 },
+  { id: 'amun-ram', zone: 'egypt', model: 'amun-ram-ashmolean', position: [0, 0, 0], height: 0.9, turn: 90 },
+  { id: 'travertine-jar', zone: 'egypt', model: 'egyptian-travertine-jar', position: [0, 0, 0], height: 0.6 },
+  { id: 'cosmetic-pot', zone: 'egypt', model: 'cosmetic-pot', position: [0, 0, 0], height: 0.45 },
+  // Nile Fossil Exhibit
+  { id: 'ox-skull', zone: 'nile', model: 'pri-ox-skull', position: [0, 0, 0], height: 0.45 },
+  // Boat cargo
+  { id: 'zawada-vessel', zone: 'river', model: 'vessel-from-zawada', position: [0, 0, 0], height: 0.6 },
+  { id: 'groove-pot', zone: 'river', model: 'incised-groove-pot', position: [0, 0, 0], height: 0.5 },
   // Nile
   { id: 'dig-basket', zone: 'nile', image: 'dig-basket', position: [-4.4, 0, 0.6], height: 0.65 },
   { zone: 'nile', image: 'potted-plant', position: [5.2, 0, 0.2], height: 1.1 },
   { zone: 'nile', image: 'potted-plant', position: [-5.2, 0, 0.2], height: 1.1 },
   // Egypt
-  { zone: 'egypt', image: 'pharaoh-plaque', position: [-5.2, 0, -3.6], height: 1.4 },
+  { id: 'pharaoh-plaque', zone: 'egypt', image: 'pharaoh-plaque', position: [-5.2, 0, -3.6], height: 1.4 },
 ];
 
 export const propsInZone = (zone: ZoneId) => PROPS.filter((p) => p.zone === zone);

@@ -57,3 +57,6 @@ node scripts/voice/export.mjs            # collects every line from src/data/art
 python3 scripts/voice/generate.py kokoro-v1.0.onnx voices-v1.0.bin af_heart   # re-records only changed lines
 ```
 Model files: https://github.com/thewh1teagle/kokoro-onnx/releases (model-files-v1.0). Players can turn the voice off with the Voice button.
+
+## 3D museum models
+`public/assets/models/*.glb` come from the **Egyptian Ancient Relics** pack by Alexander Elert (Unity Asset Store, licensed by the project owner). They were converted from the pack's FBX meshes and Basecolor textures (shrunk to 1024 px) and normalised to 1 unit tall with the base at the origin; the game scales each one to real size (`modelHeight` on artifacts, `height` on props). `src/data/modelAspects.json` stores each model's width/depth ratio.
