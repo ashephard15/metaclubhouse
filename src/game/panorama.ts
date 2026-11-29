@@ -55,14 +55,14 @@ export class PanoramaBackdrop {
     });
     this.skyMat = new THREE.ShaderMaterial({ uniforms: uniforms(), vertexShader: vert, fragmentShader: frag, side: THREE.BackSide, depthWrite: false });
     this.floorMat = new THREE.ShaderMaterial({ uniforms: uniforms(), vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false });
-    this.floorMat.uniforms.fadeStart.value = 2.2;
-    this.floorMat.uniforms.fadeEnd.value = 4.2;
+    this.floorMat.uniforms.fadeStart.value = 11; // real floor reaches out to the painted walls (correct depth in VR)
+    this.floorMat.uniforms.fadeEnd.value = 15;
     this.floorMat.uniforms.eye.value.set(origin.x, eyeHeight, origin.z);
 
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(80, 48, 24), this.skyMat);
     this.sky.renderOrder = -2;
     this.sky.frustumCulled = false;
-    this.floor = new THREE.Mesh(new THREE.CircleGeometry(9, 96), this.floorMat);
+    this.floor = new THREE.Mesh(new THREE.CircleGeometry(15, 128), this.floorMat);
     this.floor.rotation.x = -Math.PI / 2;
     this.floor.position.set(origin.x, 0.002, origin.z);
     this.floor.renderOrder = -1;
@@ -70,7 +70,10 @@ export class PanoramaBackdrop {
     this.group.visible = false;
   }
 
-  show(tex: THREE.Texture, yawDeg: number) {
+  /** floorReach: metres from the arrival point where the painted floor meets the painted walls. */
+  show(tex: THREE.Texture, yawDeg: number, floorReach = 13) {
+    this.floorMat.uniforms.fadeStart.value = floorReach * 0.8;
+    this.floorMat.uniforms.fadeEnd.value = floorReach * 1.1;
     tex.minFilter = THREE.LinearFilter; // no mipmaps: avoids a seam line where the image wraps
     tex.generateMipmaps = false;
     for (const m of [this.skyMat, this.floorMat]) {

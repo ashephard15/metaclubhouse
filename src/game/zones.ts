@@ -10,7 +10,7 @@ export const PORTALS: Record<ZoneId, PortalDef[]> = {
   egypt: [ { target: 'treehouse', position: [0, 0, -15.5] } ], // far back over the big painted portal in the wall
   nile: [ { target: 'treehouse', position: [0, 0, -5.6] } ],
   // On the boat there is no arch: the portal you arrived through hangs behind you at the stern.
-  river: [ { target: 'treehouse', position: [0, 0, 7.0] } ],
+  river: [ { target: 'treehouse', position: [0, 0, 6.0] } ],
   pyramid: [ { target: 'treehouse', position: [0, 0, 7.2] } ],
   tomb: [],
 };

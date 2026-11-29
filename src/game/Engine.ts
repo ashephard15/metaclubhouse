@@ -93,6 +93,7 @@ export class Engine {
 
   // xr locomotion
   private snapCooldown = 0;
+  private portalCooldown = 1;
 
   state: GameState;
   private listeners = new Set<(s: GameState) => void>();
@@ -225,7 +226,7 @@ export class Engine {
     this.hemi.color.set(id === 'treehouse' && pano ? 0xffe2b8 : indoorDim ? 0xfff0dd : 0xffffff);
     this.hemi.intensity = indoorDim ? 1.0 : pano ? 2.6 : 1.3; // painted scenes are bright; light 3D models to match
     this.sun.intensity = indoorDim ? 0.6 : id === 'treehouse' && pano ? 1.4 : pano ? 2.6 : id === 'egypt' ? 3 : 2.4;
-    this.setPanorama(z.panorama, z.panoramaYaw ?? 0);
+    this.setPanorama(z.panorama, z.panoramaYaw ?? 0, z.floorReach);
 
     const { group, floor } = buildZone(id, pano);
     this.floor = floor;
@@ -273,6 +274,7 @@ export class Engine {
       this.pitch = -0.08;
       this.camera.rotation.set(this.pitch, this.yaw, 0);
     }
+    this.portalCooldown = 2;
     this.setState({ zone: id, inspecting: null, backpackOpen: false });
   }
 
@@ -280,16 +282,16 @@ export class Engine {
    * 360° backdrop on a large inward-facing sphere centred on the play area at eye height.
    * The 3D floor and all interactive objects sit inside it, so WebXR depth and movement are preserved.
    */
-  private setPanorama(path: string | undefined, yawDeg: number) {
+  private setPanorama(path: string | undefined, yawDeg: number, reach?: number) {
     const token = ++this.panoToken; // ignore loads that finish after the player has moved on
     this.backdrop.hide();
     if (!path) return;
     const cached = this.panoTextures.get(path);
-    if (cached) { this.backdrop.show(cached, yawDeg); return; }
+    if (cached) { this.backdrop.show(cached, yawDeg, reach); return; }
     this.textureLoader.load(`${BASE}assets/${path}`, (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       this.panoTextures.set(path, tex);
-      if (token === this.panoToken) this.backdrop.show(tex, yawDeg);
+      if (token === this.panoToken) this.backdrop.show(tex, yawDeg, reach);
     });
   }
 
@@ -573,6 +575,11 @@ export class Engine {
     const swirl = new THREE.Mesh(new THREE.CircleGeometry(0.95, 48), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.9 }));
     swirl.position.y = 1.35;
     swirl.userData.portal = target;
+    // Generous invisible hit area over the whole portal so a click anywhere on it works
+    const hitArea = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 3.4), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+    hitArea.position.y = 1.4;
+    hitArea.userData.portal = target;
+    node.add(hitArea);
     const label = makeLabel(text ?? `Back to the ${ZONES[target].name}`, 1.8);
     label.mesh.position.y = 2.7;
     // Destination-themed stone arch (transparent PNG); the swirl shows through its opening
@@ -586,6 +593,8 @@ export class Engine {
       frame.visible = false;
       node.add(this.sprite(arch.img, H));
       swirl.position.set(0, arch.cy * H, -0.03);
+      hitArea.scale.set((arch.w * H * 1.6) / 3.0, (H * 0.85) / 3.4, 1);
+      hitArea.position.y = H * 0.45;
       swirl.scale.set((arch.w * H * 1.1) / 1.9, (arch.h * H * 1.08) / 1.9, 1);
       label.mesh.position.y = H + 0.2;
       if (zone === 'egypt') { label.mesh.scale.setScalar(2.6); label.mesh.position.y = H + 0.8; }
@@ -721,7 +730,7 @@ export class Engine {
     const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes];
     if (!this.panel.isOpen && !this.backpack.isOpen) {
       for (const n of this.artifactNodes) t.push(n.node);
-      for (const p of this.portalNodes) t.push(p.swirl);
+      for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
       t.push(...this.infoNodes);
     }
     if (this.floor) t.push(this.floor);
@@ -823,8 +832,10 @@ export class Engine {
 
   private clampToBounds(v: THREE.Vector3) {
     const { rx, rz } = WALK_AREA[this.state.zone];
-    const k = Math.hypot(v.x / rx, v.z / rz);
-    if (k > 1) { v.x /= k; v.z /= k; }
+    // Painted zones are centred on the arrival point; the boat deck is centred on the boat
+    const cx = this.state.zone === 'river' ? 0 : SPAWN.x, cz = this.state.zone === 'river' ? 0 : SPAWN.z;
+    const k = Math.hypot((v.x - cx) / rx, (v.z - cz) / rz);
+    if (k > 1) { v.x = cx + (v.x - cx) / k; v.z = cz + (v.z - cz) / k; }
     return v;
   }
 
@@ -955,7 +966,7 @@ export class Engine {
     });
     el.addEventListener('pointerup', () => {
       this.dragging = false;
-      if (this.dragDist < 6) this.activate(this.desktopHover, null);
+      if (this.dragDist < 16) this.activate(this.desktopHover, null); // small hand jitter still counts as a click
     });
     window.addEventListener('keydown', (e) => {
       this.keys.add(e.code);
@@ -994,6 +1005,21 @@ export class Engine {
     const head = new THREE.Vector3();
     this.camera.getWorldPosition(head);
     this.backdrop.update(head);
+    // Walking into a portal takes you through it
+    this.portalCooldown -= dt;
+    if (this.portalCooldown <= 0 && !this.panel.isOpen) {
+      for (const p of this.portalNodes) {
+        const t = p.swirl.userData.portal as ZoneId | 'mission' | undefined;
+        if (!t) continue;
+        const dx = head.x - p.node.position.x, dz = head.z - p.node.position.z;
+        if (dx * dx + dz * dz < 0.9 * 0.9) {
+          this.portalCooldown = 2;
+          const dest = t === 'mission' ? this.currentMission() : t;
+          this.travelTo(t === 'mission' && dest === 'tomb' ? 'pyramid' : dest);
+          break;
+        }
+      }
+    }
 
     for (const n of this.artifactNodes) {
       n.node.position.y = n.baseY + Math.sin(t * 1.6 + n.baseY * 5) * 0.04;

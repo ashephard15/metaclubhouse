@@ -58,6 +58,8 @@ export interface Zone {
   panorama?: string;
   /** Degrees to turn the panorama so its best view faces the portals (forward from spawn). */
   panoramaYaw?: number;
+  /** How far (m) the painted floor reaches before the walls; small rooms need a smaller value. */
+  floorReach?: number;
 }
 
 export const ZONES: Record<ZoneId, Zone> = {
@@ -70,6 +72,7 @@ export const ZONES: Record<ZoneId, Zone> = {
     fog: 0xa8d4ec,
     reference: 'references/treehouse_hub_reference.png',
     panorama: 'panoramas/treehouse_hub_360.png',
+    floorReach: 5,
     panoramaYaw: 0, // painted portal faces the game's portals
   },
   egypt: {
@@ -121,6 +124,7 @@ export const ZONES: Record<ZoneId, Zone> = {
     ground: 0xc9a676,
     fog: 0x3a2410,
     panorama: 'panoramas/pharaoh_tomb_360.png',
+    floorReach: 8,
     panoramaYaw: 0,
   },
 };
