@@ -44,7 +44,7 @@ export const LAYOUTS: Partial<Record<ZoneId, ArcLayout | FixedLayout>> = {
     kind: 'arc', radius: 3.8, clear: 16, gap: 0.9,
     left: [['dig-basket', 0.9], ['ammonite', 1.0], ['croc-skull', 1.0]],
     right: [['trilobite', 1.0], ['whale-tooth', 1.0]],
-    decorRadius: 4.8, decor: [['ox-skull', -95], ['exiteloceras', 98], ['coltraneia', -120]],
+    decorRadius: 4.8, decor: [['ox-skull', -95], ['exiteloceras', 98], ['coltraneia', -120], ['work-table', -145]],
   },
   // On the deck: two rows along the rails, steering oar at the stern beside the way home.
   river: {
@@ -57,6 +57,7 @@ export const LAYOUTS: Partial<Record<ZoneId, ArcLayout | FixedLayout>> = {
       'fishing-net': [1.3, -2.6],
       'steering-oar': [2.0, 6.2],
       'zawada-vessel': [2.5, 3.6],
+      'wicker-basket': [-2.3, 3.0],
       'groove-pot': [2.6, 2.8],
     },
   },

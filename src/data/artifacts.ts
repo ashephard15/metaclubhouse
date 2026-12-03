@@ -414,6 +414,7 @@ export interface Prop {
 }
 
 export const PROPS: Prop[] = [
+  { id: 'ladder', zone: 'treehouse', model: 'ladder', position: [-4.0, 0, 3.3], height: 1.5, turn: 60 },
   { id: 'carved-cabinet', zone: 'treehouse', model: 'gallinera-table', position: [-3.4, 0, 4.4], height: 0.75, turn: 0 },
   { id: 'clubhouse-plant', zone: 'treehouse', model: 'potted-plant-04', position: [-3.3, 0, 5.5], height: 0.55 },
   { id: 'explorer-chest', zone: 'treehouse', model: 'treasure-chest-3d', position: [-2.2, 0, 2.3], height: 0.6, turn: 30 },
@@ -446,10 +447,12 @@ export const PROPS: Prop[] = [
   { id: 'travertine-jar', zone: 'egypt', model: 'egyptian-travertine-jar', position: [0, 0, 0], height: 0.6 },
   { id: 'cosmetic-pot', zone: 'egypt', model: 'cosmetic-pot', position: [0, 0, 0], height: 0.45 },
   // Nile Fossil Exhibit
+  { id: 'work-table', zone: 'nile', model: 'wooden-table-02', position: [0, 0, 0], height: 0.78 },
   { id: 'exiteloceras', zone: 'nile', model: 'exiteloceras', position: [0, 0, 0], height: 0.6 },
   { id: 'coltraneia', zone: 'nile', model: 'coltraneia', position: [0, 0, 0], height: 0.65 },
   { id: 'ox-skull', zone: 'nile', model: 'pri-ox-skull', position: [0, 0, 0], height: 0.45 },
   // Boat cargo
+  { id: 'wicker-basket', zone: 'river', model: 'wicker-basket', position: [0, 0, 0], height: 0.22, turn: 15 },
   { id: 'zawada-vessel', zone: 'river', model: 'vessel-from-zawada', position: [0, 0, 0], height: 0.6 },
   { id: 'groove-pot', zone: 'river', model: 'incised-groove-pot', position: [0, 0, 0], height: 0.5 },
   // Nile
