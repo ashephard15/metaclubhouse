@@ -296,7 +296,7 @@ export const ARTIFACTS: Artifact[] = [
   // ---------- Pharaoh's Tomb (inside the Great Pyramid) ----------
   {
     id: 'sarcophagus', name: 'Golden Sarcophagus', zone: 'tomb', shape: 'chest',
-    cutout: 'sarcophagus.png', position: [0, 0.5, 1.6], color: 0xd4af37, standHeight: 0, cutoutHeight: 1.0, static: true,
+    cutout: 'sarcophagus.png', position: [0, 0.45, 1.6], color: 0xd4af37, standHeight: 0, cutoutHeight: 0.9, static: true,
     fieldNote: 'A mummy was placed in a coffin shaped and painted like the person inside, covered with prayers and protective symbols. Important people had several coffins nested inside each other like Russian dolls, and the whole set went inside a huge stone box called a sarcophagus.',
     quiz: { question: 'What is the huge stone box that holds the coffins called?', options: ['A sarcophagus', 'An obelisk', 'A pyramidion'], answerIndex: 0 },
   },
@@ -351,7 +351,7 @@ export const ARTIFACTS: Artifact[] = [
   },
   {
     id: 'ushabti', name: 'Ushabti Figure', zone: 'tomb', shape: 'stela',
-    cutout: 'ushabti.png', position: [0, 1.4, 0], color: 0x6f8f3a, model: 'ushabti-figures-1', modelHeight: 0.45, standHeight: 1.0,
+    cutout: 'ushabti.png', position: [0, 1.4, 0], color: 0x6f8f3a, model: 'ushabti-figures-1', modelHeight: 0.6, standHeight: 1.0,
     fieldNote: 'Ushabtis were small figures placed in tombs to do work for the dead person in the afterlife, like farming the fields. Some tombs held 365 of them, one for every day of the year!',
     quiz: { question: 'What job did ushabti figures do?', options: ['Guard the tomb from robbers', 'Work for the dead person in the afterlife', 'Hold perfume'], answerIndex: 1 },
   },
@@ -431,7 +431,7 @@ export const PROPS: Prop[] = [
   { id: 'isis', zone: 'tomb', model: 'goddess-isis', position: [0, 0, 0], height: 1.7 },
   { id: 'sekhmet', zone: 'tomb', model: 'goddess-sekhmet', position: [0, 0, 0], height: 1.5 },
   { id: 'anubis', zone: 'tomb', model: 'stauette-of-a-jackal', position: [0, 0, 0], height: 0.9, turn: 90 },
-  { id: 'false-door', zone: 'tomb', model: 'the-false-door', position: [0, 0, 0], height: 2.3 },
+  // { id: 'false-door', zone: 'tomb', model: 'the-false-door', position: [0, 0, 0], height: 2.3 },
   // Great Pyramid
   { id: 'boulder-03', zone: 'pyramid', model: 'boulder-03', position: [0, 0, 0], height: 0.8, turn: 40 },
   { id: 'searsia-bush', zone: 'pyramid', model: 'searsia-bush', position: [0, 0, 0], height: 1.0 },
