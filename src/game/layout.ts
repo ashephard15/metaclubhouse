@@ -65,7 +65,7 @@ export const LAYOUTS: Partial<Record<ZoneId, ArcLayout | FixedLayout>> = {
     kind: 'arc', radius: 4.0, clear: 18, gap: 0.7,
     left: [['pyramid-welcome', 1.4], ['limestone-block', 1.1], ['cubit-rod', 0.9]],
     right: [['copper-chisel', 0.9], ['casing-stone', 0.9], ['pyramidion', 1.1]],
-    decorRadius: 6.4, decor: [['stela-khentika', -63], ['benben', -36], ['glyph-pyramid', 60], ['boulder', 92], ['succulent-1', -92], ['succulent-2', 118]],
+    decorRadius: 6.4, decor: [['stela-khentika', -63], ['benben', -36], ['glyph-pyramid', 60], ['boulder', 92], ['succulent-1', -92], ['succulent-2', 118], ['boulder-03', -112], ['searsia-bush', 138], ['quiver-tree', 76]],
   },
   // Burial goods around the sarcophagus, which lies in the middle before the throne.
   tomb: {

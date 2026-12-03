@@ -414,6 +414,8 @@ export interface Prop {
 }
 
 export const PROPS: Prop[] = [
+  { id: 'carved-cabinet', zone: 'treehouse', model: 'gallinera-table', position: [-3.4, 0, 4.4], height: 0.75, turn: 0 },
+  { id: 'clubhouse-plant', zone: 'treehouse', model: 'potted-plant-04', position: [-3.3, 0, 5.5], height: 0.55 },
   { id: 'explorer-chest', zone: 'treehouse', model: 'treasure-chest-3d', position: [-2.2, 0, 2.3], height: 0.6, turn: 30 },
   // Clubhouse: exactly the concept picture's centre (rug, round table, four stumps). Everything else is painted in the room.
   { zone: 'treehouse', image: 'compass-rug', position: [0.4, 0.012, 1.63], height: 4.6, flat: true },
@@ -429,6 +431,9 @@ export const PROPS: Prop[] = [
   { id: 'anubis', zone: 'tomb', model: 'stauette-of-a-jackal', position: [0, 0, 0], height: 0.9, turn: 90 },
   { id: 'false-door', zone: 'tomb', model: 'the-false-door', position: [0, 0, 0], height: 2.3 },
   // Great Pyramid
+  { id: 'boulder-03', zone: 'pyramid', model: 'boulder-03', position: [0, 0, 0], height: 0.8, turn: 40 },
+  { id: 'searsia-bush', zone: 'pyramid', model: 'searsia-bush', position: [0, 0, 0], height: 1.0 },
+  { id: 'quiver-tree', zone: 'pyramid', model: 'quiver-tree', position: [0, 0, 0], height: 2.6 },
   { id: 'boulder', zone: 'pyramid', model: 'boulder', position: [0, 0, 0], height: 0.7, turn: 20 },
   { id: 'succulent-1', zone: 'pyramid', model: 'succulent', position: [0, 0, 0], height: 0.22 },
   { id: 'succulent-2', zone: 'pyramid', model: 'succulent', position: [0, 0, 0], height: 0.18, turn: 140 },
