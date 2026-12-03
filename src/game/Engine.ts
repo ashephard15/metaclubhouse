@@ -670,7 +670,11 @@ export class Engine {
       face = parchment.mesh;
       face.position.set(0, 1.3, 0.04);
     } else if (p.kind === 'sign') {
-      node.add(this.sprite(p.signImage!, 1.9, { shadow: true }));
+      if (p.signModel) {
+        const m = this.model3d(p.signModel, 1.9);
+        m.rotation.y = THREE.MathUtils.degToRad(p.signTurn ?? 0);
+        node.add(m);
+      } else node.add(this.sprite(p.signImage!, 1.9, { shadow: true }));
       face = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.9), new THREE.MeshBasicMaterial({ visible: false }));
       face.position.set(0, 0.95, 0.02);
     } else {
@@ -765,8 +769,15 @@ export class Engine {
     return { pos, dir };
   }
 
+  private levelDesktopView() {
+    if (this.renderer.xr.isPresenting) return;
+    this.pitch = 0;
+    this.camera.rotation.set(0, this.yaw, 0);
+  }
+
   private activate(hit: Hit | null, src: XRInputSource | null) {
     if (!hit) return;
+    if (hit.kind === 'artifact' || hit.kind === 'info') this.levelDesktopView();
     this.sfx.unlock();
     if (hit.kind === 'panel' && hit.object.userData.backpackAction) {
       if (hit.object.userData.backpackAction === 'close') this.toggleBackpack();

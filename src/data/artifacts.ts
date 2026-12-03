@@ -141,7 +141,7 @@ export const ARTIFACTS: Artifact[] = [
   },
   {
     id: 'time-map', name: 'Time Map', zone: 'treehouse', shape: 'map',
-    cutout: 'time-map.png', position: [0.42, 0.82, 2.24], color: 0xe8d5a3, standHeight: 0, cutoutHeight: 0.75, lieFlat: true,
+    cutout: 'time-map.png', position: [0.42, 0.82, 2.24], color: 0xe8d5a3, model: 'cg-map', modelHeight: 0.13, modelBase: 0.81, modelTurn: 90, standHeight: 0, cutoutHeight: 0.75, lieFlat: true,
     fieldNote: 'Maps use a scale, a legend and a compass rose. Our Time Map adds one more thing: when each place existed in history.',
     quiz: { question: 'What part of a map explains its symbols?', options: ['The legend', 'The border', 'The title'], answerIndex: 0 },
   },
@@ -371,6 +371,9 @@ export interface InfoPoint {
   title: string;
   body: string;
   image?: string;
+  /** 3D sign model (public/assets/models/<slug>.glb) and its extra turn in degrees. */
+  signModel?: string;
+  signTurn?: number;
   /** Sign picture (transparent PNG under public/assets/). Without one a parchment sign is drawn. */
   signImage?: string;
   position: [number, number, number];
@@ -380,7 +383,7 @@ export const INFO_POINTS: InfoPoint[] = [
   {
     id: 'egypt-welcome', zone: 'egypt', kind: 'sign', title: 'Welcome, Time Explorer!',
     body: 'You\'ve traveled to Ancient Egypt, about 1500 BCE. Find the glowing artifacts, answer their questions and fill your backpack. Look for the Bastet statue, the hieroglyphic tablet and the scroll map by the Nile.',
-    image: 'inspection/egypt_welcome_sign.png', signImage: 'props/egypt-welcome-sign.png', position: [-2.4, 0, 3.3],
+    image: 'inspection/egypt_welcome_sign.png', signImage: 'props/egypt-welcome-sign.png', signModel: 'cg-sign', signTurn: -90, position: [-2.4, 0, 3.3],
   },
   {
     id: 'egypt-guide', zone: 'egypt', kind: 'poster', title: 'Ancient Egypt Field Guide',
@@ -414,16 +417,19 @@ export interface Prop {
 }
 
 export const PROPS: Prop[] = [
+  // Cozy reading nook: blanket thrown over the explorer's chest, a pillow on the carved cabinet
+  { id: 'nook-blanket', zone: 'treehouse', model: 'cg-blanket', position: [-2.2, 0.15, 2.3], height: 0.5, turn: 30 },
+  { id: 'nook-pillow', zone: 'treehouse', model: 'cg-pillow', position: [-3.4, 0.75, 4.4], height: 0.38, turn: -90 },
   { id: 'ladder', zone: 'treehouse', model: 'ladder', position: [-4.0, 0, 3.3], height: 1.5, turn: 60 },
   { id: 'carved-cabinet', zone: 'treehouse', model: 'gallinera-table', position: [-3.4, 0, 4.4], height: 0.75, turn: 0 },
   { id: 'clubhouse-plant', zone: 'treehouse', model: 'potted-plant-04', position: [-3.3, 0, 5.5], height: 0.55 },
   { id: 'explorer-chest', zone: 'treehouse', model: 'treasure-chest-3d', position: [-2.2, 0, 2.3], height: 0.6, turn: 30 },
   // Clubhouse: exactly the concept picture's centre (rug, round table, four stumps). Everything else is painted in the room.
   { zone: 'treehouse', image: 'compass-rug', position: [0.4, 0.012, 1.63], height: 4.6, flat: true },
-  { zone: 'treehouse', image: 'tree-stump', position: [-0.76, 0, 2.73], height: 0.7 },
-  { zone: 'treehouse', image: 'tree-stump', position: [1.22, 0, 3.01], height: 0.7 },
-  { zone: 'treehouse', image: 'tree-stump', position: [-1.13, 0, 1.06], height: 0.7 },
-  { zone: 'treehouse', image: 'tree-stump', position: [2.04, 0, 1.5], height: 0.7 },
+  { zone: 'treehouse', image: 'tree-stump', model: 'cg-stump', position: [-0.76, 0, 2.73], height: 0.55 },
+  { zone: 'treehouse', image: 'tree-stump', model: 'cg-stump', position: [1.22, 0, 3.01], height: 0.55 },
+  { zone: 'treehouse', image: 'tree-stump', model: 'cg-stump', position: [-1.13, 0, 1.06], height: 0.55 },
+  { zone: 'treehouse', image: 'tree-stump', model: 'cg-stump', position: [2.04, 0, 1.5], height: 0.55 },
   // Nile River Voyage props are added when their pictures arrive
   // Tomb: statues of the gods and the False Door
   { id: 'gold-sarcophagus-2', zone: 'tomb', image: 'gold-sarcophagus-2', position: [0, 0, 0], height: 1.0, fixed: true },

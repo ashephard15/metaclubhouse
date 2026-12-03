@@ -38,8 +38,9 @@ export class InfoPanel {
     this.group.visible = false;
     this.group.add(this.bg.mesh, this.imageLeaf);
     for (let i = 0; i < 3; i++) {
-      const b = new CanvasPlane(PX, 96, toM(920));
-      b.mesh.position.set(0, M / 2 - toM(690 + i * 100 + 43), 0.004);
+      // Three evenly spaced answer buttons that stay inside the panel's border
+      const b = new CanvasPlane(PX, 84, toM(900));
+      b.mesh.position.set(0, M / 2 - toM(684 + i * 98 + 42), 0.004);
       b.mesh.userData.panelAction = { type: 'answer', index: i };
       this.buttons.push(b);
       this.group.add(b.mesh);
@@ -238,14 +239,17 @@ export class InfoPanel {
         if (solved && isAnswer) { fill = '#2f6b3a'; }
         b.draw((ctx, w, h) => {
           ctx.fillStyle = fill;
-          roundRect(ctx, 0, 0, w, h, 28);
+          roundRect(ctx, 4, 4, w - 8, h - 8, 24);
           ctx.fill();
-          if (hover) { ctx.strokeStyle = '#f7c95c'; ctx.lineWidth = 5; roundRect(ctx, 3, 3, w - 6, h - 6, 26); ctx.stroke(); }
+          ctx.strokeStyle = hover ? '#f7c95c' : 'rgba(212,166,74,0.45)'; ctx.lineWidth = hover ? 5 : 2;
+          roundRect(ctx, 6, 6, w - 12, h - 12, 22); ctx.stroke();
           ctx.fillStyle = text;
-          ctx.font = 'bold 36px system-ui, sans-serif';
           ctx.textBaseline = 'middle';
           const prefix = solved && isAnswer ? '✓ ' : this.wrong.has(i) ? '✗ ' : `${'ABC'[i]}.  `;
-          ctx.fillText(prefix + a.quiz.options[i], 36, h / 2 + 2, w - 72);
+          const label = prefix + a.quiz.options[i];
+          let size = 34; // shrink long answers to fit instead of squashing the letters
+          do { ctx.font = `bold ${size}px system-ui, sans-serif`; size -= 1; } while (ctx.measureText(label).width > w - 80 && size > 22);
+          ctx.fillText(label, 36, h / 2 + 2);
         });
       });
     }
