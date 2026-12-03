@@ -60,3 +60,11 @@ Model files: https://github.com/thewh1teagle/kokoro-onnx/releases (model-files-v
 
 ## 3D museum models
 `public/assets/models/*.glb` come from the **Egyptian Ancient Relics** pack by Alexander Elert (Unity Asset Store, licensed by the project owner). They were converted from the pack's FBX meshes and Basecolor textures (shrunk to 1024 px) and normalised to 1 unit tall with the base at the origin; the game scales each one to real size (`modelHeight` on artifacts, `height` on props). `src/data/modelAspects.json` stores each model's width/depth ratio.
+
+### Adding more 3D models
+`scripts/assets/to_glb.py` converts .blend / .fbx / .obj / .glb files into compact game-ready GLBs (textures shrunk to 1024 px WebP, model normalised to 1 unit tall). It runs with Blender's Python module (`pip install bpy` in a Python 3.13 venv):
+```bash
+python to_glb.py Lantern_01_4k.blend public/assets/models/lantern-01.glb
+python fix_glb.py public/assets/models/lantern-01.glb   # removes glass/sheen effects that hide solid parts
+```
+Then add the model's width/depth ratio to `src/data/modelAspects.json` and reference it with `model:` in `src/data/artifacts.ts`. The lantern is "Lantern 01" from Poly Haven (CC0).

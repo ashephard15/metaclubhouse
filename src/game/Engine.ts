@@ -396,7 +396,7 @@ export class Engine {
     if (a.model) {
       // Solid 3D museum scan standing on its stand (or the floor)
       model = this.model3d(a.model, a.modelHeight ?? 0.5, standH0 === 0);
-      model.position.y = standH0 - a.position[1];
+      model.position.y = (a.modelBase ?? standH0) - a.position[1];
       if (a.modelTurn) model.rotation.y = THREE.MathUtils.degToRad(a.modelTurn);
       model.userData.noSpin = !a.modelSpin;
       model.userData.spin = !!a.modelSpin;
@@ -470,7 +470,7 @@ export class Engine {
     const label = makeLabel(a.name, 0.85);
     const picH = a.cutoutHeight ?? 0.45;
     label.mesh.position.set(0,
-      a.model ? standH + (a.modelHeight ?? 0.5) - a.position[1] + 0.18
+      a.model ? (a.modelBase ?? standH) + (a.modelHeight ?? 0.5) - a.position[1] + 0.18
       : a.static ? standH + picH - a.position[1] + 0.15 : Math.max(box.max.y, picH / 2) + 0.12, 0);
     label.mesh.userData.billboard = true;
     if (!onTable) node.add(label.mesh); // tabletop items rely on their glow ring; the name shows when selected

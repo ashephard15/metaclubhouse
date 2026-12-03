@@ -33,6 +33,8 @@ export interface Artifact {
   modelHeight?: number;
   /** Extra turn (degrees) so the model's best side faces the player. */
   modelTurn?: number;
+  /** Height (m) the 3D model's base rests at, e.g. a tabletop. Defaults to the stand height. */
+  modelBase?: number;
   /** Small models turn slowly on their stand so you can see all sides. */
   modelSpin?: boolean;
   /** Height in metres of the cutout picture in the world (default 0.45). */
@@ -145,7 +147,7 @@ export const ARTIFACTS: Artifact[] = [
   },
   {
     id: 'oil-lantern', name: 'Oil Lantern', zone: 'treehouse', shape: 'lantern',
-    cutout: 'oil-lantern.png', position: [-0.59, 1.1, 1.49], color: 0xff9f43, standHeight: 0, cutoutHeight: 0.6,
+    cutout: 'oil-lantern.png', position: [-0.59, 1.1, 1.49], color: 0xff9f43, model: 'lantern-01', modelHeight: 0.5, modelBase: 0.81, standHeight: 0, cutoutHeight: 0.6,
     fieldNote: 'Before electric lights, lanterns burned oil through a cloth wick. Glass sides kept the flame safe from wind.',
     quiz: { question: 'What did old lanterns burn to make light?', options: ['Batteries', 'Oil soaked into a wick', 'Ice'], answerIndex: 1 },
   },
