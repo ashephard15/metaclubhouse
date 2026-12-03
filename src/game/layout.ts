@@ -72,8 +72,8 @@ export const LAYOUTS: Partial<Record<ZoneId, ArcLayout | FixedLayout>> = {
   tomb: {
     kind: 'arc', radius: 3.6, clear: 0, gap: 0.7,
     left: [['treasure-chest', 1.1], ['cat-mummy', 0.8], ['canopic-set', 0.8], ['ushabti', 0.8]],
-    right: [['sarcophagus', 1.0], ['pharaoh-statue', 1.0], ['meteorite-dagger', 0.8], ['offering-table', 1.4]],
-    decorRadius: 5.8, decor: [['osiris', -37], ['isis', 40], ['sekhmet', -86], ['anubis', 67], ['false-door', -125]],
+    right: [['sarcophagus', 1.9], ['pharaoh-statue', 1.0], ['meteorite-dagger', 0.8], ['offering-table', 1.4]],
+    decorRadius: 5.8, decor: [['osiris', -37], ['isis', 40], ['sekhmet', -86], ['anubis', 72], ['false-door', -125], ['gold-sarcophagus-2', 108]],
   },
 };
 

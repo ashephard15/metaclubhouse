@@ -135,7 +135,7 @@ export const ARTIFACTS: Artifact[] = [
   // ---------- Tree House Hub ----------
   {
     id: 'explorer-compass', name: "Explorer's Compass", zone: 'treehouse', shape: 'compass',
-    cutout: 'explorer-compass.png', position: [-0.1, 1.03, 1.25], color: 0xc9a227, standHeight: 0, cutoutHeight: 0.45,
+    cutout: 'explorer-compass.png', position: [-0.1, 1.12, 1.25], color: 0xc9a227, standHeight: 0, cutoutHeight: 0.6,
     fieldNote: 'A compass needle is a tiny magnet. It lines up with Earth\'s magnetic field and points toward magnetic north, helping explorers find their way.',
     quiz: { question: 'Why does a compass needle point north?', options: ['It is pulled by the Sun', 'It is a magnet lining up with Earth\'s magnetic field', 'Wind pushes it'], answerIndex: 1 },
   },
@@ -295,8 +295,8 @@ export const ARTIFACTS: Artifact[] = [
   },
   // ---------- Pharaoh's Tomb (inside the Great Pyramid) ----------
   {
-    id: 'sarcophagus', name: 'Painted Coffin', zone: 'tomb', shape: 'chest',
-    cutout: 'sarcophagus.png', position: [0, 0.6, 1.6], color: 0xd4af37, model: 'coffin-from-el-hiba', modelHeight: 1.9, standHeight: 0,
+    id: 'sarcophagus', name: 'Golden Sarcophagus', zone: 'tomb', shape: 'chest',
+    cutout: 'sarcophagus.png', position: [0, 0.5, 1.6], color: 0xd4af37, standHeight: 0, cutoutHeight: 1.0, static: true,
     fieldNote: 'A mummy was placed in a coffin shaped and painted like the person inside, covered with prayers and protective symbols. Important people had several coffins nested inside each other like Russian dolls, and the whole set went inside a huge stone box called a sarcophagus.',
     quiz: { question: 'What is the huge stone box that holds the coffins called?', options: ['A sarcophagus', 'An obelisk', 'A pyramidion'], answerIndex: 0 },
   },
@@ -314,7 +314,7 @@ export const ARTIFACTS: Artifact[] = [
   },
   {
     id: 'treasure-chest', name: 'Treasure Chest', zone: 'tomb', shape: 'chest',
-    cutout: 'treasure-chest.png', position: [-2.6, 0.4, 4.6], color: 0xd4af37, standHeight: 0, cutoutHeight: 0.8, static: true,
+    cutout: 'treasure-chest.png', position: [-2.6, 0.45, 4.6], color: 0xd4af37, standHeight: 0, cutoutHeight: 0.9, static: true,
     fieldNote: 'Pharaohs were buried with everything they might need in the afterlife: furniture, clothes, jewellery, games and chariots. Sadly, almost every pyramid was robbed in ancient times, which is why later pharaohs were buried in hidden tombs in the Valley of the Kings.',
     quiz: { question: 'Why did later pharaohs stop building pyramids for their tombs?', options: ['They ran out of stone', 'Pyramids were easy targets for tomb robbers', 'Pyramids were too small'], answerIndex: 1 },
   },
@@ -426,6 +426,7 @@ export const PROPS: Prop[] = [
   { zone: 'treehouse', image: 'tree-stump', position: [2.04, 0, 1.5], height: 0.7 },
   // Nile River Voyage props are added when their pictures arrive
   // Tomb: statues of the gods and the False Door
+  { id: 'gold-sarcophagus-2', zone: 'tomb', image: 'gold-sarcophagus-2', position: [0, 0, 0], height: 1.0, fixed: true },
   { id: 'osiris', zone: 'tomb', model: 'god-osiris', position: [0, 0, 0], height: 1.7 },
   { id: 'isis', zone: 'tomb', model: 'goddess-isis', position: [0, 0, 0], height: 1.7 },
   { id: 'sekhmet', zone: 'tomb', model: 'goddess-sekhmet', position: [0, 0, 0], height: 1.5 },
