@@ -44,7 +44,7 @@ export const LAYOUTS: Partial<Record<ZoneId, ArcLayout | FixedLayout>> = {
     kind: 'arc', radius: 3.8, clear: 16, gap: 0.9,
     left: [['dig-basket', 0.9], ['ammonite', 1.0], ['croc-skull', 1.0]],
     right: [['trilobite', 1.0], ['whale-tooth', 1.0]],
-    decorRadius: 4.8, decor: [['ox-skull', -95]],
+    decorRadius: 4.8, decor: [['ox-skull', -95], ['exiteloceras', 98], ['coltraneia', -120]],
   },
   // On the deck: two rows along the rails, steering oar at the stern beside the way home.
   river: {
@@ -65,7 +65,7 @@ export const LAYOUTS: Partial<Record<ZoneId, ArcLayout | FixedLayout>> = {
     kind: 'arc', radius: 4.0, clear: 18, gap: 0.7,
     left: [['pyramid-welcome', 1.4], ['limestone-block', 1.1], ['cubit-rod', 0.9]],
     right: [['copper-chisel', 0.9], ['casing-stone', 0.9], ['pyramidion', 1.1]],
-    decorRadius: 6.4, decor: [['stela-khentika', -63], ['benben', -36], ['glyph-pyramid', 60]],
+    decorRadius: 6.4, decor: [['stela-khentika', -63], ['benben', -36], ['glyph-pyramid', 60], ['boulder', 92], ['succulent-1', -92], ['succulent-2', 118]],
   },
   // Burial goods around the sarcophagus, which lies in the middle before the throne.
   tomb: {

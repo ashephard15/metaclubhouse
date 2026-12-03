@@ -1,7 +1,7 @@
 """Convert a .blend/.fbx/.obj/.glb/.gltf model into a compact, normalised GLB for the game.
 Textures shrunk to MAX px; model centred on x/z, base at y=0, scaled to 1 unit tall.
 Usage: bpyenv/bin/python to_glb.py INPUT OUTPUT.glb [MAX=1024]"""
-import sys, os, bpy, mathutils
+import sys, os, re, bpy, mathutils
 src, out = sys.argv[1], sys.argv[2]
 MAX = int(sys.argv[3]) if len(sys.argv) > 3 else 1024
 ext = os.path.splitext(src)[1].lower()
@@ -16,6 +16,12 @@ else:
 # drop cameras/lights; keep meshes
 for o in list(bpy.data.objects):
     if o.type not in ('MESH', 'EMPTY', 'ARMATURE'):
+        bpy.data.objects.remove(o)
+# Keep only the most detailed level (LOD0) and drop objects hidden from the scene
+vl = bpy.context.view_layer
+for o in list(bpy.data.objects):
+    lod = re.search(r'LOD(\d+)', o.name)
+    if (lod and lod.group(1) != '0') or o.name not in vl.objects:
         bpy.data.objects.remove(o)
 meshes = [o for o in bpy.data.objects if o.type == 'MESH']
 # Too detailed for a VR headset? Simplify to a target triangle budget (default 40k) without touching the UVs/textures

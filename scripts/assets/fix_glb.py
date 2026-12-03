@@ -16,6 +16,27 @@ for m in j.get('materials', []):
         pb = m.setdefault('pbrMetallicRoughness', {})
         pb['baseColorFactor'] = [0.9, 0.95, 1.0, 0.25]
         pb.pop('baseColorTexture', None)
+# Drop textures whose image failed to export (no data), and any material slot that points at them
+imgs = j.get('images', [])
+texs = j.get('textures', [])
+def tex_ok(i):
+    if i is None or i >= len(texs): return False
+    t = texs[i]
+    src = t.get('source', t.get('extensions', {}).get('EXT_texture_webp', {}).get('source'))
+    return src is not None and src < len(imgs) and ('bufferView' in imgs[src] or 'uri' in imgs[src])
+for t in texs:
+    w = t.get('extensions', {}).get('EXT_texture_webp')
+    if w and not tex_ok(texs.index(t)):
+        t['extensions'].pop('EXT_texture_webp')
+def clean(d):
+    for k in list(d):
+        v = d[k]
+        if isinstance(v, dict) and 'index' in v and k.lower().endswith('texture') and not tex_ok(v['index']):
+            d.pop(k)
+        elif isinstance(v, dict):
+            clean(v)
+for m in j.get('materials', []):
+    clean(m)
 for key in ('extensionsUsed', 'extensionsRequired'):
     if key in j:
         j[key] = [e for e in j[key] if e not in drop]

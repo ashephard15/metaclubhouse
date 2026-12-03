@@ -208,7 +208,7 @@ export const ARTIFACTS: Artifact[] = [
   // ---------- Nile Fossil Exhibit ----------
   {
     id: 'ammonite', name: 'Ammonite Fossil', zone: 'nile', shape: 'ammonite',
-    cutout: 'ammonite.png', position: [-2.42, 1.35, -1.14], color: 0xc0884f, standHeight: 1.0, cutoutHeight: 0.6,
+    cutout: 'ammonite.png', position: [-2.42, 1.35, -1.14], color: 0xc0884f, model: 'hoplites', modelHeight: 0.4, modelBase: 0.98, standHeight: 1.0, cutoutHeight: 0.6,
     fieldNote: 'Ammonites were sea creatures with spiral shells, related to today\'s octopus and nautilus. Their fossils show that seas once covered parts of Egypt.',
     quiz: { question: 'Ammonites are related to which living animal?', options: ['Snails only', 'Octopus and nautilus', 'Crabs'], answerIndex: 1 },
   },
@@ -220,7 +220,7 @@ export const ARTIFACTS: Artifact[] = [
   },
   {
     id: 'trilobite', name: 'Trilobite', zone: 'nile', shape: 'trilobite',
-    cutout: 'trilobite.png', position: [-2.42, 1.35, 2.89], color: 0x7f8c8d, standHeight: 1.0, cutoutHeight: 0.6,
+    cutout: 'trilobite.png', position: [-2.42, 1.35, 2.89], color: 0x7f8c8d, model: 'poliella', modelHeight: 0.18, modelBase: 0.98, standHeight: 1.0, cutoutHeight: 0.6,
     fieldNote: 'Trilobites were among the first animals with complex eyes. They crawled on ocean floors for nearly 300 million years before going extinct.',
     quiz: { question: 'Trilobites lived…', options: ['In deserts', 'On ancient ocean floors', 'In trees'], answerIndex: 1 },
   },
@@ -429,6 +429,9 @@ export const PROPS: Prop[] = [
   { id: 'anubis', zone: 'tomb', model: 'stauette-of-a-jackal', position: [0, 0, 0], height: 0.9, turn: 90 },
   { id: 'false-door', zone: 'tomb', model: 'the-false-door', position: [0, 0, 0], height: 2.3 },
   // Great Pyramid
+  { id: 'boulder', zone: 'pyramid', model: 'boulder', position: [0, 0, 0], height: 0.7, turn: 20 },
+  { id: 'succulent-1', zone: 'pyramid', model: 'succulent', position: [0, 0, 0], height: 0.22 },
+  { id: 'succulent-2', zone: 'pyramid', model: 'succulent', position: [0, 0, 0], height: 0.18, turn: 140 },
   { id: 'benben', zone: 'pyramid', model: 'benben-stone', position: [0, 0, 0], height: 0.8 },
   { id: 'glyph-pyramid', zone: 'pyramid', model: 'hieroglyph-stone-pyramid', position: [0, 0, 0], height: 0.9 },
   { id: 'stela-khentika', zone: 'pyramid', model: 'stela-of-khentika', position: [0, 0, 0], height: 1.7 },
@@ -438,6 +441,8 @@ export const PROPS: Prop[] = [
   { id: 'travertine-jar', zone: 'egypt', model: 'egyptian-travertine-jar', position: [0, 0, 0], height: 0.6 },
   { id: 'cosmetic-pot', zone: 'egypt', model: 'cosmetic-pot', position: [0, 0, 0], height: 0.45 },
   // Nile Fossil Exhibit
+  { id: 'exiteloceras', zone: 'nile', model: 'exiteloceras', position: [0, 0, 0], height: 0.6 },
+  { id: 'coltraneia', zone: 'nile', model: 'coltraneia', position: [0, 0, 0], height: 0.65 },
   { id: 'ox-skull', zone: 'nile', model: 'pri-ox-skull', position: [0, 0, 0], height: 0.45 },
   // Boat cargo
   { id: 'zawada-vessel', zone: 'river', model: 'vessel-from-zawada', position: [0, 0, 0], height: 0.6 },
