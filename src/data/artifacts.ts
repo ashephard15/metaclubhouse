@@ -153,7 +153,7 @@ export const ARTIFACTS: Artifact[] = [
   },
   {
     id: 'field-journal', name: 'Field Journal', zone: 'treehouse', shape: 'journal',
-    cutout: 'field-journal.png', position: [1.35, 1.08, 1.71], color: 0x8e5a2b, standHeight: 0, cutoutHeight: 0.55,
+    cutout: 'field-journal.png', position: [1.35, 1.08, 1.71], color: 0x8e5a2b, model: 'binder-notebook', modelHeight: 0.027, modelBase: 0.81, modelTurn: 20, standHeight: 0, cutoutHeight: 0.55,
     fieldNote: 'Scientists record observations in field journals: drawings, measurements, dates and questions. Good notes let others check your discoveries.',
     quiz: { question: 'Why do explorers keep field journals?', options: ['To record observations others can check', 'To press flowers only', 'To keep secrets from scientists'], answerIndex: 0 },
   },
@@ -185,7 +185,7 @@ export const ARTIFACTS: Artifact[] = [
   },
   {
     id: 'bastet-statue', name: 'Bastet Cat Statue', zone: 'egypt', shape: 'bastet',
-    cutout: 'bastet-statue.png', position: [-4.51, 1.5, 0.63], color: 0x1c1c22, standHeight: 1.0, cutoutHeight: 1.0, static: true,
+    cutout: 'bastet-statue.png', position: [-4.51, 1.5, 0.63], color: 0x1c1c22, model: 'bastet-cat', modelHeight: 0.8, standHeight: 1.0, cutoutHeight: 1.0, static: true,
     inspectImage: 'inspection/egypt_bastet_statue.png',
     fieldNote: 'Bastet was an Egyptian goddess shown as a cat or a woman with a cat\'s head. She protected homes and families. Egyptians loved cats because they kept mice and snakes away from stored grain.',
     quiz: { question: 'Why did ancient Egyptians value cats so much?', options: ['They pulled carts', 'They protected grain from mice and snakes', 'They guarded the pyramids at night'], answerIndex: 1 },
@@ -199,7 +199,7 @@ export const ARTIFACTS: Artifact[] = [
   },
   {
     id: 'nile-discovery', name: 'Nile Scroll Map', zone: 'egypt', shape: 'mapTable',
-    cutout: 'nile-discovery.png', position: [3.3, 0.65, 1.0], color: 0xe2cc93, standHeight: 0, cutoutHeight: 1.3, static: true,
+    cutout: 'nile-discovery.png', position: [3.3, 0.65, 1.0], color: 0xe2cc93, model: 'table-with-map', modelHeight: 0.9, modelTurn: 90, standHeight: 0, cutoutHeight: 1.3, static: true,
     inspectImage: 'inspection/egypt_nile_discovery.png',
     fieldNote: 'Every summer the Nile flooded its banks. When the water went down it left rich black mud that was perfect for farming. Egyptians called their land Kemet, the Black Land, after that soil.',
     quiz: { question: 'Why was the Nile\'s yearly flood so important?', options: ['It left rich soil for growing crops', 'It washed away the pyramids', 'It made the desert colder'], answerIndex: 0 },
@@ -414,6 +414,7 @@ export interface Prop {
 }
 
 export const PROPS: Prop[] = [
+  { id: 'explorer-chest', zone: 'treehouse', model: 'treasure-chest-3d', position: [-2.2, 0, 2.3], height: 0.6, turn: 30 },
   // Clubhouse: exactly the concept picture's centre (rug, round table, four stumps). Everything else is painted in the room.
   { zone: 'treehouse', image: 'compass-rug', position: [0.4, 0.012, 1.63], height: 4.6, flat: true },
   { zone: 'treehouse', image: 'tree-stump', position: [-0.76, 0, 2.73], height: 0.7 },
@@ -442,7 +443,7 @@ export const PROPS: Prop[] = [
   { id: 'zawada-vessel', zone: 'river', model: 'vessel-from-zawada', position: [0, 0, 0], height: 0.6 },
   { id: 'groove-pot', zone: 'river', model: 'incised-groove-pot', position: [0, 0, 0], height: 0.5 },
   // Nile
-  { id: 'dig-basket', zone: 'nile', image: 'dig-basket', position: [-4.4, 0, 0.6], height: 0.65 },
+  { id: 'dig-basket', zone: 'nile', model: 'dig-basket-3d', image: 'dig-basket', position: [-4.4, 0, 0.6], height: 0.65 },
   { zone: 'nile', image: 'potted-plant', position: [5.2, 0, 0.2], height: 1.1 },
   { zone: 'nile', image: 'potted-plant', position: [-5.2, 0, 0.2], height: 1.1 },
   // Egypt

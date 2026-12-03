@@ -18,6 +18,17 @@ for o in list(bpy.data.objects):
     if o.type not in ('MESH', 'EMPTY', 'ARMATURE'):
         bpy.data.objects.remove(o)
 meshes = [o for o in bpy.data.objects if o.type == 'MESH']
+# Too detailed for a VR headset? Simplify to a target triangle budget (default 40k) without touching the UVs/textures
+TARGET = int(os.environ.get('MAX_TRIS', '40000'))
+total = sum(sum(len(p.vertices) - 2 for p in m.data.polygons) for m in meshes)
+if total > TARGET:
+    ratio = TARGET / total
+    for m in meshes:
+        mod = m.modifiers.new('decimate', 'DECIMATE'); mod.ratio = ratio; mod.use_collapse_triangulate = True
+        bpy.context.view_layer.objects.active = m
+        with bpy.context.temp_override(object=m, active_object=m):
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+    print('decimated', total, '->', sum(sum(len(p.vertices) - 2 for p in m.data.polygons) for m in meshes))
 for img in bpy.data.images:
     if img.size[0] > MAX or img.size[1] > MAX:
         s = MAX / max(img.size)
