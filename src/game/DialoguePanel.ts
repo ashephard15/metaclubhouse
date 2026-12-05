@@ -86,8 +86,11 @@ export class DialoguePanel {
       // portrait
       ctx.fillStyle = c.robe; roundRect(ctx, 36, 36, 300, 400, 30); ctx.fill();
       if (this.portrait) {
-        const img = this.portrait, s = Math.min(280 / img.width, 380 / img.height);
-        ctx.drawImage(img, 36 + (300 - img.width * s) / 2, 46 + (380 - img.height * s), img.width * s, img.height * s);
+        // head and shoulders: the top 42% of the full-body picture
+        const img = this.portrait, sh = img.height * 0.42, s = Math.min(290 / img.width, 390 / sh);
+        ctx.save(); roundRect(ctx, 36, 36, 300, 400, 30); ctx.clip();
+        ctx.drawImage(img, 0, 0, img.width, sh, 36 + (300 - img.width * s) / 2, 436 - sh * s, img.width * s, sh * s);
+        ctx.restore();
       } else {
         ctx.font = '210px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(c.emoji, 186, 236);

@@ -1363,7 +1363,7 @@ export class Engine {
     }
     node.position.set(x, 0, z);
     // Placeholder standee (swap for a picture in public/assets/characters/ via `image`)
-    const card = new CanvasPlane(512, 900, 1.0);
+    const card = new CanvasPlane(512, 1000, 0.95);
     const drawCard = (img?: HTMLImageElement) => card.draw((ctx, w, h) => {
       if (img) {
         const s = Math.min(w / img.width, (h - 120) / img.height);
@@ -1391,7 +1391,7 @@ export class Engine {
     });
     drawCard();
     if (c.image) { const img = new Image(); img.onload = () => drawCard(img); img.src = `${BASE}assets/characters/${c.image}`; }
-    card.mesh.position.y = (1.0 * 900) / 512 / 2;
+    card.mesh.position.y = (0.95 * 1000) / 512 / 2;
     card.mesh.userData.billboard = true;
     this.labels.push(card);
     node.add(card.mesh, this.blobShadow(0.7, 0.5));

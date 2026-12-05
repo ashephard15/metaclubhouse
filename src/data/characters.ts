@@ -46,7 +46,7 @@ export interface Character {
 /** Clue text for the tablet, by flag. */
 export const CLUES: Record<string, { text: string; subject: 'Math' | 'Science' | 'History'; from: string }> = {
   'read-cartouche': { text: 'A cartouche is an oval around a royal name. Read hieroglyphs from the direction the animals and people face.', subject: 'History', from: 'Ahmose the Scribe' },
-  'honey-math': { text: '3 jars × 2 deben each = 6 deben. Egyptians traded with copper weights called deben.', subject: 'Math', from: 'Nefer the Merchant' },
+  'honey-math': { text: '3 baskets of dates × 2 deben each = 6 deben. Egyptians traded with copper weights called deben.', subject: 'Math', from: 'Nefer the Merchant' },
   'rock-layers': { text: 'Rock layers pile up over time: the deepest layers are the oldest, so the fossils inside them are the oldest too.', subject: 'Science', from: 'Dr. Hassan' },
   'fossil-age': { text: 'A layer 3 m down that builds up 1 m every million years is about 3 million years old.', subject: 'Math', from: 'Dr. Hassan' },
   'nile-flood': { text: 'The Nile floods every summer. A nilometer measures how high the water rises, in cubits.', subject: 'Science', from: 'Captain Ramses' },
@@ -59,25 +59,25 @@ export const CLUES: Record<string, { text: string; subject: 'Math' | 'Science' |
 
 export const CHARACTERS: Character[] = [
   {
-    id: 'nefer', name: 'Nefer', role: 'Merchant', zone: 'egypt', polar: [-38, 3.0], emoji: '👩🏽', robe: '#2f8f83', voicePitch: 1.25,
-    greeting: 'Welcome to my stall, young traveler! Honey, linen, beads... and stories, if you ask nicely.',
+    id: 'nefer', image: 'nefer.png', name: 'Nefer', role: 'Merchant', zone: 'egypt', polar: [-38, 3.0], emoji: '👩🏽', robe: '#2f8f83', voicePitch: 1.25,
+    greeting: 'Welcome to my stall, young traveler! Sweet dates, honey, linen, beads... and stories, if you ask nicely.',
     topics: [
-      { ask: 'What do you sell here?', say: 'Honey from the reeds, linen from flax, and beads of blue faience. People pay me in copper weights called deben, not coins!', subject: 'History' },
+      { ask: 'What do you sell here?', say: 'Sweet dates from the palm trees, honey, linen from flax, and beads of blue faience. People pay me in copper weights called deben, not coins!', subject: 'History' },
       { ask: 'Have you seen any treasures?', say: 'The temple cat statue of Bastet stands near the market. Egyptians loved cats. They kept mice away from the grain!' },
       {
-        ask: 'Can I help you with anything?', say: 'Oh yes! A customer wants 3 jars of honey. Each jar costs 2 deben. How many deben should I ask for?',
+        ask: 'Can I help you with anything?', say: 'Oh yes! A customer wants 3 baskets of dates. Each basket costs 2 deben. How many deben should I ask for?',
         subject: 'Math', sets: 'honey-math', reward: { energyBars: 1 },
         options: [
-          { text: '5 deben', say: 'Hmm, that is 3 + 2. But it is 3 jars at 2 deben EACH. Try again!' },
+          { text: '5 deben', say: 'Hmm, that is 3 + 2. But it is 3 baskets at 2 deben EACH. Try again!' },
           { text: '6 deben', correct: true, say: 'Exactly! 3 × 2 = 6. You are quick! Here, take an Energy Bar for your trip.' },
-          { text: '32 deben', say: 'Ha! That would make me rich! Count 2 deben for each of the 3 jars.' },
+          { text: '32 deben', say: 'Ha! That would make me rich! Count 2 deben for each of the 3 baskets.' },
         ],
       },
       { ask: 'Who else should I talk to?', say: 'Ahmose the scribe, over by the river side. He can read the old picture writing. You will need him for the stone tablet!' },
     ],
   },
   {
-    id: 'ahmose', name: 'Ahmose', role: 'Scribe', zone: 'egypt', polar: [40, 3.0], emoji: '👨🏽‍🦱', robe: '#c9a227', voicePitch: 0.9,
+    id: 'ahmose', image: 'ahmose.png', name: 'Ahmose', role: 'Scribe', zone: 'egypt', polar: [40, 3.0], emoji: '👨🏽‍🦱', robe: '#c9a227', voicePitch: 0.9,
     greeting: 'Greetings. I am Ahmose, a scribe. I spent twelve years learning to write!',
     topics: [
       { ask: 'What does a scribe do?', say: 'We write letters, count the harvest and record laws on papyrus. Very few people could read, so scribes were important.', subject: 'History' },
@@ -86,7 +86,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'hassan', name: 'Dr. Hassan', role: 'Paleontologist', zone: 'nile', polar: [34, 2.4], emoji: '👨🏽‍🔬', robe: '#8a6a3e', voicePitch: 0.95,
+    id: 'hassan', image: 'hassan.png', name: 'Dr. Hassan', role: 'Paleontologist', zone: 'nile', polar: [34, 2.4], emoji: '👨🏽‍🔬', robe: '#8a6a3e', voicePitch: 0.95,
     greeting: 'Ah, a fellow fossil hunter! Mind the brushes. Some of these bones are millions of years old.',
     topics: [
       { ask: 'How do you know how old a fossil is?', say: 'Rock forms in layers, like a stack of pancakes. New layers land on top, so the deepest layers are the oldest. That helps us date the fossils inside.', sets: 'rock-layers', subject: 'Science' },
@@ -103,7 +103,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'ramses', name: 'Captain Ramses', role: 'Boat Captain', zone: 'river', at: [0.9, 1.7], emoji: '🧔🏽', robe: '#3c6fb0', voicePitch: 0.8,
+    id: 'ramses', image: 'ramses.png', name: 'Captain Ramses', role: 'Boat Captain', zone: 'river', at: [0.9, 1.7], emoji: '🧔🏽', robe: '#3c6fb0', voicePitch: 0.8,
     greeting: 'Ahoy! Welcome aboard. The river carries us north, and the wind carries us south!',
     topics: [
       { ask: 'How does the boat move both ways?', say: 'The Nile flows north, so we drift north with the current. The wind usually blows from the north, so we raise the sail to go south. Nature does the work!', subject: 'Science' },
@@ -120,7 +120,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'senenmut', name: 'Senenmut', role: 'Builder', zone: 'pyramid', polar: [36, 2.6], emoji: '👷🏽‍♂️', robe: '#b0703c', voicePitch: 0.85,
+    id: 'senenmut', image: 'senenmut.png', name: 'Senenmut', role: 'Builder', zone: 'pyramid', polar: [36, 2.6], emoji: '👷🏽‍♂️', robe: '#b0703c', voicePitch: 0.85,
     greeting: 'Careful, the stones are heavy! I help plan the great pyramids. Measuring is everything.',
     topics: [
       { ask: 'How did you move such heavy blocks?', say: 'We dragged them on sledges up long ramps. A ramp is a simple machine: the longer and gentler the slope, the less force you need. We also wet the sand so the sledges slide!', sets: 'ramp-science', subject: 'Science' },
@@ -137,7 +137,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'meritamun', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-36, 2.1], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
+    id: 'meritamun', image: 'meritamun.png', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-36, 2.1], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
     greeting: 'Shh... you stand in the house of eternity. Few visitors come this deep inside the pyramid.',
     topics: [
       { ask: 'How do I open the golden sarcophagus?', say: "It opens only for those who know the pharaoh's secret: his name is written inside a cartouche, the royal oval. Remember that, and it will open for you.", sets: 'pharaoh-name', subject: 'History' },
