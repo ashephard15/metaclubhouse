@@ -97,6 +97,8 @@ export class Engine {
   private lookPage = 0;
   private hubTargets: THREE.Object3D[] = [];
   private hubItems = new Map<string, THREE.Object3D>();
+  /** Twinkles on the things you can pick up in the Clubhouse, so they stand out. */
+  private hubGlows = new Map<string, THREE.Sprite>();
   private hubStatus: CanvasPlane | null = null;
   private hubGo: CanvasPlane | null = null;
   private hubBag: CanvasPlane | null = null;
@@ -278,6 +280,7 @@ export class Engine {
     this.hubStatus = this.hubGo = this.hubBag = null;
     this.hubTargets = [];
     this.hubGroup = null;
+    this.hubGlows.clear();
     this.hubItems.clear();
     this.panel.hide();
     this.backpack.hide();
@@ -676,6 +679,12 @@ export class Engine {
       m.userData.artifact = a;
       overlay(x0, y0, x1, y1, m);
       this.hubItems.set(a.id, m);
+      const tw = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTexture(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+      { const q = P(x1 - (x1 - x0) * 0.2, y0 + (y1 - y0) * 0.2); tw.position.set(q.x, q.y, 0.3); }
+      tw.userData.size = S(Math.max(60, Math.min(x1 - x0, y1 - y0) * 0.7));
+      tw.renderOrder = 8;
+      hub.add(tw);
+      this.hubGlows.set(a.id, tw);
     }
 
     // Live overlays painted in the picture's style
@@ -2122,6 +2131,8 @@ export class Engine {
       this.drawMissionBoard();
       const hubItem = this.hubItems.get(a.id);
       if (hubItem) { hubItem.parent?.remove(hubItem); this.hubItems.delete(a.id); }
+      const glow = this.hubGlows.get(a.id);
+      if (glow) { glow.parent?.remove(glow); this.hubGlows.delete(a.id); }
       if (discovered.length === ARTIFACTS.length) this.sfx.fanfare();
       else this.sfx.correct();
     } else {
@@ -2348,6 +2359,12 @@ export class Engine {
     }
     for (const p of this.portalNodes) p.swirl.rotation.z = -t * 1.2;
     this.updateGlide(dt, t);
+    let gi = 0;
+    for (const tw of this.hubGlows.values()) {
+      const k = Math.max(0, Math.sin(t * 2.2 + gi++ * 1.3));
+      tw.scale.setScalar(tw.userData.size * (0.35 + k * 0.75));
+      (tw.material as THREE.SpriteMaterial).opacity = 0.25 + k * 0.75;
+    }
     for (const sp of this.sparkles) {
       const done = this.flags.has(sp.step.flag);
       sp.node.visible = !done && this.flags.has(TOMB_MET) && this.tools.held === 'lantern';
