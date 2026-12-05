@@ -38,6 +38,8 @@ export interface Character {
   robe: string;
   /** Optional transparent PNG in public/assets/characters/. */
   image?: string;
+  /** 3D character model (public/assets/models/<model>.glb) with talking face shapes, used instead of a picture. */
+  model?: string;
   /** Same picture with the mouth open, for talking (public/assets/characters/). */
   talkImage?: string;
   voicePitch: number;
@@ -51,6 +53,7 @@ export interface Character {
 /** Clue text for the tablet, by flag. */
 export const CLUES: Record<string, { text: string; subject: 'Math' | 'Science' | 'History'; from: string }> = {
   'read-cartouche': { text: 'A cartouche is an oval around a royal name. Read hieroglyphs from the direction the animals and people face.', subject: 'History', from: 'Ahmose the Scribe' },
+  'croc-math': { text: 'Sarcosuchus was about 12 m long; a Nile crocodile is about 4 m. 12 ÷ 4 = 3 times longer.', subject: 'Math', from: 'Atna the Tour Guide' },
   'honey-math': { text: '3 baskets of dates × 2 deben each = 6 deben. Egyptians traded with copper weights called deben.', subject: 'Math', from: 'Nefer the Merchant' },
   'rock-layers': { text: 'Rock layers pile up over time: the deepest layers are the oldest, so the fossils inside them are the oldest too.', subject: 'Science', from: 'Dr. Hassan' },
   'fossil-age': { text: 'A layer 3 m down that builds up 1 m every million years is about 3 million years old.', subject: 'Math', from: 'Dr. Hassan' },
@@ -67,6 +70,24 @@ export const CLUES: Record<string, { text: string; subject: 'Math' | 'Science' |
 };
 
 export const CHARACTERS: Character[] = [
+  {
+    id: 'atna', model: 'tour-guide', voice: 'af_nicole', voiceSpeed: 1.0, name: 'Atna', role: 'Museum Tour Guide', zone: 'nile', polar: [-32, 2.4], emoji: '👩🏻', robe: '#2f2f3a', voicePitch: 1.1,
+    greeting: 'Hi there, and welcome to the Nile Fossil Exhibit! I am Atna, your tour guide. Every bone and shell in this room has a story millions of years old. What would you like to know?',
+    topics: [
+      { ask: 'What is a fossil?', say: 'A fossil is the remains or trace of a living thing from long ago, preserved in rock. Bones, shells, teeth, footprints, even leaf prints can become fossils!', subject: 'Science' },
+      { ask: 'How does a bone turn into stone?', say: 'When an animal dies, mud or sand can cover it quickly. Over thousands of years, water seeps through and minerals slowly fill the tiny spaces in the bone. The minerals harden, and the bone becomes rock in the same shape. Scientists call this mineralization.', subject: 'Science' },
+      { ask: 'Why are the ammonite shells spirals?', say: 'An ammonite grew its shell by adding new chambers, each one a little bigger than the last. That makes a spiral that keeps the same shape as it grows. Mathematicians call it a logarithmic spiral, and you can find it in snail shells and even hurricanes!', subject: 'Math' },
+      {
+        ask: 'Can I try a fossil challenge?', say: 'Sure! The crocodile ancestor called Sarcosuchus grew to about 12 meters long. A big Nile crocodile today is about 4 meters long. How many times longer was Sarcosuchus?',
+        subject: 'Math', sets: 'croc-math', reward: { energyBars: 1 },
+        options: [
+          { text: '3 times longer', correct: true, say: 'That is right! 12 divided by 4 is 3. Sarcosuchus was as long as three crocodiles in a row. Here is an Energy Bar for you, explorer!' },
+          { text: '8 times longer', say: 'Close thinking, but 12 minus 4 is 8. We want how many 4-meter crocodiles fit into 12 meters. Try dividing!' },
+          { text: '16 times longer', say: 'That would be one giant crocodile! Try 12 divided by 4.' },
+        ],
+      },
+    ],
+  },
   {
     id: 'nefer', voice: 'af_kore', voiceSpeed: 1.0, image: 'nefer.png', talkImage: 'nefer-talk.png', name: 'Nefer', role: 'Merchant', zone: 'egypt', polar: [-38, 3.0], emoji: '👩🏽', robe: '#2f8f83', voicePitch: 1.25,
     greeting: 'Welcome to my stall, young traveler! Sweet dates, honey, linen, beads... and stories, if you ask nicely.',

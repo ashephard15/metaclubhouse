@@ -121,6 +121,8 @@ export class Engine {
   private characterNodes: THREE.Object3D[] = [];
   /** Animated stand-ups: redraw with the open or closed mouth, gentle breathing. */
   private charViews = new Map<string, { card: CanvasPlane; draw: (open: boolean) => void; open: boolean; phase: number }>();
+  /** 3D characters: face shapes for talking and blinking, plus bones for idle motion. */
+  private char3d = new Map<string, { root: THREE.Object3D; face: THREE.Mesh[]; jaw?: THREE.Bone; head?: THREE.Bone; spine?: THREE.Bone; jawRest?: THREE.Quaternion; headRest?: THREE.Quaternion; nextBlink: number; mouth: number; shape: number; nextShape: number }>();
   private speaking: { id: string; until: number; mouthUntil: number; boundaries: boolean; audio?: boolean } | null = null;
   private flags = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-flags') ?? '[]'; } catch { return '[]'; } })()) as string[]);
   private asked = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-asked') ?? '[]'; } catch { return '[]'; } })()) as string[]);
@@ -269,6 +271,7 @@ export class Engine {
     this.dialogue.hide();
     this.stopVoice();
     this.characterNodes = [];
+    this.char3d.clear();
     this.spotNodes = [];
     this.mysteryNodes = [];
     this.sparkles = [];
@@ -1837,7 +1840,91 @@ export class Engine {
     return !!lock && !this.flags.has(lock.flag) && !this.state.discovered.includes(a.id);
   }
 
+  /** A 3D character with a talking face (arms lowered from the T-pose, feet on the floor, facing you). */
+  private spawn3dCharacter(c: Character, node: THREE.Group) {
+    const entry = { root: node, face: [] as THREE.Mesh[], nextBlink: 2, mouth: 0, shape: 0, nextShape: 0 } as Parameters<typeof this.char3d.set>[1];
+    this.char3d.set(c.id, entry);
+    // invisible column so the whole person is easy to click
+    const hitBox = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.7, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    hitBox.position.y = 0.85;
+    node.add(hitBox, this.blobShadow(0.7, 0.5));
+    void this.gltf.loadAsync(`${BASE}assets/models/${c.model}.glb`).then((res) => {
+      const m = res.scene;
+      const bones: Record<string, THREE.Bone> = {};
+      m.traverse((o) => {
+        if ((o as THREE.Bone).isBone) bones[o.name] = o as THREE.Bone;
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.frustumCulled = false;
+          if (mesh.morphTargetDictionary && 'Open' in mesh.morphTargetDictionary) entry.face.push(mesh);
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const mt of mats) { const sm = mt as THREE.MeshStandardMaterial; if (sm.alphaMap || sm.transparent) { sm.alphaTest = 0.12; sm.transparent = false; sm.depthWrite = true; sm.side = THREE.DoubleSide; } }
+        }
+        o.userData.character = c;
+      });
+      node.add(m);
+      m.updateMatrixWorld(true);
+      // lower the arms from the T-pose
+      const lower = (b: THREE.Bone | undefined, angle: number) => {
+        if (!b?.parent) return;
+        const pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
+        const wq = b.getWorldQuaternion(new THREE.Quaternion());
+        const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(node.getWorldQuaternion(new THREE.Quaternion()));
+        const nw = new THREE.Quaternion().setFromAxisAngle(axis, angle).multiply(wq);
+        b.quaternion.copy(pq.invert().multiply(nw));
+        b.updateMatrixWorld(true);
+      };
+      lower(bones.CC_Base_L_Upperarm, -1.2);
+      lower(bones.CC_Base_R_Upperarm, 1.2);
+      // feet on the floor
+      const box = new THREE.Box3().setFromObject(m);
+      m.position.y -= box.min.y - node.position.y;
+      entry.jaw = bones.CC_Base_JawRoot;
+      entry.head = bones.CC_Base_Head;
+      entry.spine = bones.CC_Base_Spine02;
+      entry.jawRest = entry.jaw?.quaternion.clone();
+      entry.headRest = entry.head?.quaternion.clone();
+    }).catch(() => { /* model missing */ });
+  }
+
+  /** Face and idle animation for 3D characters. `loud` is how loud their voice is right now (0 when quiet). */
+  private animate3dCharacter(id: string, t: number, dt: number, talking: boolean, loud: number) {
+    const e = this.char3d.get(id);
+    if (!e) return;
+    // mouth: open with the voice, switching between talking shapes
+    const target = talking ? Math.min(1, loud * 14) * (0.55 + 0.45 * Math.abs(Math.sin(t * 17))) : 0;
+    e.mouth += (target - e.mouth) * Math.min(1, dt * 18);
+    if (t > e.nextShape) { e.shape = Math.floor(Math.random() * 4); e.nextShape = t + 0.12 + Math.random() * 0.12; }
+    const shapes = ['Open', 'Wide', 'Tight_O', 'Lip_Open'];
+    // blink every few seconds
+    if (t > e.nextBlink + 0.15) e.nextBlink = t + 2.5 + Math.random() * 3;
+    const blink = t > e.nextBlink ? Math.sin(((t - e.nextBlink) / 0.15) * Math.PI) : 0;
+    for (const f of e.face) {
+      const d = f.morphTargetDictionary!, inf = f.morphTargetInfluences!;
+      shapes.forEach((sname, i) => { if (d[sname] !== undefined) inf[d[sname]] = i === e.shape ? e.mouth : 0; });
+      if (d.Open !== undefined) inf[d.Open] = Math.max(inf[d.Open], e.mouth * 0.7);
+      if (d.Eye_Blink !== undefined) inf[d.Eye_Blink] = blink;
+      if (d.Mouth_Smile !== undefined) inf[d.Mouth_Smile] = talking ? 0.15 : 0.3;
+    }
+    if (e.jaw && e.jawRest) e.jaw.quaternion.copy(e.jawRest).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), e.mouth * 0.22));
+    if (e.head && e.headRest) e.head.quaternion.copy(e.headRest).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 0.7) * 0.03, Math.sin(t * 0.5) * 0.05, talking ? Math.sin(t * 2.3) * 0.03 : 0)));
+    if (e.spine) e.spine.scale.setScalar(1 + Math.sin(t * 1.6) * 0.006);
+  }
+
   private spawnCharacter(c: Character) {
+    if (c.model) {
+      const node = new THREE.Group();
+      let x: number, z: number;
+      if (c.at) [x, z] = c.at;
+      else { const [deg, r] = c.polar ?? [0, 3]; const a = THREE.MathUtils.degToRad(deg); x = SPAWN.x + Math.sin(a) * r; z = SPAWN.z - Math.cos(a) * r; }
+      node.position.set(x, 0, z);
+      node.lookAt(SPAWN.x, 0, SPAWN.z);
+      node.userData.character = c;
+      this.dynamicGroup.add(node);
+      this.characterNodes.push(node);
+      this.spawn3dCharacter(c, node);
+      return;
+    }
     const node = new THREE.Group();
     let x: number, z: number;
     if (c.at) [x, z] = c.at;
@@ -2016,6 +2103,11 @@ export class Engine {
   /** Lip-sync and idle motion for the people in this place. */
   private animateCharacters(t: number) {
     const sp = this.speaking;
+    for (const id of this.char3d.keys()) {
+      const talking = !!this.speaking && this.speaking.id === id;
+      const loud = talking ? ((this.speaking as { audio?: boolean }).audio ? this.voiceLoudness() : 0.06 * (Math.sin(t * 15) > 0 ? 1 : 0.2)) : 0;
+      this.animate3dCharacter(id, t, 1 / 60, talking, loud);
+    }
     if (sp && t > sp.until + (sp.boundaries ? 4 : 0)) this.speaking = null;
     for (const [id, v] of this.charViews) {
       // breathing: tiny stretch and sway
