@@ -20,6 +20,8 @@ import { InfoPanel } from './InfoPanel';
 import { MissionPanel, type MissionChoice } from './MissionPanel';
 import { ToolKit } from './Tools';
 import { DevicePanel, type DeviceContent } from './DevicePanel';
+import { DialoguePanel } from './DialoguePanel';
+import { CHARACTERS, CLUES, LOCKS, charactersInZone, type Character } from '../data/characters';
 import { BackpackPanel } from './BackpackPanel';
 import { CanvasPlane, makeLabel, roundRect, wrapText } from './canvasText';
 import { Sfx } from './sfx';
@@ -47,6 +49,7 @@ type Hit =
   | { kind: 'info'; info: InfoPoint; point: THREE.Vector3 }
   | { kind: 'panel'; object: THREE.Object3D; point: THREE.Vector3 }
   | { kind: 'club'; action: string; point: THREE.Vector3 }
+  | { kind: 'character'; character: Character; point: THREE.Vector3 }
   | { kind: 'floor'; point: THREE.Vector3 };
 
 const STORAGE_KEY = 'time-explorers-progress-v1';
@@ -94,6 +97,12 @@ export class Engine {
   private hubBag: CanvasPlane | null = null;
   private chestReady = true;
   private thumbs = new Map<string, HTMLImageElement>();
+  private dialogue = new DialoguePanel();
+  private characterNodes: THREE.Object3D[] = [];
+  private flags = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-flags') ?? '[]'; } catch { return '[]'; } })()) as string[]);
+  private asked = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-asked') ?? '[]'; } catch { return '[]'; } })()) as string[]);
+  /** Open task inside a conversation: which topic's answer choices are showing. */
+  private pendingTask: number | null = null;
   private buttonWasDown = new Map<XRInputSource, boolean>();
   private portalNodes: { target: ZoneId; node: THREE.Group; swirl: THREE.Mesh }[] = [];
   private labels: CanvasPlane[] = [];
@@ -148,7 +157,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group);
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -212,6 +221,8 @@ export class Engine {
   resetProgress() {
     this.tools.putAway();
     this.backpack.setHeld(null);
+    this.flags.clear(); this.asked.clear();
+    try { localStorage.removeItem('time-explorers-flags'); localStorage.removeItem('time-explorers-asked'); } catch { /* storage unavailable */ }
     this.setState({ discovered: [], tool: null });
     this.saveProgress();
     this.refreshRings();
@@ -231,6 +242,8 @@ export class Engine {
     this.missions.hide();
     this.phone.hide();
     this.tablet.hide();
+    this.dialogue.hide();
+    this.characterNodes = [];
     this.hubStatus = this.hubGo = this.hubBag = null;
     this.hubTargets = [];
     this.hubItems.clear();
@@ -306,6 +319,7 @@ export class Engine {
     if (id === 'pyramid') this.spawnPortal('tomb', [SPAWN.x, 0, SPAWN.z - 6.2], 'pyramid', "Enter the Pharaoh's Tomb");
     if (id === 'tomb') this.spawnPortal('pyramid', [SPAWN.x, 0, SPAWN.z + 3.4], 'tomb', 'Back outside to the Pyramid');
     for (const p of infoPointsInZone(id)) this.spawnInfoPoint(place(p, p.id));
+    for (const c of charactersInZone(id)) this.spawnCharacter(c);
     this.flames = [];
     group.traverse((o) => { if (o.userData.flame) this.flames.push(o); });
 
@@ -531,7 +545,8 @@ export class Engine {
 
   private refreshRings() {
     for (const n of this.artifactNodes) {
-      (n.ring.material as THREE.MeshBasicMaterial).color.set(this.state.discovered.includes(n.artifact.id) ? 0x5be37a : 0xf7c95c);
+      const locked = this.isLocked(n.artifact);
+      (n.ring.material as THREE.MeshBasicMaterial).color.set(this.state.discovered.includes(n.artifact.id) ? 0x5be37a : locked ? 0x7f8fb0 : 0xf7c95c);
     }
   }
 
@@ -822,7 +837,7 @@ export class Engine {
       return Math.abs(ang) < 30 ? 'straight ahead of you' : Math.abs(ang) > 135 ? 'behind you' : ang > 0 ? 'to your right' : 'to your left';
     };
     return [
-      { icon: '👴', name: 'Grandpa Leo', role: 'Archaeologist', text: next ? `Hello, explorer! Archaeologists search carefully, one spot at a time. Look ${where(next)}. I think you'll find the ${next.name} there.` : `Wonderful work! You found everything in ${ZONES[zone].name}. Pick your next mission from the Mission Jar.` },
+      { icon: '👴', name: 'Grandpa Leo', role: 'Archaeologist', text: next && this.isLocked(next) ? `Hello, explorer! The ${next.name} is sealed. In my digs I always talked to the local people first. Find ${LOCKS[next.id].who} and ask good questions!` : next ? `Hello, explorer! Archaeologists search carefully, one spot at a time. Look ${where(next)}. I think you'll find the ${next.name} there.` : `Wonderful work! You found everything in ${ZONES[zone].name}. Pick your next mission from the Mission Jar.` },
       { icon: '👩‍🔬', name: 'Dr. Ada', role: 'Scientist', text: next ? `Hi! Here's a science clue for the ${next.name}: ${next.fieldNote.split('. ')[0]}. Observe closely, then make your best guess on the question!` : 'Great science! Remember: scientists observe, ask questions and test ideas. Keep your field notes in your tablet.' },
       { icon: '👩‍🏫', name: 'Ms. Rivera', role: 'Math Teacher', text: `Let's do some math! You've found ${gotHere} of ${allHere} treasures here. ${allHere - gotHere === 0 ? 'That is ' + allHere + ' out of ' + allHere + ', or 100%!' : `That leaves ${allHere} − ${gotHere} = ${allHere - gotHere} to go. As a fraction, you're ${gotHere}/${allHere} of the way there.`} You have ${this.state.energy} energy and each trip uses 1, so you can make ${this.state.energy} more trip${this.state.energy === 1 ? '' : 's'} before you need an Energy Bar.` },
       { icon: '👧', name: 'Bella', role: 'Best Friend', text: this.state.hearts < 3 ? `You're doing great, don't give up! If you run low on hearts, come back to the Clubhouse to rest and they'll fill right back up.` : `Hi! I'm cheering for you! Your mission is ${ZONES[this.currentMission()].name}. Tap the Time Portal when you're ready!` },
@@ -863,7 +878,7 @@ export class Engine {
   }
 
   private tabletContent(detailIndex?: number): DeviceContent {
-    const tabs = ['Tasks', 'Look Up', 'Places'];
+    const tabs = ['Tasks', 'Look Up', 'Clues'];
     const st = this.state;
     if (this.tabletTab === 0) {
       const z = this.currentMission();
@@ -873,6 +888,12 @@ export class Engine {
         { icon: hubGot === hub.length ? '✅' : '⬜', label: `Collect the Clubhouse objects (${hubGot}/${hub.length})`, done: hubGot === hub.length },
         { icon: this.chosenMission ? '✅' : '⬜', label: 'Grab a mission from the Mission Jar', done: !!this.chosenMission },
         { icon: zGot === zAll.length ? '✅' : '⬜', label: `Find the treasures in ${ZONES[z].name} (${zGot}/${zAll.length})`, done: zGot === zAll.length },
+        ...(() => {
+          const people = charactersInZone(z);
+          if (!people.length) return [];
+          const met = people.filter((c) => c.topics.some((_, i) => this.asked.has(`${c.id}:${i}`))).length;
+          return [{ icon: met === people.length ? '✅' : '⬜', label: `Talk to ${people.map((c) => c.name).join(' and ')} (${met}/${people.length})`, done: met === people.length }];
+        })(),
         { icon: st.energy > 0 ? '✅' : '⬜', label: `Keep your energy up (${st.energy}/5, 🍬×${st.energyBars})`, done: st.energy > 0 },
         { icon: st.discovered.length === ARTIFACTS.length ? '✅' : '⬜', label: `Fill the whole backpack (${st.discovered.length}/${ARTIFACTS.length})`, done: st.discovered.length === ARTIFACTS.length },
       ];
@@ -891,12 +912,14 @@ export class Engine {
       if (!found.length) rows.push({ icon: '💡', label: 'Nothing yet', sub: 'Collect treasures to fill your library' });
       return { title: '🔎 Tablet', tabs, activeTab: 1, rows, footer: 'Tap an entry to read about it' };
     }
-    const places = (['treehouse', ...MISSION_ORDER] as ZoneId[]);
-    if (detailIndex !== undefined && places[detailIndex]) {
-      const z = places[detailIndex];
-      return { title: '🗺️ Places', detail: { title: ZONES[z].name, body: `${ZONES[z].subtitle}. Treasures found: ${artifactsInZone(z).filter((a) => st.discovered.includes(a.id)).length} of ${artifactsInZone(z).length}.` } };
+    const clues = Object.entries(CLUES).filter(([f]) => this.flags.has(f));
+    if (detailIndex !== undefined && clues[detailIndex]) {
+      const [, cl] = clues[detailIndex];
+      return { title: '🧩 Clue', detail: { title: `${cl.subject} clue from ${cl.from}`, body: cl.text } };
     }
-    return { title: '🗺️ Tablet', tabs, activeTab: 2, rows: places.map((z) => ({ icon: '📍', label: ZONES[z].name, sub: ZONES[z].subtitle })), footer: 'Places you can visit' };
+    const rows = clues.slice(0, 6).map(([, cl]) => ({ icon: cl.subject === 'Math' ? '➗' : cl.subject === 'Science' ? '🔬' : '📜', label: cl.text.split(' ').slice(0, 7).join(' ') + '…', sub: `${cl.subject} · from ${cl.from} · tap to read` }));
+    if (!rows.length) rows.push({ icon: '💡', label: 'No clues yet', sub: 'Talk to the people you meet and ask them questions' });
+    return { title: '🧩 Tablet', tabs, activeTab: 2, rows, footer: `Clues found: ${clues.length} of ${Object.keys(CLUES).length}` };
   }
 
   openTablet() {
@@ -1195,9 +1218,9 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes];
-    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen) {
-      t.push(...this.hubItems.values(), ...this.hubTargets);
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen) {
+      t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes);
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
       t.push(...this.infoNodes);
@@ -1213,7 +1236,9 @@ export class Engine {
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.dialogueAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point };
+      for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.character) return { kind: 'character', character: q.userData.character, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) {
         if (q.userData.infoPoint) return { kind: 'info', info: q.userData.infoPoint, point: h.point };
       }
@@ -1246,6 +1271,8 @@ export class Engine {
     if (hit.kind === 'artifact' || hit.kind === 'info') this.levelDesktopView();
     this.sfx.unlock();
     if (hit.kind === 'club') { this.clubAction(hit.action); return; }
+    if (hit.kind === 'character') { this.levelDesktopView(); this.talkTo(hit.character); return; }
+    if (hit.kind === 'panel' && hit.object.userData.dialogueAction) { this.dialogueAction(hit.object); return; }
     if (hit.kind === 'panel' && hit.object.userData.deviceAction) { this.deviceAction(hit.object); return; }
     if (hit.kind === 'panel' && hit.object.userData.missionAction) {
       const r = this.missions.activate(hit.object);
@@ -1275,6 +1302,10 @@ export class Engine {
       this.panel.placeInFront(pos, dir, false);
       this.pulse(src, 0.6, 120);
       this.setState({ inspecting: a.id });
+    } else if (hit.kind === 'artifact' && this.isLocked(hit.artifact)) {
+      const lock = LOCKS[hit.artifact.id];
+      this.sfx.wrong();
+      this.say(`🔒 ${hit.artifact.name}`, `${lock.hint}\n\nLook for ${lock.who} nearby and ask them about it.`);
     } else if (hit.kind === 'artifact' && this.state.hearts === 0 && !this.state.discovered.includes(hit.artifact.id)) {
       this.say('Out of hearts!', 'Go back through the portal to the Clubhouse to rest. Your hearts refill there, then you can answer more questions.');
     } else if (hit.kind === 'artifact') {
@@ -1313,6 +1344,149 @@ export class Engine {
     } else if (hit.kind === 'floor' && this.renderer.xr.isPresenting && !this.panel.isOpen && !this.backpack.isOpen) {
       this.teleportTo(hit.point);
     }
+  }
+
+  // ---------------- characters & conversations ----------------
+  private isLocked(a: Artifact) {
+    const lock = LOCKS[a.id];
+    return !!lock && !this.flags.has(lock.flag) && !this.state.discovered.includes(a.id);
+  }
+
+  private spawnCharacter(c: Character) {
+    const node = new THREE.Group();
+    let x: number, z: number;
+    if (c.at) [x, z] = c.at;
+    else {
+      const [deg, r] = c.polar ?? [0, 3];
+      const a = THREE.MathUtils.degToRad(deg);
+      x = SPAWN.x + Math.sin(a) * r; z = SPAWN.z - Math.cos(a) * r;
+    }
+    node.position.set(x, 0, z);
+    // Placeholder standee (swap for a picture in public/assets/characters/ via `image`)
+    const card = new CanvasPlane(512, 900, 1.0);
+    const drawCard = (img?: HTMLImageElement) => card.draw((ctx, w, h) => {
+      if (img) {
+        const s = Math.min(w / img.width, (h - 120) / img.height);
+        ctx.drawImage(img, (w - img.width * s) / 2, h - 120 - img.height * s, img.width * s, img.height * s);
+      } else {
+        // simple robed figure with an emoji face
+        ctx.fillStyle = c.robe;
+        ctx.beginPath(); ctx.moveTo(w / 2 - 70, 300); ctx.lineTo(w / 2 + 70, 300); ctx.lineTo(w / 2 + 170, h - 130); ctx.lineTo(w / 2 - 170, h - 130); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(w / 2 - 6, 320, 12, h - 460);
+        // drawn face (works everywhere, no emoji font needed)
+        const cx = w / 2, cy = 190;
+        ctx.fillStyle = '#2b1a10'; ctx.beginPath(); ctx.arc(cx, cy - 18, 112, Math.PI, 0); ctx.fill(); // hair
+        ctx.fillStyle = '#b97a4f'; ctx.beginPath(); ctx.arc(cx, cy, 100, 0, Math.PI * 2); ctx.fill(); // face
+        ctx.fillStyle = '#2b1a10'; ctx.fillRect(cx - 112, cy - 40, 30, 120); ctx.fillRect(cx + 82, cy - 40, 30, 120);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx - 36, cy - 6, 17, 0, Math.PI * 2); ctx.arc(cx + 36, cy - 6, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2b1a10'; ctx.beginPath(); ctx.arc(cx - 34, cy - 4, 9, 0, Math.PI * 2); ctx.arc(cx + 38, cy - 4, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#6b2f22'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx, cy + 28, 34, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+        ctx.fillStyle = '#d4a640'; ctx.fillRect(cx - 110, cy + 112, 220, 22); // collar
+        ctx.font = '90px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.emoji, w - 80, 80);
+      }
+      ctx.fillStyle = 'rgba(40,26,14,0.9)'; roundRect(ctx, 30, h - 112, w - 60, 100, 40); ctx.fill();
+      ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 44px system-ui, sans-serif'; ctx.fillText(`💬 ${c.name}`, w / 2, h - 76);
+      ctx.fillStyle = '#e8d8b8'; ctx.font = '28px system-ui, sans-serif'; ctx.fillText(c.role, w / 2, h - 36);
+    });
+    drawCard();
+    if (c.image) { const img = new Image(); img.onload = () => drawCard(img); img.src = `${BASE}assets/characters/${c.image}`; }
+    card.mesh.position.y = (1.0 * 900) / 512 / 2;
+    card.mesh.userData.billboard = true;
+    this.labels.push(card);
+    node.add(card.mesh, this.blobShadow(0.7, 0.5));
+    node.userData.character = c;
+    node.traverse((o) => { o.userData.character = c; });
+    this.dynamicGroup.add(node);
+    this.characterNodes.push(node);
+  }
+
+  private visibleTopics(c: Character) {
+    return c.topics.map((t, i) => ({ t, i })).filter(({ t }) => !t.requires || this.flags.has(t.requires));
+  }
+
+  private showTopics(c: Character, line: string) {
+    this.pendingTask = null;
+    const list = this.visibleTopics(c);
+    this.dialogue.show(line, list.map(({ t, i }) => {
+      const key = `${c.id}:${i}`;
+      const done = t.options ? !!t.sets && this.flags.has(t.sets) : this.asked.has(key);
+      return { text: t.ask, asked: done, tag: t.options ? (done ? 'Solved' : `Task · ${t.subject ?? ''}`) : t.sets && !done ? 'Clue' : t.subject };
+    }));
+  }
+
+  talkTo(c: Character) {
+    const { pos, dir } = this.headPose();
+    this.panel.hide(); this.backpack.hide(); this.missions.hide(); this.phone.hide(); this.tablet.hide();
+    this.dialogue.open(c, pos, dir);
+    this.showTopics(c, c.greeting);
+    this.speakAs(c, c.greeting);
+    this.sfx.click();
+    this.setState({ inspecting: `talk:${c.id}`, backpackOpen: false });
+  }
+
+  private learn(flag: string | undefined) {
+    if (!flag || this.flags.has(flag)) return false;
+    this.flags.add(flag);
+    try { localStorage.setItem('time-explorers-flags', JSON.stringify([...this.flags])); } catch { /* storage unavailable */ }
+    this.refreshRings();
+    return true;
+  }
+
+  private dialogueAction(obj: THREE.Object3D) {
+    const act = this.dialogue.action(obj);
+    const c = this.dialogue.character;
+    if (!act || act.type === 'none' || !c) return;
+    this.sfx.click();
+    if (act.type === 'bye') { window.speechSynthesis?.cancel(); this.dialogue.hide(); this.setState({ inspecting: null }); return; }
+    if (this.pendingTask !== null) {
+      // answering a task
+      const t = c.topics[this.pendingTask];
+      const opt = t.options?.[act.index];
+      if (!opt) return;
+      if (opt.correct) {
+        const fresh = this.learn(t.sets);
+        if (fresh && t.reward?.energyBars) this.setVitals({ energyBars: this.state.energyBars + t.reward.energyBars });
+        this.sfx.correct();
+        const note = fresh && t.sets && CLUES[t.sets] ? ' (Clue saved in your tablet.)' : '';
+        this.showTopics(c, opt.say + note);
+        this.speakAs(c, opt.say);
+      } else {
+        this.sfx.wrong();
+        this.dialogue.show(opt.say, t.options!.map((o) => ({ text: o.text })));
+        this.speakAs(c, opt.say);
+      }
+      return;
+    }
+    const entry = this.visibleTopics(c)[act.index];
+    if (!entry) return;
+    const { t, i } = entry;
+    this.asked.add(`${c.id}:${i}`);
+    try { localStorage.setItem('time-explorers-asked', JSON.stringify([...this.asked])); } catch { /* storage unavailable */ }
+    if (t.options && !(t.sets && this.flags.has(t.sets))) {
+      this.pendingTask = i;
+      this.dialogue.show(t.say, t.options.map((o) => ({ text: o.text })));
+      this.speakAs(c, t.say);
+      return;
+    }
+    const fresh = !t.options && this.learn(t.sets);
+    if (fresh && t.reward?.energyBars) this.setVitals({ energyBars: this.state.energyBars + t.reward.energyBars });
+    if (fresh) this.sfx.correct();
+    const unlocked = fresh ? Object.entries(LOCKS).filter(([, l]) => l.flag === t.sets).map(([id]) => ARTIFACTS.find((a) => a.id === id)?.name).filter(Boolean) : [];
+    const note = fresh ? ` (Clue saved in your tablet.${unlocked.length ? ` The ${unlocked.join(', ')} is no longer sealed!` : ''})` : '';
+    this.showTopics(c, t.say + note);
+    this.speakAs(c, t.say);
+  }
+
+  private speakAs(c: Character, text: string) {
+    const synth = window.speechSynthesis;
+    if (!synth || !this.narrator.enabled) return;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, ''));
+    u.pitch = c.voicePitch;
+    const voices = synth.getVoices().filter((v) => v.lang.startsWith('en'));
+    if (voices.length) u.voice = voices[(CHARACTERS.indexOf(c) * 2 + 1) % voices.length];
+    synth.speak(u);
   }
 
   // ---------------- explorer tools ----------------
@@ -1388,6 +1562,7 @@ export class Engine {
 
   closePanel() {
     this.mapMode = false;
+    this.dialogue.hide();
     this.phone.hide();
     this.tablet.hide();
     window.speechSynthesis?.cancel();
@@ -1500,6 +1675,7 @@ export class Engine {
     this.missions.setHovered(panelHovers[0] ?? null);
     this.phone.setHovered(panelHovers[0] ?? null);
     this.tablet.setHovered(panelHovers[0] ?? null);
+    this.dialogue.setHovered(panelHovers[0] ?? null);
 
     // thumbsticks
     const session = this.renderer.xr.getSession();
@@ -1594,6 +1770,7 @@ export class Engine {
     this.missions.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.phone.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.tablet.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.dialogue.setHovered(hit?.kind === 'panel' ? hit.object : null);
   }
 
   // ---------------- loop ----------------

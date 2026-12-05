@@ -1,0 +1,136 @@
+import * as THREE from 'three';
+import { CanvasPlane, roundRect, wrapText } from './canvasText';
+import type { Character } from '../data/characters';
+
+export interface DialogueChoice { text: string; asked?: boolean; tag?: string }
+const PX = 1280, PH = 560, M = 1.25;
+const k = M / PX;
+const SLOTS = 5;
+
+/** Conversation window: portrait and what they say on top, your questions as buttons below. */
+export class DialoguePanel {
+  group = new THREE.Group();
+  private top = new CanvasPlane(PX, PH, M);
+  private buttons: CanvasPlane[] = [];
+  private bye = new CanvasPlane(300, 80, 300 * k);
+  private hovered: THREE.Object3D | null = null;
+  private who: Character | null = null;
+  private line = '';
+  private choices: DialogueChoice[] = [];
+  private portrait: HTMLImageElement | null = null;
+
+  constructor() {
+    this.group.add(this.top.mesh);
+    this.top.mesh.userData.dialogueAction = { type: 'none' };
+    for (let i = 0; i < SLOTS; i++) {
+      const b = new CanvasPlane(PX - 80, 74, (PX - 80) * k);
+      b.mesh.position.set(0, -(PH / 2) * k - (14 + i * 82 + 37) * k, 0);
+      b.mesh.userData.dialogueAction = { type: 'choice', index: i };
+      this.buttons.push(b);
+      this.group.add(b.mesh);
+    }
+    this.bye.mesh.userData.dialogueAction = { type: 'bye' };
+    this.group.add(this.bye.mesh);
+    this.group.visible = false;
+    this.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m) { m.depthTest = false; o.renderOrder = 23; }
+    });
+  }
+
+  get isOpen() { return this.group.visible; }
+  get character() { return this.who; }
+  get interactiveMeshes(): THREE.Object3D[] {
+    if (!this.group.visible) return [];
+    return [this.bye.mesh, ...this.buttons.filter((b) => b.mesh.visible).map((b) => b.mesh), this.top.mesh];
+  }
+
+  open(c: Character, head: THREE.Vector3, forward: THREE.Vector3) {
+    this.who = c;
+    this.portrait = null;
+    if (c.image) {
+      const img = new Image();
+      img.onload = () => { this.portrait = img; this.drawTop(); };
+      img.src = `${import.meta.env.BASE_URL}assets/characters/${c.image}`;
+    }
+    const f = forward.clone().setY(0).normalize();
+    this.group.position.copy(head).addScaledVector(f, 1.25);
+    this.group.position.y = head.y + 0.05;
+    this.group.lookAt(head.x, this.group.position.y, head.z);
+    this.group.visible = true;
+  }
+
+  show(line: string, choices: DialogueChoice[]) {
+    this.line = line;
+    this.choices = choices.slice(0, SLOTS);
+    this.drawTop();
+    this.drawButtons();
+  }
+
+  hide() { this.group.visible = false; this.who = null; }
+
+  action(obj: THREE.Object3D) { return obj.userData.dialogueAction as { type: 'choice'; index: number } | { type: 'bye' } | { type: 'none' } | undefined; }
+
+  setHovered(obj: THREE.Object3D | null) {
+    if (obj === this.hovered) return;
+    this.hovered = obj;
+    if (this.group.visible) this.drawButtons();
+  }
+
+  private drawTop() {
+    const c = this.who;
+    if (!c) return;
+    this.top.draw((ctx, w, h) => {
+      ctx.fillStyle = 'rgba(40,26,14,0.96)'; roundRect(ctx, 0, 0, w, h, 44); ctx.fill();
+      ctx.strokeStyle = '#d4a64a'; ctx.lineWidth = 8; roundRect(ctx, 6, 6, w - 12, h - 12, 40); ctx.stroke();
+      // portrait
+      ctx.fillStyle = c.robe; roundRect(ctx, 36, 36, 300, 400, 30); ctx.fill();
+      if (this.portrait) {
+        const img = this.portrait, s = Math.min(280 / img.width, 380 / img.height);
+        ctx.drawImage(img, 36 + (300 - img.width * s) / 2, 46 + (380 - img.height * s), img.width * s, img.height * s);
+      } else {
+        ctx.font = '210px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(c.emoji, 186, 236);
+      }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 44px system-ui, sans-serif'; ctx.fillText(c.name, 186, 490);
+      ctx.fillStyle = '#e8d8b8'; ctx.font = '32px system-ui, sans-serif'; ctx.fillText(c.role, 186, 530);
+      // speech
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fff8e1';
+      const x = 380, maxW = w - x - 50;
+      let size = 42, lines: string[];
+      do { ctx.font = `${size}px system-ui, sans-serif`; lines = wrapText(ctx, `“${this.line}”`, maxW); size -= 2; } while (lines.length * (size + 14) > h - 90 && size > 24);
+      lines.forEach((l, i) => ctx.fillText(l, x, 90 + i * (size + 14)));
+    });
+  }
+
+  private drawButtons() {
+    this.buttons.forEach((b, i) => {
+      const ch = this.choices[i];
+      b.mesh.visible = !!ch;
+      if (!ch) return;
+      const hov = this.hovered === b.mesh;
+      b.draw((ctx, w, h) => {
+        ctx.fillStyle = hov ? '#f7c95c' : ch.asked ? 'rgba(90,60,30,0.85)' : 'rgba(120,78,34,0.95)';
+        roundRect(ctx, 0, 0, w, h, 26); ctx.fill();
+        ctx.fillStyle = hov ? '#3a1a00' : ch.asked ? '#d8c8a8' : '#fff8e1';
+        ctx.textBaseline = 'middle';
+        ctx.font = `bold 34px system-ui, sans-serif`;
+        ctx.fillText(`${ch.asked ? '✓ ' : '💬 '}${ch.text}`, 26, h / 2 + 2, w - 200);
+        if (ch.tag) {
+          ctx.textAlign = 'right'; ctx.font = 'bold 26px system-ui, sans-serif';
+          ctx.fillStyle = hov ? '#3a1a00' : '#9df0b5'; ctx.fillText(ch.tag, w - 24, h / 2 + 2);
+        }
+      });
+    });
+    const n = this.choices.length;
+    this.bye.mesh.position.set((PX / 2 - 190) * k, -(PH / 2) * k - (14 + n * 82 + 50) * k, 0);
+    const hov = this.hovered === this.bye.mesh;
+    this.bye.draw((ctx, w, h) => {
+      ctx.fillStyle = hov ? '#d0563a' : '#6b2f22'; roundRect(ctx, 0, 0, w, h, 40); ctx.fill();
+      ctx.fillStyle = '#fff8e1'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 34px system-ui, sans-serif'; ctx.fillText('Goodbye 👋', w / 2, h / 2 + 2);
+    });
+  }
+}
