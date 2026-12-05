@@ -14,7 +14,20 @@ export interface QuizQuestion {
   answerIndex: number;
 }
 
+export type ToolKind = 'lantern' | 'compass' | 'map' | 'journal' | 'magnifier';
+
+/** What each explorer tool does when you take it out of the backpack. */
+export const TOOL_USE: Record<ToolKind, string> = {
+  lantern: 'Hold it up to light dark places, like the corridors of the Pharaoh\'s Tomb.',
+  compass: 'Its arrow points to the nearest treasure you haven\'t found yet.',
+  map: 'Open it to jump straight to any mission in time.',
+  journal: 'Read your notes: every treasure you have found, place by place.',
+  magnifier: 'Point it at anything to see it up close, three times bigger!',
+};
+
 export interface Artifact {
+  /** Explorer tool collected in the Clubhouse and used from the backpack in other places. */
+  tool?: ToolKind;
   id: string;
   name: string;
   zone: ZoneId;
@@ -75,7 +88,7 @@ export const ZONES: Record<ZoneId, Zone> = {
     reference: 'references/treehouse_hub_reference.png',
     panorama: 'panoramas/treehouse_hub_360.png',
     floorReach: 5,
-    panoramaYaw: 0, // painted portal faces the game's portals
+    panoramaYaw: -15,
   },
   egypt: {
     id: 'egypt',
@@ -134,28 +147,35 @@ export const ZONES: Record<ZoneId, Zone> = {
 export const ARTIFACTS: Artifact[] = [
   // ---------- Tree House Hub ----------
   {
-    id: 'explorer-compass', name: "Explorer's Compass", zone: 'treehouse', shape: 'compass',
-    cutout: 'explorer-compass.png', position: [-0.1, 1.12, 1.25], color: 0xc9a227, standHeight: 0, cutoutHeight: 0.6,
+    id: 'explorer-compass', name: "Explorer's Compass", zone: 'treehouse', shape: 'compass', tool: 'compass',
+    cutout: 'explorer-compass.png', position: [-0.32, 0.95, 3.62], color: 0xc9a227, standHeight: 0, cutoutHeight: 0.3,
     fieldNote: 'A compass needle is a tiny magnet. It lines up with Earth\'s magnetic field and points toward magnetic north, helping explorers find their way.',
     quiz: { question: 'Why does a compass needle point north?', options: ['It is pulled by the Sun', 'It is a magnet lining up with Earth\'s magnetic field', 'Wind pushes it'], answerIndex: 1 },
   },
   {
-    id: 'time-map', name: 'Time Map', zone: 'treehouse', shape: 'map',
-    cutout: 'time-map.png', position: [0.42, 0.82, 2.24], color: 0xe8d5a3, model: 'cg-map', modelHeight: 0.13, modelBase: 0.81, modelTurn: 90, standHeight: 0, cutoutHeight: 0.75, lieFlat: true,
+    id: 'time-map', name: 'Time Map', zone: 'treehouse', shape: 'map', tool: 'map',
+    cutout: 'time-map.png', position: [0.22, 0.79, 3.62], color: 0xe8d5a3, model: 'cg-map', modelHeight: 0.1, modelBase: 0.79, modelTurn: 90, standHeight: 0, cutoutHeight: 0.75, lieFlat: true,
     fieldNote: 'Maps use a scale, a legend and a compass rose. Our Time Map adds one more thing: when each place existed in history.',
     quiz: { question: 'What part of a map explains its symbols?', options: ['The legend', 'The border', 'The title'], answerIndex: 0 },
   },
   {
-    id: 'oil-lantern', name: 'Oil Lantern', zone: 'treehouse', shape: 'lantern',
-    cutout: 'oil-lantern.png', position: [-0.59, 1.1, 1.49], color: 0xff9f43, model: 'lantern-01', modelHeight: 0.5, modelBase: 0.81, standHeight: 0, cutoutHeight: 0.6,
+    id: 'oil-lantern', name: 'Oil Lantern', zone: 'treehouse', shape: 'lantern', tool: 'lantern',
+    cutout: 'oil-lantern.png', position: [-0.6, 0.79, 3.2], color: 0xff9f43, model: 'lantern-01', modelHeight: 0.4, modelBase: 0.79, standHeight: 0, cutoutHeight: 0.6,
     fieldNote: 'Before electric lights, lanterns burned oil through a cloth wick. Glass sides kept the flame safe from wind.',
     quiz: { question: 'What did old lanterns burn to make light?', options: ['Batteries', 'Oil soaked into a wick', 'Ice'], answerIndex: 1 },
   },
   {
-    id: 'field-journal', name: 'Field Journal', zone: 'treehouse', shape: 'journal',
-    cutout: 'field-journal.png', position: [1.35, 1.08, 1.71], color: 0x8e5a2b, model: 'binder-notebook', modelHeight: 0.027, modelBase: 0.81, modelTurn: 20, standHeight: 0, cutoutHeight: 0.55,
+    id: 'field-journal', name: 'Field Journal', zone: 'treehouse', shape: 'journal', tool: 'journal',
+    cutout: 'field-journal.png', position: [0.6, 0.79, 3.25], color: 0x8e5a2b, model: 'binder-notebook', modelHeight: 0.027, modelBase: 0.79, modelTurn: 20, standHeight: 0, cutoutHeight: 0.55,
     fieldNote: 'Scientists record observations in field journals: drawings, measurements, dates and questions. Good notes let others check your discoveries.',
     quiz: { question: 'Why do explorers keep field journals?', options: ['To record observations others can check', 'To press flowers only', 'To keep secrets from scientists'], answerIndex: 0 },
+  },
+
+  {
+    id: 'magnifying-glass', name: 'Magnifying Glass', zone: 'treehouse', shape: 'compass', tool: 'magnifier',
+    cutout: 'magnifying-glass.png', position: [-0.02, 0.92, 3.78], color: 0xc9a227, standHeight: 0, cutoutHeight: 0.24,
+    fieldNote: 'A magnifying glass is a curved lens. It bends light so small things look bigger, helping explorers spot tiny details.',
+    quiz: { question: 'What does a magnifying glass do?', options: ['Makes things look bigger', 'Makes things hotter', 'Makes things disappear'], answerIndex: 0 },
   },
 
   // ---------- Ancient Egypt Arrival ----------
@@ -395,7 +415,13 @@ export const INFO_POINTS: InfoPoint[] = [
 INFO_POINTS.push({
   id: 'mission-jar', zone: 'treehouse', kind: 'jar', title: 'Mission Jar',
   body: 'Your missions, Time Explorer: 1) Collect the 4 explorer tools here in the Clubhouse. 2) Travel to Ancient Egypt and find 7 artifacts, including the Bastet statue, the hieroglyphic tablet and the Nile scroll map. 3) Visit the Nile Fossil Exhibit and find 4 fossils. Answer each question to fill your backpack!',
-  position: [0.4, 0, 1.63],
+  position: [0, 0, 3.1],
+});
+
+INFO_POINTS.push({
+  id: 'how-to-play', zone: 'treehouse', kind: 'board', title: 'How to Play',
+  body: '1) Tap the Mission Jar and choose a mission. 2) Step through the Time Portal. 3) Look for glowing treasures and tap them. 4) Answer the question to learn something new. 5) Collect every treasure to fill your backpack and complete the mission!',
+  image: 'props/how-to-play-sign.png', position: [-1.35, 0, 2.85],
 });
 
 /** Decorative cut-out props (transparent PNGs in public/assets/props/). Heights in metres. */
@@ -417,19 +443,11 @@ export interface Prop {
 }
 
 export const PROPS: Prop[] = [
-  // Cozy reading nook: blanket thrown over the explorer's chest, a pillow on the carved cabinet
-  { id: 'nook-blanket', zone: 'treehouse', model: 'cg-blanket', position: [-2.2, 0.15, 2.3], height: 0.5, turn: 30 },
-  { id: 'nook-pillow', zone: 'treehouse', model: 'cg-pillow', position: [-3.4, 0.75, 4.4], height: 0.38, turn: -90 },
-  { id: 'ladder', zone: 'treehouse', model: 'ladder', position: [-4.0, 0, 3.3], height: 1.5, turn: 60 },
-  { id: 'carved-cabinet', zone: 'treehouse', model: 'gallinera-table', position: [-3.4, 0, 4.4], height: 0.75, turn: 0 },
-  { id: 'clubhouse-plant', zone: 'treehouse', model: 'potted-plant-04', position: [-3.3, 0, 5.5], height: 0.55 },
-  { id: 'explorer-chest', zone: 'treehouse', model: 'treasure-chest-3d', position: [-2.2, 0, 2.3], height: 0.6, turn: 30 },
-  // Clubhouse: exactly the concept picture's centre (rug, round table, four stumps). Everything else is painted in the room.
-  { zone: 'treehouse', image: 'compass-rug', position: [0.4, 0.012, 1.63], height: 4.6, flat: true },
-  { zone: 'treehouse', image: 'tree-stump', model: 'cg-stump', position: [-0.76, 0, 2.73], height: 0.55 },
-  { zone: 'treehouse', image: 'tree-stump', model: 'cg-stump', position: [1.22, 0, 3.01], height: 0.55 },
-  { zone: 'treehouse', image: 'tree-stump', model: 'cg-stump', position: [-1.13, 0, 1.06], height: 0.55 },
-  { zone: 'treehouse', image: 'tree-stump', model: 'cg-stump', position: [2.04, 0, 1.5], height: 0.55 },
+  // Clubhouse station: big sign straight ahead, rug under the Mission Desk, geocache chest by the portal
+  { id: 'clubhouse-sign', zone: 'treehouse', image: 'treehouse-name-sign', position: [0, 1.95, 1.2], height: 1.0, fixed: true },
+  { zone: 'treehouse', image: 'compass-rug', position: [0, 0.012, 3.2], height: 2.8, flat: true },
+  { id: 'explorer-chest', zone: 'treehouse', model: 'treasure-chest-3d', position: [2.45, 0, 5.0], height: 0.55, turn: 0 },
+  { zone: 'treehouse', image: 'sealed-scroll', position: [0.45, 0.79, 3.0], height: 0.14, fixed: true },
   // Nile River Voyage props are added when their pictures arrive
   // Tomb: statues of the gods and the False Door
   { id: 'gold-sarcophagus-2', zone: 'tomb', image: 'gold-sarcophagus-2', position: [0, 0, 0], height: 1.0, fixed: true },

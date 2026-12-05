@@ -23,6 +23,7 @@ const frag = /* glsl */ `
   uniform vec2 centre;
   uniform float fadeStart;
   uniform float fadeEnd;
+  uniform float bright;
   varying vec3 vWorld;
   const float PI = 3.141592653589793;
   void main() {
@@ -32,7 +33,7 @@ const frag = /* glsl */ `
     vec4 c = texture2D(map, vec2(fract(u), v));
     float r = distance(vWorld.xz, centre);
     float a = fadeEnd > 0.0 ? 1.0 - smoothstep(fadeStart, fadeEnd, r) : 1.0;
-    gl_FragColor = vec4(c.rgb, a);
+    gl_FragColor = vec4(c.rgb * bright, a);
     #include <colorspace_fragment>
   }
 `;
@@ -52,6 +53,7 @@ export class PanoramaBackdrop {
       centre: { value: new THREE.Vector2(origin.x, origin.z) },
       fadeStart: { value: 0 },
       fadeEnd: { value: 0 },
+      bright: { value: 1 },
     });
     this.skyMat = new THREE.ShaderMaterial({ uniforms: uniforms(), vertexShader: vert, fragmentShader: frag, side: THREE.BackSide, depthWrite: false });
     this.floorMat = new THREE.ShaderMaterial({ uniforms: uniforms(), vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false });
@@ -84,6 +86,9 @@ export class PanoramaBackdrop {
   }
 
   hide() { this.group.visible = false; }
+
+  /** 1 = normal; lower values darken the painted room (dark tomb corridors). */
+  setBrightness(v: number) { for (const m of [this.skyMat, this.floorMat]) m.uniforms.bright.value = v; }
 
   /** Call every frame with the viewer's head position. */
   update(head: THREE.Vector3) {

@@ -8,15 +8,17 @@ import MODEL_ASPECTS from '../data/modelAspects.json';
 const EYE_HEIGHT = 1.6;
 import { XRControllerModelFactory } from 'three/examples/jsm/webxr/XRControllerModelFactory.js';
 import { XRHandModelFactory } from 'three/examples/jsm/webxr/XRHandModelFactory.js';
-import { ARTIFACTS, ZONES, artifactsInZone, infoPointsInZone, propsInZone, type Artifact, type InfoPoint, type ZoneId } from '../data/artifacts';
+import { ARTIFACTS, TOOL_USE, ZONES, artifactsInZone, type ToolKind, infoPointsInZone, propsInZone, type Artifact, type InfoPoint, type ZoneId } from '../data/artifacts';
 import { buildArtifactModel, pedestal, roundTable, std } from './models';
 import { buildZone, PORTALS, SPAWN, WALK_AREA } from './zones';
 import { layoutPositions } from './layout';
 
 const MISSION_ORDER: ZoneId[] = ['egypt', 'nile', 'river', 'pyramid', 'tomb'];
 /** Direction of the painted portal in the Clubhouse panorama, degrees right of straight ahead at spawn. */
-const CLUB_PORTAL_DEG = 98;
+const CLUB_PORTAL_DEG = 70;
 import { InfoPanel } from './InfoPanel';
+import { MissionPanel, type MissionChoice } from './MissionPanel';
+import { ToolKit } from './Tools';
 import { BackpackPanel } from './BackpackPanel';
 import { CanvasPlane, makeLabel, roundRect, wrapText } from './canvasText';
 import { Sfx } from './sfx';
@@ -29,6 +31,10 @@ export interface GameState {
   inspecting: string | null;
   backpackOpen: boolean;
   voiceOn: boolean;
+  /** Explorer tool in your hand. */
+  tool: ToolKind | null;
+  /** Short tip shown on screen (e.g. it's too dark). */
+  hint: string | null;
 }
 
 type Hit =
@@ -48,6 +54,7 @@ interface ControllerRig {
   reticle: THREE.Mesh;
   source: XRInputSource | null;
   hovered: Hit | null;
+  grip: THREE.Group;
 }
 
 export class Engine {
@@ -64,6 +71,16 @@ export class Engine {
   private infoNodes: THREE.Object3D[] = [];
   private flames: THREE.Object3D[] = [];
   private backpack = new BackpackPanel();
+  private deskBackpack = new BackpackPanel();
+  private missions = new MissionPanel();
+  private chosenMission: ZoneId | null = null;
+  private tools = new ToolKit();
+  private mapMode = false;
+  private pointerRay = new THREE.Ray();
+  private baseLight = { hemi: 1, sun: 1 };
+  private hintPlane = new CanvasPlane(1024, 140, 0.9);
+  private missionBoard: CanvasPlane | null = null;
+  private portalSign: CanvasPlane | null = null;
   private buttonWasDown = new Map<XRInputSource, boolean>();
   private portalNodes: { target: ZoneId; node: THREE.Group; swirl: THREE.Mesh }[] = [];
   private labels: CanvasPlane[] = [];
@@ -99,7 +116,7 @@ export class Engine {
   private listeners = new Set<(s: GameState) => void>();
 
   constructor(private container: HTMLElement) {
-    this.state = { zone: 'treehouse', discovered: this.loadProgress(), inXR: false, inspecting: null, backpackOpen: false, voiceOn: true };
+    this.state = { zone: 'treehouse', discovered: this.loadProgress(), inXR: false, inspecting: null, backpackOpen: false, voiceOn: true, tool: null, hint: null };
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -118,7 +135,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.deskBackpack.group);
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -143,6 +160,7 @@ export class Engine {
       this.panel.hide();
       this.backpack.hide();
       this.setState({ inXR: true, inspecting: null, backpackOpen: false });
+      this.applyDarkness();
     });
     this.renderer.xr.addEventListener('sessionend', () => {
       this.camera.position.set(0, 1.6, 0);
@@ -179,9 +197,13 @@ export class Engine {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state.discovered)); } catch { /* storage unavailable */ }
   }
   resetProgress() {
-    this.setState({ discovered: [] });
+    this.tools.putAway();
+    this.backpack.setHeld(null);
+    this.setState({ discovered: [], tool: null });
     this.saveProgress();
     this.refreshRings();
+    if (this.state.zone === 'treehouse') this.loadZone('treehouse');
+    else this.applyDarkness();
   }
 
   toggleVoice() {
@@ -191,7 +213,12 @@ export class Engine {
 
   // ---------------- zones ----------------
   travelTo(zone: ZoneId) {
+    this.mapMode = false;
     this.narrator.stop();
+    this.missions.hide();
+    this.deskBackpack.hide();
+    this.missionBoard = null;
+    this.portalSign = null;
     this.panel.hide();
     this.backpack.hide();
     this.loadZone(zone);
@@ -226,6 +253,7 @@ export class Engine {
     this.hemi.color.set(id === 'treehouse' && pano ? 0xffe2b8 : indoorDim ? 0xfff0dd : 0xffffff);
     this.hemi.intensity = indoorDim ? 1.0 : pano ? 2.6 : 1.3; // painted scenes are bright; light 3D models to match
     this.sun.intensity = indoorDim ? 0.6 : id === 'treehouse' && pano ? 1.4 : pano ? 2.6 : id === 'egypt' ? 3 : 2.4;
+    this.baseLight = { hemi: this.hemi.intensity, sun: this.sun.intensity };
     this.setPanorama(z.panorama, z.panoramaYaw ?? 0, z.floorReach);
 
     const { group, floor } = buildZone(id, pano);
@@ -276,6 +304,7 @@ export class Engine {
     }
     this.portalCooldown = 2;
     this.setState({ zone: id, inspecting: null, backpackOpen: false });
+    this.applyDarkness();
   }
 
   /**
@@ -388,6 +417,7 @@ export class Engine {
   }
 
   private spawnArtifact(a: Artifact) {
+    if (a.tool && this.state.discovered.includes(a.id)) return; // already in the backpack
     const node = new THREE.Group();
     node.position.set(...a.position);
     if (a.static || a.model) node.lookAt(SPAWN.x, a.position[1], SPAWN.z);
@@ -465,7 +495,7 @@ export class Engine {
     );
     ring.rotation.x = Math.PI / 2;
     ring.position.set(a.position[0], onTable ? 0.815 : standH + 0.02, a.position[2]);
-    if (onTable) ring.scale.setScalar(0.65);
+    ring.userData.base = onTable ? 0.4 : 1;
 
     const label = makeLabel(a.name, 0.85);
     const picH = a.cutoutHeight ?? 0.45;
@@ -487,23 +517,63 @@ export class Engine {
     }
   }
 
-  /** Invisible hit area over the painted Clubhouse portal; entering follows the current mission. */
+  /** Clubhouse station: Time Portal on the right, Your Mission board, Go! sign, backpack board and Adventure Loop banner. */
   private spawnTimePortal() {
-    const yaw = THREE.MathUtils.degToRad(CLUB_PORTAL_DEG);
-    const node = new THREE.Group();
-    // Placed far out and scaled up so it stays over the painted portal from anywhere in the room
-    const k = 16 / 6;
-    node.position.set(SPAWN.x + Math.sin(yaw) * 16, 0, SPAWN.z - Math.cos(yaw) * 16);
-    node.lookAt(SPAWN.x, 0, SPAWN.z);
-    const hit = new THREE.Mesh(new THREE.PlaneGeometry(2.4 * k, 3.2 * k), new THREE.MeshBasicMaterial({ visible: false }));
-    hit.position.y = EYE_HEIGHT + (1.5 - EYE_HEIGHT) * k;
-    hit.userData.portal = 'mission';
-    const label = makeLabel('Time Portal', 1.4 * k);
-    label.mesh.position.y = EYE_HEIGHT + (3.35 - EYE_HEIGHT) * k;
-    this.labels.push(label);
-    node.add(hit, label.mesh);
-    this.dynamicGroup.add(node);
-    this.portalNodes.push({ target: 'egypt', node, swirl: hit });
+    const at = (deg: number, r: number, y = 0) => {
+      const a = THREE.MathUtils.degToRad(deg);
+      return new THREE.Vector3(SPAWN.x + Math.sin(a) * r, y, SPAWN.z - Math.cos(a) * r);
+    };
+    // Glowing Time Portal (purple swirl in a gold ring) in front of the painted stone archway
+    const before = this.portalNodes.length;
+    this.spawnPortal('egypt', at(CLUB_PORTAL_DEG, 3.3).toArray() as [number, number, number], 'treehouse', 'Time Portal');
+    const p = this.portalNodes[before];
+    p.node.traverse((o) => { if (o.userData.portal) o.userData.portal = 'mission'; });
+
+    // "Go!" sign under the portal showing where it will take you
+    this.portalSign = new CanvasPlane(1024, 200, 1.4);
+    this.portalSign.mesh.position.copy(at(CLUB_PORTAL_DEG - 1, 2.75, 0.32));
+    this.portalSign.mesh.lookAt(SPAWN.x, 0.55, SPAWN.z);
+    this.portalSign.mesh.userData.portal = 'mission';
+    this.labels.push(this.portalSign);
+    this.dynamicGroup.add(this.portalSign.mesh);
+    p.node.attach(this.portalSign.mesh); // part of the portal, so clicking it travels too
+
+    // "Your Mission" parchment hanging up and to the right
+    this.missionBoard = new CanvasPlane(1024, 640, 1.5);
+    this.missionBoard.mesh.position.copy(at(30, 3.6, 2.25));
+    this.missionBoard.mesh.lookAt(SPAWN.x, 2.2, SPAWN.z);
+    this.labels.push(this.missionBoard);
+    this.dynamicGroup.add(this.missionBoard.mesh);
+    try {
+      const saved = localStorage.getItem('time-explorers-mission') as ZoneId | null;
+      if (saved && MISSION_ORDER.includes(saved)) this.chosenMission = saved;
+    } catch { /* storage unavailable */ }
+    this.drawMissionBoard();
+
+    // Backpack board on the right of the desk, always showing what you've collected
+    this.deskBackpack.showAt(at(40, 1.3, 1.06), new THREE.Vector3(SPAWN.x, 1.6, SPAWN.z), this.state.discovered, 0.6);
+
+    // Adventure Loop banner on the front of the desk
+    const loop = new CanvasPlane(1600, 260, 1.5);
+    loop.draw((ctx, w, h) => {
+      ctx.fillStyle = 'rgba(70,30,95,0.95)'; roundRect(ctx, 0, 0, w, h, 60); ctx.fill();
+      ctx.strokeStyle = '#f7c95c'; ctx.lineWidth = 10; roundRect(ctx, 6, 6, w - 12, h - 12, 54); ctx.stroke();
+      ctx.fillStyle = '#f7c95c'; ctx.textAlign = 'center'; ctx.font = 'bold 56px system-ui, sans-serif';
+      ctx.fillText('The Adventure Loop', w / 2, 70);
+      const steps = [['📜', 'Choose\nMission'], ['🌀', 'Travel\nin Time'], ['🔍', 'Find\nClues'], ['❓', 'Answer\nQuestions'], ['🎒', 'Collect\nItems'], ['⭐', 'Complete\nMission!']];
+      steps.forEach(([icon, label], i) => {
+        const x = 140 + i * 264;
+        ctx.font = '64px system-ui, sans-serif'; ctx.fillText(icon, x, 150);
+        ctx.fillStyle = '#fff8e1'; ctx.font = 'bold 30px system-ui, sans-serif';
+        label.split('\n').forEach((l, j) => ctx.fillText(l, x, 200 + j * 34));
+        ctx.fillStyle = '#f7c95c';
+        if (i < steps.length - 1) { ctx.font = 'bold 50px system-ui, sans-serif'; ctx.fillText('➜', x + 132, 150); }
+      });
+    });
+    loop.mesh.position.copy(at(0, 0.47, 0.47));
+    loop.mesh.lookAt(SPAWN.x, 1.4, SPAWN.z);
+    this.labels.push(loop);
+    this.dynamicGroup.add(loop.mesh);
   }
 
   /** Invisible hit area over a doorway painted in the panorama. yawDeg: degrees right of straight ahead at spawn. */
@@ -525,8 +595,67 @@ export class Engine {
 
   /** Mission order: Egypt, then the Nile. Returns the zone the Time Portal sends the explorer to. */
   currentMission(): ZoneId {
+    if (this.chosenMission) return this.chosenMission;
     for (const z of MISSION_ORDER) if (artifactsInZone(z).some((a) => !this.state.discovered.includes(a.id))) return z;
     return MISSION_ORDER[0];
+  }
+
+  private missionChoices(): MissionChoice[] {
+    const blurbs: Partial<Record<ZoneId, string>> = {
+      egypt: 'Explore a busy market beside the Nile',
+      nile: 'Discover ancient fossils from the river',
+      river: 'Sail the Nile on a wooden boat',
+      pyramid: 'Learn how the Great Pyramid was built',
+      tomb: "Step inside the pharaoh's secret tomb",
+    };
+    return MISSION_ORDER.map((z) => {
+      const all = artifactsInZone(z);
+      return { zone: z, title: ZONES[z].name, blurb: blurbs[z] ?? '', found: all.filter((a) => this.state.discovered.includes(a.id)).length, total: all.length };
+    });
+  }
+
+  private chooseMission(z: ZoneId) {
+    if (this.mapMode) {
+      this.mapMode = false;
+      this.missions.hide();
+      this.sfx.click();
+      this.setState({ inspecting: null });
+      this.travelTo(z);
+      return;
+    }
+    this.chosenMission = z;
+    try { localStorage.setItem('time-explorers-mission', z); } catch { /* storage unavailable */ }
+    this.sfx.correct();
+    this.narrator.play(`mission-${z}`);
+    this.drawMissionBoard();
+    this.setState({ inspecting: null });
+  }
+
+  /** "Your Mission" parchment and the "Go!" sign beside the Time Portal show the chosen destination. */
+  private drawMissionBoard() {
+    const z = this.currentMission();
+    const all = artifactsInZone(z);
+    const found = all.filter((a) => this.state.discovered.includes(a.id)).length;
+    this.missionBoard?.draw((ctx, w, h) => {
+      ctx.fillStyle = '#f1dba6'; roundRect(ctx, 0, 0, w, h, 36); ctx.fill();
+      ctx.strokeStyle = '#7a4f2a'; ctx.lineWidth = 16; roundRect(ctx, 8, 8, w - 16, h - 16, 30); ctx.stroke();
+      ctx.fillStyle = '#3a220e'; ctx.textAlign = 'center';
+      ctx.font = 'bold 76px Georgia, serif'; ctx.fillText('Your Mission:', w / 2, 110);
+      ctx.font = 'bold 60px Georgia, serif'; ctx.fillStyle = '#6a2f94';
+      wrapText(ctx, ZONES[z].name, w - 100).forEach((l, i) => ctx.fillText(l, w / 2, 200 + i * 66));
+      ctx.fillStyle = '#3a220e'; ctx.font = '42px Georgia, serif';
+      wrapText(ctx, `Find the glowing treasures, answer the questions and fill your backpack! (${found}/${all.length})`, w - 120).forEach((l, i) => ctx.fillText(l, w / 2, 320 + i * 52));
+      ctx.font = 'italic 36px Georgia, serif'; ctx.fillStyle = '#7a4f2a';
+      ctx.fillText('Tap the Mission Jar to choose another', w / 2, h - 50);
+    });
+    this.portalSign?.draw((ctx, w, h) => {
+      ctx.fillStyle = '#ffb02e'; roundRect(ctx, 0, 0, w, h, 60); ctx.fill();
+      ctx.strokeStyle = '#7a3e00'; ctx.lineWidth = 12; roundRect(ctx, 6, 6, w - 12, h - 12, 54); ctx.stroke();
+      ctx.fillStyle = '#3a1a00'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      let size = 64; const t = `Go! ➜ ${ZONES[z].name}`;
+      do { ctx.font = `bold ${size}px system-ui, sans-serif`; size -= 2; } while (ctx.measureText(t).width > w - 60 && size > 30);
+      ctx.fillText(t, w / 2, h / 2 + 2);
+    });
   }
 
   private missionText(): string {
@@ -586,10 +715,11 @@ export class Engine {
     const arch = ({
       egypt: { img: 'props/egypt-portal-arch.png', cy: 0.475, w: 0.49 * 0.92, h: 0.53 },
       nile: { img: 'props/nile-portal-arch.png', cy: 0.455, w: 0.52 * 0.87, h: 0.59 },
+      treehouse: { img: 'props/egypt-portal-arch.png', cy: 0.475, w: 0.49 * 0.92, h: 0.53 },
     } as Partial<Record<ZoneId, { img: string; cy: number; w: number; h: number }>>)[zone];
     if (arch) {
       // Egypt's arch stands far back over the painted wall portal (scaled up to match), so it stays lined up as you walk
-      const H = zone === 'egypt' ? 17.6 : 3.6;
+      const H = zone === 'egypt' ? 17.6 : zone === 'treehouse' ? 2.8 : 3.6;
       frame.visible = false;
       node.add(this.sprite(arch.img, H));
       swirl.position.set(0, arch.cy * H, -0.03);
@@ -614,24 +744,24 @@ export class Engine {
     let face: THREE.Mesh;
     if (p.kind === 'jar') {
       // Round table in the middle of the room; the Mission Jar stands raised in its centre
-      node.add(roundTable(1.35, 0.8));
+      node.add(roundTable(0.9, 0.78));
       const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.16, 24), std(0x8e5a2b, { roughness: 0.9 }));
-      riser.position.set(0, 0.88, -0.5);
+      riser.position.set(0, 0.86, -0.42);
       riser.castShadow = true;
       node.add(riser);
-      const jar = this.sprite('props/mission-jar.png', 0.85, { billboard: true });
-      jar.position.set(0, 0.96, -0.5);
+      const jar = this.sprite('props/mission-jar.png', 0.7, { billboard: true });
+      jar.position.set(0, 0.94, -0.42);
       node.add(jar);
       const glow = new THREE.PointLight(0xc9a0ff, 1.5, 2.2);
-      glow.position.set(0, 1.3, -0.5);
+      glow.position.set(0, 1.3, -0.42);
       node.add(glow);
-      const tag = makeLabel('Mission Jar', 0.9);
-      tag.mesh.position.set(0, 2.0, -0.5);
+      const tag = makeLabel('Choose a Mission!', 0.75);
+      tag.mesh.position.set(0, 1.78, -0.42);
       tag.mesh.userData.billboard = true;
       this.labels.push(tag);
       node.add(tag.mesh);
       face = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.9, 12), new THREE.MeshBasicMaterial({ visible: false }));
-      face.position.set(0, 1.4, -0.5);
+      face.position.set(0, 1.3, -0.42);
     } else if (p.kind === 'board') {
       // How to Play: the sign picture hanging between two wooden posts
       const wood = std(0x6b4423, { roughness: 0.95 });
@@ -731,8 +861,8 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes];
-    if (!this.panel.isOpen && !this.backpack.isOpen) {
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen) {
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
       t.push(...this.infoNodes);
@@ -747,7 +877,7 @@ export class Engine {
     const hits = this.raycaster.intersectObjects(this.interactTargets(), true);
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
-      if (o.userData.panelAction || o.userData.backpackAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction) return { kind: 'panel', object: o, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) {
         if (q.userData.infoPoint) return { kind: 'info', info: q.userData.infoPoint, point: h.point };
       }
@@ -779,13 +909,28 @@ export class Engine {
     if (!hit) return;
     if (hit.kind === 'artifact' || hit.kind === 'info') this.levelDesktopView();
     this.sfx.unlock();
-    if (hit.kind === 'panel' && hit.object.userData.backpackAction) {
-      if (hit.object.userData.backpackAction === 'close') this.toggleBackpack();
+    if (hit.kind === 'panel' && hit.object.userData.missionAction) {
+      const r = this.missions.activate(hit.object);
+      if (r === 'close') { this.mapMode = false; this.sfx.click(); this.setState({ inspecting: null }); }
+      else if (r) this.chooseMission(r as ZoneId);
+    } else if (hit.kind === 'panel' && hit.object.userData.backpackAction) {
+      const act = hit.object.userData.backpackAction as string;
+      if (act === 'close') this.toggleBackpack();
+      else if (act.startsWith('tool:')) this.useTool(act.slice(5) as ToolKind);
     } else if (hit.kind === 'panel') {
       const r = this.panel.activate(hit.object);
       if (r === 'correct') { this.discover(this.panel.artifact!); this.narrator.correct(); }
       else if (r === 'wrong') { this.sfx.wrong(); this.pulse(src, 0.6, 120); this.narrator.wrong(); }
       else if (r === 'close') { this.sfx.click(); this.narrator.stop(); this.setState({ inspecting: null }); }
+    } else if (hit.kind === 'artifact' && hit.artifact.tool) {
+      const a = hit.artifact;
+      const { pos, dir } = this.headPose();
+      this.discover(a);
+      this.removeArtifactNode(a.id);
+      this.panel.openInfo({ id: a.id, zone: a.zone, kind: 'sign', title: `${a.name} is in your backpack!`, body: `${a.fieldNote}\n\nHow to use it: open your backpack while exploring and tap the ${a.name}. ${TOOL_USE[a.tool!]}`, position: a.position });
+      this.panel.placeInFront(pos, dir, false);
+      this.pulse(src, 0.6, 120);
+      this.setState({ inspecting: a.id });
     } else if (hit.kind === 'artifact') {
       const { pos, dir } = this.headPose();
       const found = this.state.discovered.includes(hit.artifact.id);
@@ -797,9 +942,16 @@ export class Engine {
       this.setState({ inspecting: hit.artifact.id });
     } else if (hit.kind === 'info') {
       const { pos, dir } = this.headPose();
-      this.panel.openInfo(hit.info.kind === 'jar' ? { ...hit.info, body: this.missionText() } : hit.info);
-      const allDone = this.state.discovered.length === ARTIFACTS.length;
-      this.narrator.play(hit.info.kind === 'jar' ? (allDone ? 'mission-done' : `mission-${this.currentMission()}`) : `info-${hit.info.id}`);
+      if (hit.info.kind === 'jar') {
+        this.panel.hide();
+        this.mapMode = false;
+        this.missions.open(this.missionChoices(), this.currentMission(), pos, dir);
+        this.sfx.click();
+        this.setState({ inspecting: hit.info.id });
+        return;
+      }
+      this.panel.openInfo(hit.info);
+      this.narrator.play(`info-${hit.info.id}`);
       this.panel.placeInFront(pos, dir, !!hit.info.image);
       this.sfx.click();
       this.pulse(src, 0.4, 60);
@@ -812,9 +964,92 @@ export class Engine {
     }
   }
 
+  // ---------------- explorer tools ----------------
+  /** Take a tool out of the backpack (or put it away). Map and journal open right away. */
+  useTool(kind: ToolKind) {
+    const a = ARTIFACTS.find((x) => x.tool === kind);
+    if (!a || !this.state.discovered.includes(a.id)) return;
+    this.backpack.hide();
+    this.panel.hide();
+    this.sfx.click();
+    const { pos, dir } = this.headPose();
+    this.levelDesktopView();
+    if (kind === 'map') {
+      this.mapMode = true;
+      this.missions.open(this.missionChoices(), this.state.zone === 'treehouse' ? this.currentMission() : this.state.zone, pos, dir);
+      this.setState({ backpackOpen: false, inspecting: 'time-map' });
+      return;
+    }
+    if (kind === 'journal') {
+      const lines = (['treehouse', ...MISSION_ORDER] as ZoneId[]).map((z) => {
+        const all = artifactsInZone(z);
+        const got = all.filter((x) => this.state.discovered.includes(x.id));
+        return `${ZONES[z].name}: ${got.length}/${all.length}${got.length ? ' - ' + got.map((x) => x.name).join(', ') : ''}`;
+      });
+      this.panel.openInfo({ id: 'journal', zone: this.state.zone, kind: 'sign', title: 'My Field Journal', body: lines.join('\n'), position: [0, 0, 0] });
+      this.panel.placeInFront(pos, dir, false);
+      this.setState({ backpackOpen: false, inspecting: 'field-journal' });
+      return;
+    }
+    const held = this.tools.toggle(kind);
+    this.backpack.setHeld(held);
+    this.setState({ backpackOpen: false, inspecting: null, tool: held });
+    this.applyDarkness();
+  }
+
+  /** The Pharaoh's Tomb corridors are dark until you take out the lantern. */
+  private applyDarkness() {
+    const dark = this.state.zone === 'tomb' && this.tools.held !== 'lantern';
+    this.backdrop.setBrightness(dark ? 0.16 : this.state.zone === 'tomb' ? 0.8 : 1);
+    this.hemi.intensity = this.baseLight.hemi * (dark ? 0.12 : this.state.zone === 'tomb' ? 0.6 : 1);
+    this.sun.intensity = this.baseLight.sun * (dark ? 0.1 : this.state.zone === 'tomb' ? 0.5 : 1);
+    const hasLantern = this.state.discovered.includes('oil-lantern');
+    const hint = dark ? (hasLantern ? "It's too dark in here! Open your backpack and take out the Oil Lantern." : "It's too dark in here! Find the Oil Lantern in the Clubhouse.") : null;
+    if (hint !== this.state.hint) {
+      this.setState({ hint });
+      // In the headset the HUD is hidden, so show the tip floating ahead of you
+      if (hint) this.hintPlane.draw((ctx, w, h) => {
+        ctx.fillStyle = 'rgba(25,16,8,0.88)'; roundRect(ctx, 0, 0, w, h, 50); ctx.fill();
+        ctx.fillStyle = '#ffe2a0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        let size = 44; do { ctx.font = `bold ${size}px system-ui, sans-serif`; size -= 2; } while (ctx.measureText(hint).width > w - 60 && size > 22);
+        ctx.fillText(hint, w / 2, h / 2 + 2);
+      });
+    }
+    if (!this.hintPlane.mesh.parent) {
+      this.camera.add(this.hintPlane.mesh);
+      this.hintPlane.mesh.position.set(0, 0.32, -1.4);
+      this.hintPlane.mesh.renderOrder = 25;
+    }
+    this.hintPlane.mesh.visible = !!hint && this.renderer.xr.isPresenting;
+  }
+
+  private removeArtifactNode(id: string) {
+    const i = this.artifactNodes.findIndex((n) => n.artifact.id === id);
+    if (i < 0) return;
+    const n = this.artifactNodes[i];
+    this.dynamicGroup.remove(n.node, n.ring);
+    this.artifactNodes.splice(i, 1);
+  }
+
+  /** Nearest treasure not found yet in this place (or the way home when all are found). */
+  private compassGoal(): { target: THREE.Vector3 | null; msg: string } {
+    const left = this.artifactNodes.filter((n) => !this.state.discovered.includes(n.artifact.id));
+    const head = new THREE.Vector3();
+    this.camera.getWorldPosition(head);
+    if (left.length) {
+      let best = left[0], d = Infinity;
+      for (const n of left) { const dd = n.node.position.distanceTo(head); if (dd < d) { d = dd; best = n; } }
+      return { target: best.node.position.clone(), msg: `${left.length} treasure${left.length === 1 ? '' : 's'} left here` };
+    }
+    const portal = this.portalNodes[0]?.node.position.clone() ?? null;
+    return { target: portal, msg: 'All found! Follow me to the portal' };
+  }
+
   closePanel() {
+    this.mapMode = false;
     this.narrator.stop();
     this.panel.hide();
+    this.missions.hide();
     this.backpack.hide();
     this.setState({ inspecting: null, backpackOpen: false });
   }
@@ -825,6 +1060,8 @@ export class Engine {
       this.setState({ discovered });
       this.saveProgress();
       this.refreshRings();
+      this.drawMissionBoard();
+      if (this.deskBackpack.isOpen) this.deskBackpack.refresh(discovered);
       if (discovered.length === ARTIFACTS.length) this.sfx.fanfare();
       else this.sfx.correct();
     } else {
@@ -834,6 +1071,7 @@ export class Engine {
   }
 
   private teleportTo(p: THREE.Vector3) {
+    if (this.state.zone === 'treehouse') return;
     const { pos } = this.headPose();
     const target = this.clampToBounds(new THREE.Vector3(p.x, 0, p.z));
     this.rig.position.x += target.x - pos.x;
@@ -872,13 +1110,13 @@ export class Engine {
       reticle.visible = false;
       this.scene.add(reticle);
 
-      const rig: ControllerRig = { target, line, reticle, source: null, hovered: null };
+      const grip = this.renderer.xr.getControllerGrip(i);
+      const rig: ControllerRig = { target, line, reticle, source: null, hovered: null, grip };
       target.addEventListener('connected', (e) => { rig.source = (e as unknown as { data: XRInputSource }).data; });
       target.addEventListener('disconnected', () => { rig.source = null; reticle.visible = false; });
       target.addEventListener('select', () => this.activate(rig.hovered, rig.source));
       this.rig.add(target);
 
-      const grip = this.renderer.xr.getControllerGrip(i);
       grip.add(modelFactory.createControllerModel(grip));
       this.rig.add(grip);
 
@@ -914,6 +1152,7 @@ export class Engine {
     }
     this.panel.setHovered(panelHovers[0] ?? null);
     this.backpack.setHovered(panelHovers[0] ?? null);
+    this.missions.setHovered(panelHovers[0] ?? null);
 
     // thumbsticks
     const session = this.renderer.xr.getSession();
@@ -947,6 +1186,7 @@ export class Engine {
   }
 
   private moveRig(delta: THREE.Vector3) {
+    if (this.state.zone === 'treehouse') return; // the Clubhouse is a standing station: look around, no walking
     const { pos } = this.headPose();
     const next = this.clampToBounds(new THREE.Vector3(pos.x + delta.x, 0, pos.z + delta.z));
     this.rig.position.x += next.x - pos.x;
@@ -998,11 +1238,13 @@ export class Engine {
       this.moveRig(fwd.multiplyScalar(f).addScaledVector(right, s).normalize().multiplyScalar(3 * dt));
     }
     this.raycaster.setFromCamera(this.mouse, this.camera);
+    this.pointerRay.copy(this.raycaster.ray);
     const hit = this.castRay(this.raycaster.ray.origin.clone(), this.raycaster.ray.direction.clone());
     this.desktopHover = hit && hit.kind !== 'floor' ? hit : null;
     this.renderer.domElement.style.cursor = this.desktopHover ? 'pointer' : this.dragging ? 'grabbing' : 'grab';
     this.panel.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.backpack.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.missions.setHovered(hit?.kind === 'panel' ? hit.object : null);
   }
 
   // ---------------- loop ----------------
@@ -1038,7 +1280,7 @@ export class Engine {
       if (n.artifact.model) { n.node.position.y = n.baseY; if (model?.userData.spin) model.rotation.y = t * 0.4; }
       else if (n.artifact.static || n.artifact.lieFlat) { n.node.position.y = n.baseY; }
       else if (model && !model.userData.billboard && !model.userData.noSpin) model.rotation.y = t * 0.6;
-      n.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.05);
+      n.ring.scale.setScalar((n.ring.userData.base ?? 1) * (1 + Math.sin(t * 3) * 0.05));
     }
     for (const p of this.portalNodes) p.swirl.rotation.z = -t * 1.2;
     this.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.12, 1));
@@ -1049,6 +1291,19 @@ export class Engine {
         o.lookAt(head.x, wp.y, head.z);
       }
     });
+
+    if (this.tools.held) {
+      const inXR = this.renderer.xr.isPresenting;
+      let anchor: THREE.Object3D = this.camera;
+      if (inXR) {
+        const live = this.controllers.filter((c) => c.source);
+        const hand = live.find((c) => c.source!.handedness === 'left') ?? live[0];
+        if (hand) anchor = hand.grip;
+      }
+      const goal = this.tools.held === 'compass' ? this.compassGoal() : { target: null, msg: '' };
+      if (this.mouse.x < -5) this.pointerRay.set(head.clone(), new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.getWorldQuaternion(new THREE.Quaternion())));
+      this.tools.update(t, this.renderer, this.scene, head, anchor, inXR, this.pointerRay, goal.target, goal.msg);
+    }
 
     this.renderer.render(this.scene, this.camera);
   };

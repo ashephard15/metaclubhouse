@@ -1,12 +1,17 @@
 import * as THREE from 'three';
 import { CanvasPlane, roundRect, wrapText } from './canvasText';
-import { ARTIFACTS, ZONES, type Artifact } from '../data/artifacts';
+import { ARTIFACTS, ZONES, type Artifact, type ToolKind } from '../data/artifacts';
+
+const TOOLS = ARTIFACTS.filter((a) => a.tool);
+const TREASURES = ARTIFACTS.filter((a) => !a.tool);
+const K = 1.2 / 1280; // metres per canvas pixel
+const TOOL_Y = 150, TOOL_H = 190;
 
 const BASE = import.meta.env.BASE_URL;
 const W_PX = 1280;
 const H_PX = 960;
 const W_M = 1.2;
-const COLS = 5;
+const COLS = 8;
 
 /** In-world inventory grid of every artifact; collected ones show a thumbnail. */
 export class BackpackPanel {
@@ -16,6 +21,10 @@ export class BackpackPanel {
   private thumbs = new Map<string, HTMLImageElement>();
   private discovered: string[] = [];
   private hoverClose = false;
+  private toolBtns: { a: Artifact; plane: CanvasPlane }[] = [];
+  private hoverTool: string | null = null;
+  /** Tool currently in hand (highlighted). */
+  held: ToolKind | null = null;
 
   constructor() {
     this.group.visible = false;
@@ -23,6 +32,16 @@ export class BackpackPanel {
     this.close.mesh.userData.backpackAction = 'close';
     this.close.mesh.position.set(W_M / 2 - 0.07, (W_M * H_PX) / W_PX / 2 - 0.07, 0.004);
     this.group.add(this.board.mesh, this.close.mesh);
+    // Explorer tools row: each tool is its own button
+    const bw = (W_PX - 120) / TOOLS.length;
+    TOOLS.forEach((a, i) => {
+      const plane = new CanvasPlane(Math.round(bw - 16), TOOL_H, (bw - 16) * K);
+      const cx = 60 + i * bw + bw / 2;
+      plane.mesh.position.set((cx - W_PX / 2) * K, (H_PX / 2 - (TOOL_Y + TOOL_H / 2)) * K, 0.003);
+      plane.mesh.userData.backpackAction = `tool:${a.tool}`;
+      this.toolBtns.push({ a, plane });
+      this.group.add(plane.mesh);
+    });
     // Thumbnails: prefer the inspection image, otherwise the cutout PNG if one exists.
     for (const a of ARTIFACTS) {
       for (const path of [a.inspectImage, `cutouts/${a.cutout}`]) {
@@ -38,7 +57,7 @@ export class BackpackPanel {
   }
 
   get isOpen() { return this.group.visible; }
-  get interactiveMeshes(): THREE.Object3D[] { return this.group.visible ? [this.close.mesh, this.board.mesh] : []; }
+  get interactiveMeshes(): THREE.Object3D[] { return this.group.visible && this.close.mesh.visible ? [this.close.mesh, ...this.toolBtns.map((b) => b.plane.mesh), this.board.mesh] : []; }
 
   show(discovered: string[], head: THREE.Vector3, forward: THREE.Vector3) {
     this.discovered = discovered;
@@ -52,9 +71,26 @@ export class BackpackPanel {
 
   hide() { this.group.visible = false; }
 
+  /** Fixed board in the world (e.g. on the Clubhouse desk). No close button. */
+  showAt(pos: THREE.Vector3, lookAt: THREE.Vector3, discovered: string[], scale = 1) {
+    this.discovered = discovered;
+    this.group.position.copy(pos);
+    this.group.lookAt(lookAt);
+    this.group.scale.setScalar(scale);
+    this.close.mesh.visible = false;
+    this.group.visible = true;
+    this.redraw();
+  }
+
+  refresh(discovered: string[]) { this.discovered = discovered; this.redraw(); }
+
+  setHeld(t: ToolKind | null) { this.held = t; if (this.group.visible) this.drawTools(); }
+
   setHovered(obj: THREE.Object3D | null) {
     const h = obj === this.close.mesh;
     if (h !== this.hoverClose) { this.hoverClose = h; if (this.group.visible) this.drawClose(); }
+    const t = this.toolBtns.find((b) => b.plane.mesh === obj)?.a.id ?? null;
+    if (t !== this.hoverTool) { this.hoverTool = t; if (this.group.visible) this.drawTools(); }
   }
 
   private redraw() {
@@ -71,9 +107,13 @@ export class BackpackPanel {
       ctx.font = 'bold 60px system-ui, sans-serif';
       ctx.fillText(`🎒 Backpack  (${found.size}/${ARTIFACTS.length})`, 60, 100);
 
-      const gx = 60, gy = 150, cellW = (w - 120) / COLS, rows = Math.ceil(ARTIFACTS.length / COLS);
+      ctx.fillStyle = '#d4a64a';
+      ctx.font = 'bold 30px system-ui, sans-serif';
+      ctx.fillText(this.close.mesh.visible ? 'EXPLORER TOOLS · tap one to use it' : 'EXPLORER TOOLS', 60, 140);
+      ctx.fillText('TREASURES', 60, TOOL_Y + TOOL_H + 46);
+      const gx = 60, gy = TOOL_Y + TOOL_H + 60, cellW = (w - 120) / COLS, rows = Math.ceil(TREASURES.length / COLS);
       const cellH = (h - gy - 50) / rows;
-      ARTIFACTS.forEach((a, i) => {
+      TREASURES.forEach((a, i) => {
         const x = gx + (i % COLS) * cellW + 8;
         const y = gy + Math.floor(i / COLS) * cellH + 8;
         const cw = cellW - 16, ch = cellH - 16;
@@ -81,24 +121,50 @@ export class BackpackPanel {
         ctx.fillStyle = has ? '#5a3d20' : '#2e1f12';
         roundRect(ctx, x, y, cw, ch, 22);
         ctx.fill();
-        const imgH = ch - 70;
+        const imgH = ch - 56;
         if (has) this.drawThumb(ctx, a, x + 10, y + 10, cw - 20, imgH);
         else {
           ctx.fillStyle = '#6b5236';
-          ctx.font = 'bold 90px system-ui, sans-serif';
+          ctx.font = 'bold 54px system-ui, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('?', x + cw / 2, y + 10 + imgH / 2 + 32);
+          ctx.fillText('?', x + cw / 2, y + 10 + imgH / 2 + 18);
           ctx.textAlign = 'left';
         }
         ctx.fillStyle = has ? '#fff8e1' : '#8a7356';
-        ctx.font = 'bold 24px system-ui, sans-serif';
+        ctx.font = 'bold 19px system-ui, sans-serif';
         ctx.textAlign = 'center';
         const label = has ? a.name : ZONES[a.zone].name;
-        wrapText(ctx, label, cw - 16).slice(0, 2).forEach((l, li) => ctx.fillText(l, x + cw / 2, y + imgH + 38 + li * 26));
+        wrapText(ctx, label, cw - 12).slice(0, 2).forEach((l, li) => ctx.fillText(l, x + cw / 2, y + imgH + 30 + li * 20));
         ctx.textAlign = 'left';
       });
     });
     this.drawClose();
+    this.drawTools();
+  }
+
+  private drawTools() {
+    const found = new Set(this.discovered);
+    for (const { a, plane } of this.toolBtns) {
+      const has = found.has(a.id);
+      const inHand = this.held === a.tool;
+      const hov = this.hoverTool === a.id && has;
+      plane.draw((ctx, w, h) => {
+        ctx.fillStyle = inHand ? '#2f7a4a' : hov ? '#8a5a26' : has ? '#5a3d20' : '#2e1f12';
+        roundRect(ctx, 0, 0, w, h, 22);
+        ctx.fill();
+        if (inHand || hov) { ctx.strokeStyle = inHand ? '#9df0b5' : '#f7c95c'; ctx.lineWidth = 8; roundRect(ctx, 4, 4, w - 8, h - 8, 20); ctx.stroke(); }
+        if (has) this.drawThumb(ctx, a, 10, 10, w - 20, h - 56);
+        else {
+          ctx.fillStyle = '#6b5236'; ctx.font = 'bold 70px system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('?', w / 2, (h - 46) / 2 + 30);
+        }
+        ctx.textAlign = 'center';
+        ctx.fillStyle = has ? '#fff8e1' : '#8a7356';
+        ctx.font = 'bold 24px system-ui, sans-serif';
+        const name = a.name.replace("Explorer's ", '').replace('Oil ', '').replace('Field ', '').replace('Magnifying Glass', 'Magnifier');
+        ctx.fillText(has ? (inHand ? 'In hand ✓' : name) : 'Clubhouse', w / 2, h - 16);
+      });
+    }
   }
 
   private drawThumb(ctx: CanvasRenderingContext2D, a: Artifact, x: number, y: number, w: number, h: number) {

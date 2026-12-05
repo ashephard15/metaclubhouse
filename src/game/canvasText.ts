@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  if (text.includes('\n')) return text.split('\n').flatMap((p) => (p.trim() ? wrapText(ctx, p, maxWidth) : ['']));
   const words = text.split(' ');
   const lines: string[] = [];
   let line = '';

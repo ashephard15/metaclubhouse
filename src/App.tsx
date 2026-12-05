@@ -2,7 +2,10 @@ import { useRef, useState } from 'react';
 import { Backpack, Compass, Gamepad2, MousePointerClick, RotateCcw, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import VRSceneCanvas from './components/VRSceneCanvas';
 import type { Engine, GameState } from './game/Engine';
-import { ARTIFACTS, ZONES, artifactsInZone, type Artifact, type ZoneId } from './data/artifacts';
+import { ARTIFACTS, TOOL_USE, ZONES, artifactsInZone, type Artifact, type ZoneId } from './data/artifacts';
+
+const TOOLS = ARTIFACTS.filter((a) => a.tool);
+const TREASURES = ARTIFACTS.filter((a) => !a.tool);
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -23,7 +26,7 @@ function Thumb({ a }: { a: Artifact }) {
 export default function App() {
   const engineRef = useRef<Engine | null>(null);
   const [maybeState, setState] = useState<GameState | null>(null);
-  const state: GameState = maybeState ?? { zone: 'treehouse', discovered: [], inXR: false, inspecting: null, backpackOpen: false, voiceOn: true };
+  const state: GameState = maybeState ?? { zone: 'treehouse', discovered: [], inXR: false, inspecting: null, backpackOpen: false, voiceOn: true, tool: null, hint: null };
   const [showHelp, setShowHelp] = useState(true);
 
   const found = state.discovered.length;
@@ -69,6 +72,18 @@ export default function App() {
             </div>
           </div>
 
+          {state.hint && !state.inspecting && (
+            <div className="pointer-events-none absolute inset-x-0 top-32 flex justify-center">
+              <div className="rounded-2xl bg-stone-950/85 px-6 py-3 text-lg font-bold text-amber-200 shadow-xl">🔦 {state.hint}</div>
+            </div>
+          )}
+          {state.tool && (
+            <div className="absolute bottom-24 left-4 rounded-2xl bg-emerald-800/90 px-4 py-2 text-sm font-semibold shadow-xl">
+              In hand: {TOOLS.find((a) => a.tool === state.tool)?.name}
+              <button className="ml-3 rounded-full bg-stone-900/70 px-2 py-0.5 text-xs" onClick={() => engineRef.current?.useTool(state.tool!)}>Put away</button>
+            </div>
+          )}
+
           {complete && (
             <div className="pointer-events-none absolute inset-x-0 top-28 flex justify-center">
               <div className="rounded-2xl bg-emerald-700/90 px-6 py-3 text-lg font-bold shadow-xl">
@@ -83,8 +98,30 @@ export default function App() {
                 <div className="flex items-center gap-2 text-lg font-bold text-amber-300"><Backpack size={18} /> Backpack {found}/{total}</div>
                 <button onClick={() => engineRef.current?.toggleBackpack()} className="rounded-full p-1 text-amber-100/70 hover:bg-stone-800" title="Close"><X size={18} /></button>
               </div>
+              <div className="mb-1 text-xs font-bold uppercase tracking-widest text-amber-400">Explorer tools · tap to use</div>
+              <div className="mb-3 grid grid-cols-5 gap-2">
+                {TOOLS.map((a) => {
+                  const has = state.discovered.includes(a.id);
+                  const inHand = state.tool === a.tool;
+                  return (
+                    <button
+                      key={a.id}
+                      disabled={!has}
+                      onClick={() => engineRef.current?.useTool(a.tool!)}
+                      title={has ? `${a.name}: ${TOOL_USE[a.tool!]}` : 'Find it on the Clubhouse desk'}
+                      className={`rounded-xl p-1 text-center ${inHand ? 'bg-emerald-700 ring-2 ring-emerald-300' : has ? 'bg-amber-800/70 hover:bg-amber-700' : 'cursor-not-allowed bg-stone-800/60'}`}
+                    >
+                      <div className="mb-1 h-12 overflow-hidden rounded-lg bg-stone-900">
+                        {has ? <Thumb a={a} /> : <div className="flex h-full items-center justify-center text-2xl font-bold text-stone-600">?</div>}
+                      </div>
+                      <div className={`text-[10px] font-semibold leading-tight ${has ? 'text-amber-50' : 'text-stone-500'}`}>{has ? (inHand ? 'In hand' : a.name.replace("Explorer's ", '').replace('Oil ', '').replace('Field ', '').replace('Magnifying Glass', 'Magnifier')) : 'Clubhouse'}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mb-1 text-xs font-bold uppercase tracking-widest text-amber-400">Treasures</div>
               <div className="grid flex-1 auto-rows-min grid-cols-3 gap-2 overflow-y-auto">
-                {ARTIFACTS.map((a) => {
+                {TREASURES.map((a) => {
                   const has = state.discovered.includes(a.id);
                   return (
                     <div key={a.id} className={`rounded-xl p-2 text-center ${has ? 'bg-amber-900/50' : 'bg-stone-800/60'}`}>
@@ -110,11 +147,11 @@ export default function App() {
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div className="flex gap-2">
                     <MousePointerClick size={18} className="shrink-0 text-amber-400" />
-                    <span><b>Desktop:</b> drag to look, WASD/arrows to walk, click glowing artifacts, signs and portals. B opens the backpack, Esc closes panels.</span>
+                    <span><b>Desktop:</b> drag to look, WASD/arrows to walk (outside the Clubhouse), click glowing artifacts, signs and portals. B opens the backpack; tap a tool there to use it. Esc closes panels.</span>
                   </div>
                   <div className="flex gap-2">
                     <Gamepad2 size={18} className="shrink-0 text-amber-400" />
-                    <span><b>Quest 3:</b> point + trigger to select or teleport, left stick to walk, right stick to snap-turn, B or Y opens the backpack. Hand pinch works too.</span>
+                    <span><b>Quest 3:</b> point + trigger to select or teleport, left stick to walk, right stick to snap-turn, B or Y opens the backpack; tools appear in your left hand. Hand pinch works too.</span>
                   </div>
                 </div>
               </div>
