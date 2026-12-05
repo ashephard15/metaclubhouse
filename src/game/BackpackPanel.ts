@@ -25,13 +25,22 @@ export class BackpackPanel {
   private hoverTool: string | null = null;
   /** Tool currently in hand (highlighted). */
   held: ToolKind | null = null;
+  energyBars = 0;
+  private phoneBtn = new CanvasPlane(260, 80, 260 * K);
+  private energyBtn = new CanvasPlane(260, 80, 260 * K);
 
   constructor() {
     this.group.visible = false;
     this.board.mesh.userData.backpackAction = 'none';
     this.close.mesh.userData.backpackAction = 'close';
-    this.close.mesh.position.set(W_M / 2 - 0.07, (W_M * H_PX) / W_PX / 2 - 0.07, 0.004);
+    this.close.mesh.position.set(W_M / 2 - 0.045, (W_M * H_PX) / W_PX / 2 - 0.045, 0.004);
     this.group.add(this.board.mesh, this.close.mesh);
+    // Phone and Energy Bar buttons beside the title
+    this.phoneBtn.mesh.position.set((745 - W_PX / 2) * K, (H_PX / 2 - 75) * K, 0.003);
+    this.energyBtn.mesh.position.set((1020 - W_PX / 2) * K, (H_PX / 2 - 75) * K, 0.003);
+    this.phoneBtn.mesh.userData.backpackAction = 'phone';
+    this.energyBtn.mesh.userData.backpackAction = 'energy';
+    this.group.add(this.phoneBtn.mesh, this.energyBtn.mesh);
     // Explorer tools row: each tool is its own button
     const bw = (W_PX - 120) / TOOLS.length;
     TOOLS.forEach((a, i) => {
@@ -57,7 +66,7 @@ export class BackpackPanel {
   }
 
   get isOpen() { return this.group.visible; }
-  get interactiveMeshes(): THREE.Object3D[] { return this.group.visible && this.close.mesh.visible ? [this.close.mesh, ...this.toolBtns.map((b) => b.plane.mesh), this.board.mesh] : []; }
+  get interactiveMeshes(): THREE.Object3D[] { return this.group.visible && this.close.mesh.visible ? [this.close.mesh, this.phoneBtn.mesh, this.energyBtn.mesh, ...this.toolBtns.map((b) => b.plane.mesh), this.board.mesh] : []; }
 
   show(discovered: string[], head: THREE.Vector3, forward: THREE.Vector3) {
     this.discovered = discovered;
@@ -89,7 +98,7 @@ export class BackpackPanel {
   setHovered(obj: THREE.Object3D | null) {
     const h = obj === this.close.mesh;
     if (h !== this.hoverClose) { this.hoverClose = h; if (this.group.visible) this.drawClose(); }
-    const t = this.toolBtns.find((b) => b.plane.mesh === obj)?.a.id ?? null;
+    const t = this.toolBtns.find((b) => b.plane.mesh === obj)?.a.id ?? (obj === this.phoneBtn.mesh ? 'phone' : obj === this.energyBtn.mesh ? 'energy' : null);
     if (t !== this.hoverTool) { this.hoverTool = t; if (this.group.visible) this.drawTools(); }
   }
 
@@ -104,8 +113,8 @@ export class BackpackPanel {
       roundRect(ctx, 8, 8, w - 16, h - 16, 50);
       ctx.stroke();
       ctx.fillStyle = '#fff8e1';
-      ctx.font = 'bold 60px system-ui, sans-serif';
-      ctx.fillText(`🎒 Backpack  (${found.size}/${ARTIFACTS.length})`, 60, 100);
+      ctx.font = 'bold 46px system-ui, sans-serif';
+      ctx.fillText(`🎒 Backpack (${found.size}/${ARTIFACTS.length})`, 60, 95);
 
       ctx.fillStyle = '#d4a64a';
       ctx.font = 'bold 30px system-ui, sans-serif';
@@ -144,6 +153,14 @@ export class BackpackPanel {
 
   private drawTools() {
     const found = new Set(this.discovered);
+    const pill = (p: CanvasPlane, label: string, color: string, hov: boolean) => p.draw((ctx, w, h) => {
+      ctx.fillStyle = hov ? '#f7c95c' : color; roundRect(ctx, 0, 0, w, h, 40); ctx.fill();
+      ctx.fillStyle = hov ? '#3a1a00' : '#fff8e1'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 34px system-ui, sans-serif'; ctx.fillText(label, w / 2, h / 2 + 2);
+    });
+    this.phoneBtn.mesh.visible = this.energyBtn.mesh.visible = this.close.mesh.visible;
+    pill(this.phoneBtn, '📱 Phone', '#4b3f9a', this.hoverTool === 'phone');
+    pill(this.energyBtn, `🍬 Energy ×${this.energyBars}`, '#9a3f6e', this.hoverTool === 'energy');
     for (const { a, plane } of this.toolBtns) {
       const has = found.has(a.id);
       const inHand = this.held === a.tool;

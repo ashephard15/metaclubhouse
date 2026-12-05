@@ -26,8 +26,8 @@ function Thumb({ a }: { a: Artifact }) {
 export default function App() {
   const engineRef = useRef<Engine | null>(null);
   const [maybeState, setState] = useState<GameState | null>(null);
-  const state: GameState = maybeState ?? { zone: 'treehouse', discovered: [], inXR: false, inspecting: null, backpackOpen: false, voiceOn: true, tool: null, hint: null };
-  const [showHelp, setShowHelp] = useState(true);
+  const state: GameState = maybeState ?? { zone: 'treehouse', discovered: [], inXR: false, inspecting: null, backpackOpen: false, voiceOn: true, tool: null, hint: null, hearts: 5, energy: 5, energyBars: 3 };
+  const [showHelp, setShowHelp] = useState(false);
 
   const found = state.discovered.length;
   const total = ARTIFACTS.length;
@@ -40,13 +40,19 @@ export default function App() {
       {/* HUD stays mounted (it hosts the VR button) but is hidden while in the headset */}
       <div style={{ display: !maybeState || state.inXR ? 'none' : undefined }}>
           {/* Top bar */}
-          <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 transition-opacity ${state.inspecting ? 'opacity-0' : ''}`}>
+          {/* The Clubhouse hub picture has its own logo, hearts and energy, so the top bar only shows in the other places */}
+          <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 transition-opacity ${state.inspecting || state.zone === 'treehouse' ? 'opacity-0' : ''}`}>
             <div className="pointer-events-auto rounded-2xl bg-stone-950/75 px-5 py-3 shadow-xl backdrop-blur">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-400">
                 <Compass size={14} /> Time Explorers VR
               </div>
               <div className="text-xl font-bold">{ZONES[state.zone].name}</div>
               <div className="text-sm text-amber-100/70">{ZONES[state.zone].subtitle}</div>
+              <div className="mt-2 flex items-center gap-3 text-sm">
+                <span className="tracking-tight">{[0, 1, 2, 3, 4].map((i) => <span key={i} className={i < state.hearts ? 'text-pink-500' : 'text-stone-600'}>♥</span>)}</span>
+                <span className="flex items-center gap-1 text-amber-300">⚡<span className="inline-block h-2 w-20 overflow-hidden rounded-full bg-stone-700"><span className="block h-full bg-green-500" style={{ width: `${state.energy * 20}%` }} /></span></span>
+                <span>🍬×{state.energyBars}</span>
+              </div>
             </div>
 
             <div className="pointer-events-auto rounded-2xl bg-stone-950/75 px-5 py-3 text-right shadow-xl backdrop-blur">
@@ -99,6 +105,10 @@ export default function App() {
                 <button onClick={() => engineRef.current?.toggleBackpack()} className="rounded-full p-1 text-amber-100/70 hover:bg-stone-800" title="Close"><X size={18} /></button>
               </div>
               <div className="mb-1 text-xs font-bold uppercase tracking-widest text-amber-400">Explorer tools · tap to use</div>
+              <div className="mb-2 grid grid-cols-2 gap-2">
+                <button onClick={() => engineRef.current?.openPhone()} className="rounded-xl bg-indigo-800/80 px-2 py-2 text-sm font-semibold hover:bg-indigo-700">📱 Phone (call friends)</button>
+                <button onClick={() => engineRef.current?.eatEnergyBar()} className="rounded-xl bg-pink-800/70 px-2 py-2 text-sm font-semibold hover:bg-pink-700">🍬 Energy Bar ×{state.energyBars}</button>
+              </div>
               <div className="mb-3 grid grid-cols-5 gap-2">
                 {TOOLS.map((a) => {
                   const has = state.discovered.includes(a.id);
@@ -114,7 +124,7 @@ export default function App() {
                       <div className="mb-1 h-12 overflow-hidden rounded-lg bg-stone-900">
                         {has ? <Thumb a={a} /> : <div className="flex h-full items-center justify-center text-2xl font-bold text-stone-600">?</div>}
                       </div>
-                      <div className={`text-[10px] font-semibold leading-tight ${has ? 'text-amber-50' : 'text-stone-500'}`}>{has ? (inHand ? 'In hand' : a.name.replace("Explorer's ", '').replace('Oil ', '').replace('Field ', '').replace('Magnifying Glass', 'Magnifier')) : 'Clubhouse'}</div>
+                      <div className={`text-[10px] font-semibold leading-tight ${has ? 'text-amber-50' : 'text-stone-500'}`}>{has ? (inHand ? 'In hand' : a.name.replace("Explorer's ", '').replace('Oil ', '').replace('Field ', '').replace('Magnifying Glass', 'Magnifier').replace('Explorer ', '')) : 'Clubhouse'}</div>
                     </button>
                   );
                 })}
@@ -137,7 +147,7 @@ export default function App() {
           )}
 
           {/* Bottom: VR button + help */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-4">
+          <div className={`pointer-events-none absolute bottom-0 flex flex-col gap-3 ${state.zone === 'treehouse' ? 'left-0 items-start p-2' : 'inset-x-0 items-center p-4'}`}>
             {showHelp && (
               <div className="pointer-events-auto max-w-xl rounded-2xl bg-stone-950/80 px-5 py-4 text-sm shadow-xl backdrop-blur">
                 <div className="mb-2 flex items-center justify-between">
@@ -156,32 +166,34 @@ export default function App() {
                 </div>
               </div>
             )}
-            <div className="pointer-events-auto flex items-center gap-3">
+            <div className={`pointer-events-auto flex items-center gap-2 ${state.zone === 'treehouse' ? 'hub-compact' : 'gap-3'}`}>
               <div id="vr-button-slot" />
-              <button
+              <div className="flex items-center gap-2">
+              {state.zone !== 'treehouse' && <button
                 onClick={() => engineRef.current?.toggleBackpack()}
                 className={`flex items-center gap-1 rounded-full px-4 py-3 text-xs font-semibold ${state.backpackOpen ? 'bg-amber-600 text-white' : 'bg-stone-900/80 text-amber-100/80 hover:bg-stone-800'}`}
                 title="Backpack (B)"
               >
                 <Backpack size={14} /> Backpack {found}/{total}
-              </button>
+              </button>}
               <button
                 onClick={() => engineRef.current?.toggleVoice()}
                 className="flex items-center gap-1 rounded-full bg-stone-900/80 px-4 py-3 text-xs font-semibold text-amber-100/80 hover:bg-stone-800"
                 title="Narrator voice on/off"
               >
-                {state.voiceOn ? <Volume2 size={14} /> : <VolumeX size={14} />} Voice {state.voiceOn ? 'on' : 'off'}
+                {state.voiceOn ? <Volume2 size={14} /> : <VolumeX size={14} />}{state.zone === 'treehouse' ? '' : ` Voice ${state.voiceOn ? 'on' : 'off'}`}
               </button>
               <button
                 onClick={() => { if (confirm('Reset all collected artifacts?')) engineRef.current?.resetProgress(); }}
                 className="flex items-center gap-1 rounded-full bg-stone-900/80 px-4 py-3 text-xs font-semibold text-amber-100/80 hover:bg-stone-800"
                 title="Reset progress"
               >
-                <RotateCcw size={14} /> Reset
+                <RotateCcw size={14} />{state.zone === 'treehouse' ? '' : ' Reset'}
               </button>
               {!showHelp && (
                 <button onClick={() => setShowHelp(true)} className="rounded-full bg-stone-900/80 px-4 py-3 text-xs font-semibold text-amber-100/80 hover:bg-stone-800">Help</button>
               )}
+              </div>
             </div>
           </div>
       </div>

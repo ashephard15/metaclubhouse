@@ -19,6 +19,7 @@ const CLUB_PORTAL_DEG = 70;
 import { InfoPanel } from './InfoPanel';
 import { MissionPanel, type MissionChoice } from './MissionPanel';
 import { ToolKit } from './Tools';
+import { DevicePanel, type DeviceContent } from './DevicePanel';
 import { BackpackPanel } from './BackpackPanel';
 import { CanvasPlane, makeLabel, roundRect, wrapText } from './canvasText';
 import { Sfx } from './sfx';
@@ -35,6 +36,9 @@ export interface GameState {
   tool: ToolKind | null;
   /** Short tip shown on screen (e.g. it's too dark). */
   hint: string | null;
+  hearts: number;
+  energy: number;
+  energyBars: number;
 }
 
 type Hit =
@@ -42,6 +46,7 @@ type Hit =
   | { kind: 'portal'; target: ZoneId | 'mission'; point: THREE.Vector3 }
   | { kind: 'info'; info: InfoPoint; point: THREE.Vector3 }
   | { kind: 'panel'; object: THREE.Object3D; point: THREE.Vector3 }
+  | { kind: 'club'; action: string; point: THREE.Vector3 }
   | { kind: 'floor'; point: THREE.Vector3 };
 
 const STORAGE_KEY = 'time-explorers-progress-v1';
@@ -71,7 +76,6 @@ export class Engine {
   private infoNodes: THREE.Object3D[] = [];
   private flames: THREE.Object3D[] = [];
   private backpack = new BackpackPanel();
-  private deskBackpack = new BackpackPanel();
   private missions = new MissionPanel();
   private chosenMission: ZoneId | null = null;
   private tools = new ToolKit();
@@ -79,8 +83,17 @@ export class Engine {
   private pointerRay = new THREE.Ray();
   private baseLight = { hemi: 1, sun: 1 };
   private hintPlane = new CanvasPlane(1024, 140, 0.9);
-  private missionBoard: CanvasPlane | null = null;
-  private portalSign: CanvasPlane | null = null;
+  private phone = new DevicePanel('phone');
+  private tablet = new DevicePanel('tablet');
+  private tabletTab = 0;
+  private lookPage = 0;
+  private hubTargets: THREE.Object3D[] = [];
+  private hubItems = new Map<string, THREE.Object3D>();
+  private hubStatus: CanvasPlane | null = null;
+  private hubGo: CanvasPlane | null = null;
+  private hubBag: CanvasPlane | null = null;
+  private chestReady = true;
+  private thumbs = new Map<string, HTMLImageElement>();
   private buttonWasDown = new Map<XRInputSource, boolean>();
   private portalNodes: { target: ZoneId; node: THREE.Group; swirl: THREE.Mesh }[] = [];
   private labels: CanvasPlane[] = [];
@@ -116,7 +129,7 @@ export class Engine {
   private listeners = new Set<(s: GameState) => void>();
 
   constructor(private container: HTMLElement) {
-    this.state = { zone: 'treehouse', discovered: this.loadProgress(), inXR: false, inspecting: null, backpackOpen: false, voiceOn: true, tool: null, hint: null };
+    this.state = { zone: 'treehouse', discovered: this.loadProgress(), inXR: false, inspecting: null, backpackOpen: false, voiceOn: true, tool: null, hint: null, ...this.loadVitals() };
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -135,7 +148,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.deskBackpack.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group);
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -216,9 +229,11 @@ export class Engine {
     this.mapMode = false;
     this.narrator.stop();
     this.missions.hide();
-    this.deskBackpack.hide();
-    this.missionBoard = null;
-    this.portalSign = null;
+    this.phone.hide();
+    this.tablet.hide();
+    this.hubStatus = this.hubGo = this.hubBag = null;
+    this.hubTargets = [];
+    this.hubItems.clear();
     this.panel.hide();
     this.backpack.hide();
     this.loadZone(zone);
@@ -285,7 +300,7 @@ export class Engine {
 
     for (const a of artifactsInZone(id)) this.spawnArtifact(place(a, a.id));
     for (const p of PORTALS[id]) this.spawnPortal(p.target, p.position, id);
-    if (id === 'treehouse') this.spawnTimePortal();
+    if (id === 'treehouse') this.spawnHub();
     // Doorways painted in the panoramas: pyramid entrance straight ahead; tomb exit is the corridor behind you
     // A glowing portal in front of the pyramid's doorway leads into the tomb; the same portal waits behind you inside
     if (id === 'pyramid') this.spawnPortal('tomb', [SPAWN.x, 0, SPAWN.z - 6.2], 'pyramid', "Enter the Pharaoh's Tomb");
@@ -299,12 +314,14 @@ export class Engine {
     this.rig.rotation.set(0, 0, 0);
     if (!this.renderer.xr.isPresenting) {
       this.yaw = 0;
-      this.pitch = -0.08;
+      this.pitch = id === 'treehouse' ? 0 : -0.08; // the hub picture lines up with the view at eye level
       this.camera.rotation.set(this.pitch, this.yaw, 0);
     }
     this.portalCooldown = 2;
+    if (id === 'treehouse' && this.state.zone !== 'treehouse') { this.chestReady = true; this.setVitals({ hearts: 5 }); } // rest at home
     this.setState({ zone: id, inspecting: null, backpackOpen: false });
     this.applyDarkness();
+    this.drawHub();
   }
 
   /**
@@ -418,6 +435,7 @@ export class Engine {
 
   private spawnArtifact(a: Artifact) {
     if (a.tool && this.state.discovered.includes(a.id)) return; // already in the backpack
+    if (a.hub) return; // placed on the hub picture by spawnHub
     const node = new THREE.Group();
     node.position.set(...a.position);
     if (a.static || a.model) node.lookAt(SPAWN.x, a.position[1], SPAWN.z);
@@ -517,63 +535,403 @@ export class Engine {
     }
   }
 
-  /** Clubhouse station: Time Portal on the right, Your Mission board, Go! sign, backpack board and Adventure Loop banner. */
-  private spawnTimePortal() {
-    const at = (deg: number, r: number, y = 0) => {
-      const a = THREE.MathUtils.degToRad(deg);
-      return new THREE.Vector3(SPAWN.x + Math.sin(a) * r, y, SPAWN.z - Math.cos(a) * r);
+  /**
+   * Clubhouse hub: the concept picture fills the view when the game starts (eye level, looking ahead).
+   * Objects in it are clickable: Tools & Menu buttons, Mission Jar, How to Play, Time Portal, geocache chest,
+   * backpack, and the desk items, which are separate pictures so they can be picked up.
+   */
+  private spawnHub() {
+    const IMG = { w: 1405, h: 767, ox: 12, oy: 20 }; // picture size and its offset in the original concept image
+    const D = 5;
+    const H = 2 * D * Math.tan(THREE.MathUtils.degToRad(35)); // fills the 70° desktop view vertically
+    const W = (H * IMG.w) / IMG.h;
+    const hub = new THREE.Group();
+    hub.position.set(SPAWN.x, 1.6, SPAWN.z - D);
+    this.dynamicGroup.add(hub);
+    // px (original concept coordinates) -> local position on the picture
+    const P = (x: number, y: number) => new THREE.Vector2(((x - IMG.ox) / IMG.w - 0.5) * W, (0.5 - (y - IMG.oy) / IMG.h) * H);
+    const S = (px: number) => (px / IMG.w) * W;
+
+    // Soft edges so the picture blends into the treehouse all around
+    const fade = document.createElement('canvas');
+    fade.width = fade.height = 256;
+    const fc = fade.getContext('2d')!;
+    fc.fillStyle = '#000'; fc.fillRect(0, 0, 256, 256);
+    const edge = 14;
+    for (let i = 0; i < edge; i++) {
+      const v = Math.round((i / edge) * 255);
+      fc.strokeStyle = `rgb(${v},${v},${v})`;
+      fc.strokeRect(i + 0.5, i + 0.5, 255 - i * 2, 255 - i * 2);
+    }
+    fc.fillStyle = '#fff'; fc.fillRect(edge, edge, 256 - edge * 2, 256 - edge * 2);
+    const tex = this.textureLoader.load(`${BASE}assets/props/clubhouse-hub.jpg`);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const bg = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, alphaMap: new THREE.CanvasTexture(fade), transparent: true, toneMapped: false, fog: false, depthWrite: false }));
+    bg.renderOrder = 1;
+    hub.add(bg);
+
+    let z = 0.01;
+    const overlay = (x0: number, y0: number, x1: number, y1: number, plane: THREE.Mesh) => {
+      const c = P((x0 + x1) / 2, (y0 + y1) / 2);
+      plane.position.set(c.x, c.y, (z += 0.002));
+      plane.renderOrder = 2;
+      hub.add(plane);
+      return plane;
     };
-    // Glowing Time Portal (purple swirl in a gold ring) in front of the painted stone archway
-    const before = this.portalNodes.length;
-    this.spawnPortal('egypt', at(CLUB_PORTAL_DEG, 3.3).toArray() as [number, number, number], 'treehouse', 'Time Portal');
-    const p = this.portalNodes[before];
-    p.node.traverse((o) => { if (o.userData.portal) o.userData.portal = 'mission'; });
+    const hit = (x0: number, y0: number, x1: number, y1: number, action: string) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(S(x1 - x0), S(y1 - y0)), new THREE.MeshBasicMaterial({ visible: false }));
+      if (action === 'portal') m.userData.portal = 'mission';
+      else m.userData.clubAction = action;
+      overlay(x0, y0, x1, y1, m);
+      this.hubTargets.push(m);
+    };
 
-    // "Go!" sign under the portal showing where it will take you
-    this.portalSign = new CanvasPlane(1024, 200, 1.4);
-    this.portalSign.mesh.position.copy(at(CLUB_PORTAL_DEG - 1, 2.75, 0.32));
-    this.portalSign.mesh.lookAt(SPAWN.x, 0.55, SPAWN.z);
-    this.portalSign.mesh.userData.portal = 'mission';
-    this.labels.push(this.portalSign);
-    this.dynamicGroup.add(this.portalSign.mesh);
-    p.node.attach(this.portalSign.mesh); // part of the portal, so clicking it travels too
+    // Clickable spots in the picture
+    hit(30, 205, 180, 262, 'menu:backpack');
+    hit(30, 262, 180, 318, 'menu:magnifier');
+    hit(30, 318, 180, 376, 'menu:tablet');
+    hit(30, 376, 180, 433, 'menu:phone');
+    hit(30, 433, 180, 495, 'menu:energy');
+    hit(340, 160, 492, 290, 'clues');
+    hit(560, 188, 800, 545, 'jar');
+    hit(776, 158, 972, 415, 'howto');
+    hit(975, 150, 1218, 480, 'portal');
+    hit(1080, 360, 1250, 485, 'portal');
+    hit(1290, 365, 1395, 495, 'chest');
+    hit(1060, 495, 1405, 780, 'backpack');
 
-    // "Your Mission" parchment hanging up and to the right
-    this.missionBoard = new CanvasPlane(1024, 640, 1.5);
-    this.missionBoard.mesh.position.copy(at(30, 3.6, 2.25));
-    this.missionBoard.mesh.lookAt(SPAWN.x, 2.2, SPAWN.z);
-    this.labels.push(this.missionBoard);
-    this.dynamicGroup.add(this.missionBoard.mesh);
+    // Desk items you can pick up (their own pictures, so they disappear when collected)
+    for (const a of artifactsInZone('treehouse')) {
+      if (!a.hub || this.state.discovered.includes(a.id)) continue;
+      const [x0, y0, x1, y1] = a.hub.box;
+      const t = this.textureLoader.load(`${BASE}assets/props/hub/${a.hub.img}.png`);
+      t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(S(x1 - x0), S(y1 - y0)), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, fog: false, depthWrite: false }));
+      m.userData.artifact = a;
+      overlay(x0, y0, x1, y1, m);
+      this.hubItems.set(a.id, m);
+    }
+
+    // Live overlays painted in the picture's style
+    this.hubStatus = new CanvasPlane(560, 236, S(144));
+    overlay(299, 32, 443, 93, this.hubStatus.mesh);
+    this.hubGo = new CanvasPlane(560, 110, S(150));
+    overlay(1150, 394, 1300, 424, this.hubGo.mesh);
+    this.hubGo.mesh.userData.portal = 'mission';
+    this.hubTargets.push(this.hubGo.mesh);
+    this.hubBag = new CanvasPlane(640, 680, S(200));
+    overlay(1108, 515, 1308, 728, this.hubBag.mesh);
+    this.hubBag.mesh.userData.clubAction = 'backpack';
+    this.hubTargets.push(this.hubBag.mesh);
+    // Repaint the jar's name plate and the end of the Adventure Loop (they were under the VR hands in the concept)
+    const plate = new CanvasPlane(640, 110, S(206));
+    plate.draw((ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f3dcaa'); g.addColorStop(1, '#d9b47a');
+      ctx.fillStyle = g; roundRect(ctx, 4, 4, w - 8, h - 8, 18); ctx.fill();
+      ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 8; roundRect(ctx, 6, 6, w - 12, h - 12, 16); ctx.stroke();
+      ctx.fillStyle = '#3a220e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 68px system-ui, sans-serif'; ctx.fillText('Mission Jar', w / 2 + 16, h / 2 + 4);
+      ctx.fillStyle = '#e9a920'; ctx.font = '60px system-ui, sans-serif'; ctx.fillText('★', 60, h / 2 + 4);
+    });
+    overlay(574, 394, 780, 432, plate.mesh);
+    const loopEnd = new CanvasPlane(320, 300, S(104));
+    loopEnd.draw((ctx, w, h) => {
+      ctx.fillStyle = '#613e46'; roundRect(ctx, 0, 0, w - 30, h - 20, 40); ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.font = '96px system-ui, sans-serif'; ctx.fillText('⭐', w / 2 - 14, 112);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 40px system-ui, sans-serif';
+      ['Complete', 'Mission &', 'Learn!'].forEach((l, i) => ctx.fillText(l, w / 2 - 14, 180 + i * 42));
+    });
+    overlay(870, 690, 974, 787, loopEnd.mesh);
+    const ifNeeded = new CanvasPlane(240, 50, S(78));
+    ifNeeded.draw((ctx, w, h) => {
+      ctx.fillStyle = '#613e46'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 34px system-ui, sans-serif'; ctx.fillText('(if needed)', w / 2, h / 2 + 2);
+    });
+    overlay(786, 764, 864, 781, ifNeeded.mesh);
+    for (const p of [this.hubStatus, this.hubGo, this.hubBag, plate, loopEnd, ifNeeded]) this.labels.push(p);
+    hub.traverse((o) => { o.userData.noBillboard = true; });
+
     try {
       const saved = localStorage.getItem('time-explorers-mission') as ZoneId | null;
       if (saved && MISSION_ORDER.includes(saved)) this.chosenMission = saved;
     } catch { /* storage unavailable */ }
-    this.drawMissionBoard();
+    this.drawHub();
+  }
 
-    // Backpack board on the right of the desk, always showing what you've collected
-    this.deskBackpack.showAt(at(40, 1.3, 1.06), new THREE.Vector3(SPAWN.x, 1.6, SPAWN.z), this.state.discovered, 0.6);
-
-    // Adventure Loop banner on the front of the desk
-    const loop = new CanvasPlane(1600, 260, 1.5);
-    loop.draw((ctx, w, h) => {
-      ctx.fillStyle = 'rgba(70,30,95,0.95)'; roundRect(ctx, 0, 0, w, h, 60); ctx.fill();
-      ctx.strokeStyle = '#f7c95c'; ctx.lineWidth = 10; roundRect(ctx, 6, 6, w - 12, h - 12, 54); ctx.stroke();
-      ctx.fillStyle = '#f7c95c'; ctx.textAlign = 'center'; ctx.font = 'bold 56px system-ui, sans-serif';
-      ctx.fillText('The Adventure Loop', w / 2, 70);
-      const steps = [['📜', 'Choose\nMission'], ['🌀', 'Travel\nin Time'], ['🔍', 'Find\nClues'], ['❓', 'Answer\nQuestions'], ['🎒', 'Collect\nItems'], ['⭐', 'Complete\nMission!']];
-      steps.forEach(([icon, label], i) => {
-        const x = 140 + i * 264;
-        ctx.font = '64px system-ui, sans-serif'; ctx.fillText(icon, x, 150);
-        ctx.fillStyle = '#fff8e1'; ctx.font = 'bold 30px system-ui, sans-serif';
-        label.split('\n').forEach((l, j) => ctx.fillText(l, x, 200 + j * 34));
-        ctx.fillStyle = '#f7c95c';
-        if (i < steps.length - 1) { ctx.font = 'bold 50px system-ui, sans-serif'; ctx.fillText('➜', x + 132, 150); }
-      });
+  /** Hearts and energy, the Go! sign's destination and the backpack's latest finds. */
+  private drawHub() {
+    const st = this.state;
+    this.hubStatus?.draw((ctx, w, h) => {
+      ctx.fillStyle = '#3b2c25'; roundRect(ctx, 0, 0, w, h, 30); ctx.fill();
+      for (let i = 0; i < 5; i++) {
+        const x = 50 + i * 82, y = 72;
+        ctx.save(); ctx.translate(x, y); ctx.scale(1.6, 1.6);
+        ctx.beginPath(); ctx.moveTo(0, 10); ctx.bezierCurveTo(-26, -8, -14, -30, 0, -16); ctx.bezierCurveTo(14, -30, 26, -8, 0, 10); ctx.closePath();
+        if (i < st.hearts) { ctx.fillStyle = '#ff4d79'; ctx.fill(); } else { ctx.strokeStyle = '#a89080'; ctx.lineWidth = 3; ctx.stroke(); }
+        ctx.restore();
+      }
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffd23f'; ctx.font = 'bold 56px system-ui, sans-serif'; ctx.fillText('⚡', 0, 180);
+      ctx.fillStyle = '#2f4a33'; roundRect(ctx, 64, 146, w - 70, 70, 35); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 38px system-ui, sans-serif'; ctx.fillText('Energy', 86, 182);
+      const bx = 240, bw = w - bx - 24;
+      ctx.fillStyle = '#4a4a4a'; roundRect(ctx, bx, 164, bw, 34, 17); ctx.fill();
+      ctx.fillStyle = '#5be35b';
+      if (st.energy > 0) { roundRect(ctx, bx, 164, (bw * st.energy) / 5, 34, 17); ctx.fill(); }
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 30px system-ui, sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText(`🍬×${st.energyBars}`, w - 10, 26);
     });
-    loop.mesh.position.copy(at(0, 0.47, 0.47));
-    loop.mesh.lookAt(SPAWN.x, 1.4, SPAWN.z);
-    this.labels.push(loop);
-    this.dynamicGroup.add(loop.mesh);
+    const z = this.currentMission();
+    this.hubGo?.draw((ctx, w, h) => {
+      ctx.fillStyle = 'rgba(40,30,40,0.92)'; roundRect(ctx, 0, 0, w, h, 50); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; roundRect(ctx, 4, 4, w - 8, h - 8, 46); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const t = `Go! ➜ ${ZONES[z].name}`;
+      let size = 52; do { ctx.font = `bold ${size}px system-ui, sans-serif`; size -= 2; } while (ctx.measureText(t).width > w - 50 && size > 24);
+      ctx.fillText(t, w / 2, h / 2 + 3);
+    });
+    const found = st.discovered.map((id) => ARTIFACTS.find((a) => a.id === id)).filter((a): a is Artifact => !!a).slice(-9);
+    this.hubBag?.draw((ctx, w, h) => {
+      ctx.fillStyle = '#3a2b22'; roundRect(ctx, 40, 0, w - 80, 126, 50); ctx.fill();
+      ctx.fillStyle = '#fff8e1'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 56px system-ui, sans-serif';
+      ctx.fillText(`Backpack (${st.discovered.length}/${ARTIFACTS.length})`, w / 2, 62);
+      const gx = 20, gy = 140, cw = (w - 40) / 3, ch = (h - gy - 10) / 3;
+      for (let i = 0; i < 9; i++) {
+        const x = gx + (i % 3) * cw, y = gy + Math.floor(i / 3) * ch;
+        ctx.fillStyle = '#2c241f'; roundRect(ctx, x + 8, y + 8, cw - 16, ch - 16, 22); ctx.fill();
+        const a = found[i];
+        const img = a && this.thumb(a);
+        if (img && img.complete && img.width) {
+          const s = Math.min((cw - 40) / img.width, (ch - 40) / img.height);
+          ctx.drawImage(img, x + (cw - img.width * s) / 2, y + (ch - img.height * s) / 2, img.width * s, img.height * s);
+        }
+      }
+    });
+  }
+
+  private thumb(a: Artifact): HTMLImageElement {
+    let img = this.thumbs.get(a.id);
+    if (!img) {
+      img = new Image();
+      img.onload = () => this.drawHub();
+      img.src = `${BASE}assets/${a.inspectImage ?? `cutouts/${a.cutout}`}`;
+      this.thumbs.set(a.id, img);
+    }
+    return img;
+  }
+
+  // ---------------- hearts & energy ----------------
+  private loadVitals() {
+    try {
+      const v = JSON.parse(localStorage.getItem('time-explorers-vitals') ?? '');
+      return { hearts: v.hearts ?? 5, energy: v.energy ?? 5, energyBars: v.energyBars ?? 3 };
+    } catch { return { hearts: 5, energy: 5, energyBars: 3 }; }
+  }
+
+  private setVitals(v: Partial<Pick<GameState, 'hearts' | 'energy' | 'energyBars'>>) {
+    this.setState(v);
+    const { hearts, energy, energyBars } = this.state;
+    try { localStorage.setItem('time-explorers-vitals', JSON.stringify({ hearts, energy, energyBars })); } catch { /* storage unavailable */ }
+    this.drawHub();
+  }
+
+  private say(title: string, body: string) {
+    const { pos, dir } = this.headPose();
+    this.missions.hide();
+    this.panel.openInfo({ id: 'message', zone: this.state.zone, kind: 'sign', title, body, position: [0, 0, 0] });
+    this.panel.placeInFront(pos, dir, false);
+    this.setState({ inspecting: 'message', backpackOpen: false });
+  }
+
+  eatEnergyBar() {
+    if (this.state.energyBars <= 0) { this.say('No Energy Bars left', 'Check the geocache treasure chest in the Clubhouse. It has new Energy Bars after every trip through time.'); return; }
+    if (this.state.energy >= 5) { this.say('Full of energy!', 'Your energy bar is already full. Save your Energy Bar for later.'); return; }
+    this.sfx.correct();
+    this.setVitals({ energy: 5, energyBars: this.state.energyBars - 1 });
+    this.say('Yum! Energy restored', `Your energy is full again. Energy Bars left: ${this.state.energyBars}.`);
+  }
+
+  /** Clicks on the hub picture. */
+  private clubAction(action: string) {
+    const { pos, dir } = this.headPose();
+    const has = (id: string) => this.state.discovered.includes(id);
+    switch (action) {
+      case 'jar':
+        this.panel.hide();
+        this.mapMode = false;
+        this.missions.open(this.missionChoices(), this.currentMission(), pos, dir);
+        this.setState({ inspecting: 'mission-jar' });
+        break;
+      case 'howto':
+        this.say('How to Play', '1) Grab a mission from the jar.\n2) Travel through the Time Portal.\n3) Find clues and solve questions. Some are science, some are math!\n4) Collect objects and save them in your backpack.\n5) Restore energy if you need it: each trip through time uses 1 energy, and an Energy Bar fills it back up.\n\nWrong answers cost a heart. Hearts refill when you come home to the Clubhouse.');
+        break;
+      case 'clues':
+        this.say('Clues & Map Fragments', 'Pick up the glowing Time Map fragment on the desk. Then open your tablet to see your tasks and look up facts about every clue you find.');
+        break;
+      case 'chest':
+        if (this.chestReady) {
+          this.chestReady = false;
+          this.sfx.fanfare();
+          this.setVitals({ energyBars: this.state.energyBars + 2 });
+          this.say('Geocache found!', `You found 2 Energy Bars hidden in the treasure chest! You now have ${this.state.energyBars}. The chest is restocked after every trip through time.`);
+        } else this.say('The chest is empty', 'You already took the Energy Bars. Go on a mission and check again when you come back!');
+        break;
+      case 'backpack':
+      case 'menu:backpack':
+        this.toggleBackpack();
+        break;
+      case 'menu:magnifier':
+        if (has('magnifying-glass')) this.useTool('magnifier');
+        else this.say('Magnifying Glass', 'Pick up the magnifying glass on the desk first, then use it here to inspect things up close.');
+        break;
+      case 'menu:tablet':
+        if (has('explorer-tablet')) this.useTool('tablet');
+        else this.say('Tablet', 'Pick up the tablet on the desk first. It holds your task list and a Look Up library.');
+        break;
+      case 'menu:phone':
+        this.openPhone();
+        break;
+      case 'menu:energy':
+        this.eatEnergyBar();
+        break;
+    }
+    this.sfx.click();
+  }
+
+  // ---------------- phone & tablet ----------------
+  private contacts() {
+    const zone = this.state.zone;
+    const left = this.artifactNodes.filter((n) => !this.state.discovered.includes(n.artifact.id)).map((n) => n.artifact);
+    const hubLeft = zone === 'treehouse' ? artifactsInZone('treehouse').filter((a) => !this.state.discovered.includes(a.id)) : [];
+    const todo = zone === 'treehouse' ? hubLeft : left;
+    const next = todo[0];
+    const allHere = artifactsInZone(zone).length;
+    const gotHere = artifactsInZone(zone).filter((a) => this.state.discovered.includes(a.id)).length;
+    const where = (a: Artifact) => {
+      if (zone === 'treehouse') return 'on the desk in front of you';
+      const n = this.artifactNodes.find((x) => x.artifact === a);
+      if (!n) return 'nearby';
+      const { pos, dir } = this.headPose();
+      const to = n.node.position.clone().sub(pos).setY(0).normalize();
+      const f = dir.clone().setY(0).normalize();
+      const ang = THREE.MathUtils.radToDeg(Math.atan2(f.x * to.z - f.z * to.x, f.dot(to)));
+      return Math.abs(ang) < 30 ? 'straight ahead of you' : Math.abs(ang) > 135 ? 'behind you' : ang > 0 ? 'to your right' : 'to your left';
+    };
+    return [
+      { icon: '👴', name: 'Grandpa Leo', role: 'Archaeologist', text: next ? `Hello, explorer! Archaeologists search carefully, one spot at a time. Look ${where(next)}. I think you'll find the ${next.name} there.` : `Wonderful work! You found everything in ${ZONES[zone].name}. Pick your next mission from the Mission Jar.` },
+      { icon: '👩‍🔬', name: 'Dr. Ada', role: 'Scientist', text: next ? `Hi! Here's a science clue for the ${next.name}: ${next.fieldNote.split('. ')[0]}. Observe closely, then make your best guess on the question!` : 'Great science! Remember: scientists observe, ask questions and test ideas. Keep your field notes in your tablet.' },
+      { icon: '👩‍🏫', name: 'Ms. Rivera', role: 'Math Teacher', text: `Let's do some math! You've found ${gotHere} of ${allHere} treasures here. ${allHere - gotHere === 0 ? 'That is ' + allHere + ' out of ' + allHere + ', or 100%!' : `That leaves ${allHere} − ${gotHere} = ${allHere - gotHere} to go. As a fraction, you're ${gotHere}/${allHere} of the way there.`} You have ${this.state.energy} energy and each trip uses 1, so you can make ${this.state.energy} more trip${this.state.energy === 1 ? '' : 's'} before you need an Energy Bar.` },
+      { icon: '👧', name: 'Bella', role: 'Best Friend', text: this.state.hearts < 3 ? `You're doing great, don't give up! If you run low on hearts, come back to the Clubhouse to rest and they'll fill right back up.` : `Hi! I'm cheering for you! Your mission is ${ZONES[this.currentMission()].name}. Tap the Time Portal when you're ready!` },
+    ];
+  }
+
+  openPhone(callIndex?: number) {
+    const { pos, dir } = this.headPose();
+    this.backpack.hide();
+    this.panel.hide();
+    this.missions.hide();
+    this.tablet.hide();
+    this.levelDesktopView();
+    const cs = this.contacts();
+    let content: DeviceContent;
+    if (callIndex !== undefined && cs[callIndex]) {
+      const c = cs[callIndex];
+      content = { title: '📞 Calling…', detail: { icon: c.icon, title: `${c.name} · ${c.role}`, body: c.text } };
+      this.speak(c.text, callIndex);
+    } else {
+      window.speechSynthesis?.cancel();
+      content = { title: '📱 Contacts', rows: cs.map((c) => ({ icon: c.icon, label: c.name, sub: `${c.role} · tap to call` })), footer: 'Call a friend for a hint' };
+    }
+    if (this.phone.isOpen) this.phone.set(content); else this.phone.open(content, pos, dir);
+    this.setState({ inspecting: 'phone', backpackOpen: false });
+  }
+
+  private speak(text: string, voiceIndex: number) {
+    const synth = window.speechSynthesis;
+    if (!synth || !this.narrator.enabled) return;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.pitch = [0.8, 1.15, 1.05, 1.5][voiceIndex] ?? 1;
+    u.rate = 1;
+    const voices = synth.getVoices().filter((v) => v.lang.startsWith('en'));
+    if (voices.length) u.voice = voices[(voiceIndex * 3) % voices.length];
+    synth.speak(u);
+  }
+
+  private tabletContent(detailIndex?: number): DeviceContent {
+    const tabs = ['Tasks', 'Look Up', 'Places'];
+    const st = this.state;
+    if (this.tabletTab === 0) {
+      const z = this.currentMission();
+      const zAll = artifactsInZone(z), zGot = zAll.filter((a) => st.discovered.includes(a.id)).length;
+      const hub = artifactsInZone('treehouse'), hubGot = hub.filter((a) => st.discovered.includes(a.id)).length;
+      const rows = [
+        { icon: hubGot === hub.length ? '✅' : '⬜', label: `Collect the Clubhouse objects (${hubGot}/${hub.length})`, done: hubGot === hub.length },
+        { icon: this.chosenMission ? '✅' : '⬜', label: 'Grab a mission from the Mission Jar', done: !!this.chosenMission },
+        { icon: zGot === zAll.length ? '✅' : '⬜', label: `Find the treasures in ${ZONES[z].name} (${zGot}/${zAll.length})`, done: zGot === zAll.length },
+        { icon: st.energy > 0 ? '✅' : '⬜', label: `Keep your energy up (${st.energy}/5, 🍬×${st.energyBars})`, done: st.energy > 0 },
+        { icon: st.discovered.length === ARTIFACTS.length ? '✅' : '⬜', label: `Fill the whole backpack (${st.discovered.length}/${ARTIFACTS.length})`, done: st.discovered.length === ARTIFACTS.length },
+      ];
+      return { title: '📋 Tablet', tabs, activeTab: 0, rows, footer: 'Your task list' };
+    }
+    if (this.tabletTab === 1) {
+      const found = ARTIFACTS.filter((a) => st.discovered.includes(a.id));
+      if (detailIndex !== undefined) {
+        const a = found[this.lookPage * 5 + detailIndex];
+        if (a) return { title: '🔎 Look Up', detail: { title: `${a.name} · ${ZONES[a.zone].name}`, body: a.fieldNote } };
+      }
+      const pages = Math.max(1, Math.ceil(found.length / 5));
+      this.lookPage = Math.min(this.lookPage, pages - 1);
+      const rows = found.slice(this.lookPage * 5, this.lookPage * 5 + 5).map((a) => ({ icon: a.tool ? '🧰' : '🏺', label: a.name, sub: ZONES[a.zone].name }));
+      if (pages > 1) rows.push({ icon: '➡️', label: `More (page ${this.lookPage + 1} of ${pages})`, sub: 'tap for the next page' });
+      if (!found.length) rows.push({ icon: '💡', label: 'Nothing yet', sub: 'Collect treasures to fill your library' });
+      return { title: '🔎 Tablet', tabs, activeTab: 1, rows, footer: 'Tap an entry to read about it' };
+    }
+    const places = (['treehouse', ...MISSION_ORDER] as ZoneId[]);
+    if (detailIndex !== undefined && places[detailIndex]) {
+      const z = places[detailIndex];
+      return { title: '🗺️ Places', detail: { title: ZONES[z].name, body: `${ZONES[z].subtitle}. Treasures found: ${artifactsInZone(z).filter((a) => st.discovered.includes(a.id)).length} of ${artifactsInZone(z).length}.` } };
+    }
+    return { title: '🗺️ Tablet', tabs, activeTab: 2, rows: places.map((z) => ({ icon: '📍', label: ZONES[z].name, sub: ZONES[z].subtitle })), footer: 'Places you can visit' };
+  }
+
+  openTablet() {
+    const { pos, dir } = this.headPose();
+    this.backpack.hide();
+    this.panel.hide();
+    this.missions.hide();
+    this.phone.hide();
+    this.levelDesktopView();
+    const c = this.tabletContent();
+    if (this.tablet.isOpen) this.tablet.set(c); else this.tablet.open(c, pos, dir);
+    this.setState({ inspecting: 'tablet', backpackOpen: false });
+  }
+
+  private deviceAction(obj: THREE.Object3D) {
+    const dev = this.phone.isOpen && this.phone.action(obj) && this.phone.group.getObjectById(obj.id) ? this.phone : this.tablet;
+    const act = dev.action(obj);
+    if (!act || act.type === 'none') return;
+    this.sfx.click();
+    if (act.type === 'close') { window.speechSynthesis?.cancel(); dev.hide(); this.setState({ inspecting: null }); return; }
+    if (dev === this.phone) {
+      if (act.type === 'row') this.openPhone(act.index);
+      else if (act.type === 'back') this.openPhone();
+      return;
+    }
+    if (act.type === 'tab') { this.tabletTab = act.index; this.lookPage = 0; this.tablet.set(this.tabletContent()); }
+    else if (act.type === 'back') this.tablet.set(this.tabletContent());
+    else if (act.type === 'row') {
+      if (this.tabletTab === 1) {
+        const found = ARTIFACTS.filter((a) => this.state.discovered.includes(a.id));
+        const pages = Math.ceil(found.length / 5);
+        if (act.index === 5 && pages > 1) { this.lookPage = (this.lookPage + 1) % pages; this.tablet.set(this.tabletContent()); }
+        else this.tablet.set(this.tabletContent(act.index));
+      } else if (this.tabletTab === 2) this.tablet.set(this.tabletContent(act.index));
+    }
   }
 
   /** Invisible hit area over a doorway painted in the panorama. yawDeg: degrees right of straight ahead at spawn. */
@@ -631,32 +989,7 @@ export class Engine {
     this.setState({ inspecting: null });
   }
 
-  /** "Your Mission" parchment and the "Go!" sign beside the Time Portal show the chosen destination. */
-  private drawMissionBoard() {
-    const z = this.currentMission();
-    const all = artifactsInZone(z);
-    const found = all.filter((a) => this.state.discovered.includes(a.id)).length;
-    this.missionBoard?.draw((ctx, w, h) => {
-      ctx.fillStyle = '#f1dba6'; roundRect(ctx, 0, 0, w, h, 36); ctx.fill();
-      ctx.strokeStyle = '#7a4f2a'; ctx.lineWidth = 16; roundRect(ctx, 8, 8, w - 16, h - 16, 30); ctx.stroke();
-      ctx.fillStyle = '#3a220e'; ctx.textAlign = 'center';
-      ctx.font = 'bold 76px Georgia, serif'; ctx.fillText('Your Mission:', w / 2, 110);
-      ctx.font = 'bold 60px Georgia, serif'; ctx.fillStyle = '#6a2f94';
-      wrapText(ctx, ZONES[z].name, w - 100).forEach((l, i) => ctx.fillText(l, w / 2, 200 + i * 66));
-      ctx.fillStyle = '#3a220e'; ctx.font = '42px Georgia, serif';
-      wrapText(ctx, `Find the glowing treasures, answer the questions and fill your backpack! (${found}/${all.length})`, w - 120).forEach((l, i) => ctx.fillText(l, w / 2, 320 + i * 52));
-      ctx.font = 'italic 36px Georgia, serif'; ctx.fillStyle = '#7a4f2a';
-      ctx.fillText('Tap the Mission Jar to choose another', w / 2, h - 50);
-    });
-    this.portalSign?.draw((ctx, w, h) => {
-      ctx.fillStyle = '#ffb02e'; roundRect(ctx, 0, 0, w, h, 60); ctx.fill();
-      ctx.strokeStyle = '#7a3e00'; ctx.lineWidth = 12; roundRect(ctx, 6, 6, w - 12, h - 12, 54); ctx.stroke();
-      ctx.fillStyle = '#3a1a00'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      let size = 64; const t = `Go! ➜ ${ZONES[z].name}`;
-      do { ctx.font = `bold ${size}px system-ui, sans-serif`; size -= 2; } while (ctx.measureText(t).width > w - 60 && size > 30);
-      ctx.fillText(t, w / 2, h / 2 + 2);
-    });
-  }
+  private drawMissionBoard() { this.drawHub(); }
 
   private missionText(): string {
     const z = this.currentMission();
@@ -853,6 +1186,7 @@ export class Engine {
     // In the headset the backpack is a 3D board; on desktop the React HUD drawer shows it.
     if (this.renderer.xr.isPresenting) {
       const { pos, dir } = this.headPose();
+      this.backpack.energyBars = this.state.energyBars;
       this.backpack.show(this.state.discovered, pos, dir);
     }
     this.sfx.click();
@@ -861,13 +1195,14 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes];
-    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen) {
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen) {
+      t.push(...this.hubItems.values(), ...this.hubTargets);
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
       t.push(...this.infoNodes);
     }
-    if (this.floor) t.push(this.floor);
+    if (this.floor && this.state.zone !== 'treehouse') t.push(this.floor); // the hub picture reaches below the floor line
     return t;
   }
 
@@ -877,7 +1212,8 @@ export class Engine {
     const hits = this.raycaster.intersectObjects(this.interactTargets(), true);
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
-      if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) {
         if (q.userData.infoPoint) return { kind: 'info', info: q.userData.infoPoint, point: h.point };
       }
@@ -909,6 +1245,8 @@ export class Engine {
     if (!hit) return;
     if (hit.kind === 'artifact' || hit.kind === 'info') this.levelDesktopView();
     this.sfx.unlock();
+    if (hit.kind === 'club') { this.clubAction(hit.action); return; }
+    if (hit.kind === 'panel' && hit.object.userData.deviceAction) { this.deviceAction(hit.object); return; }
     if (hit.kind === 'panel' && hit.object.userData.missionAction) {
       const r = this.missions.activate(hit.object);
       if (r === 'close') { this.mapMode = false; this.sfx.click(); this.setState({ inspecting: null }); }
@@ -917,10 +1255,16 @@ export class Engine {
       const act = hit.object.userData.backpackAction as string;
       if (act === 'close') this.toggleBackpack();
       else if (act.startsWith('tool:')) this.useTool(act.slice(5) as ToolKind);
+      else if (act === 'phone') this.openPhone();
+      else if (act === 'energy') { this.backpack.hide(); this.eatEnergyBar(); }
     } else if (hit.kind === 'panel') {
       const r = this.panel.activate(hit.object);
       if (r === 'correct') { this.discover(this.panel.artifact!); this.narrator.correct(); }
-      else if (r === 'wrong') { this.sfx.wrong(); this.pulse(src, 0.6, 120); this.narrator.wrong(); }
+      else if (r === 'wrong') {
+        this.sfx.wrong(); this.pulse(src, 0.6, 120); this.narrator.wrong();
+        this.setVitals({ hearts: Math.max(0, this.state.hearts - 1) });
+        if (this.state.hearts === 0) setTimeout(() => this.say('Out of hearts!', 'Time for a rest, explorer. Go back through the portal to the Clubhouse and your hearts will fill right back up. Then come back and try again!'), 1600);
+      }
       else if (r === 'close') { this.sfx.click(); this.narrator.stop(); this.setState({ inspecting: null }); }
     } else if (hit.kind === 'artifact' && hit.artifact.tool) {
       const a = hit.artifact;
@@ -931,6 +1275,8 @@ export class Engine {
       this.panel.placeInFront(pos, dir, false);
       this.pulse(src, 0.6, 120);
       this.setState({ inspecting: a.id });
+    } else if (hit.kind === 'artifact' && this.state.hearts === 0 && !this.state.discovered.includes(hit.artifact.id)) {
+      this.say('Out of hearts!', 'Go back through the portal to the Clubhouse to rest. Your hearts refill there, then you can answer more questions.');
     } else if (hit.kind === 'artifact') {
       const { pos, dir } = this.headPose();
       const found = this.state.discovered.includes(hit.artifact.id);
@@ -958,6 +1304,11 @@ export class Engine {
       this.setState({ inspecting: hit.info.id });
     } else if (hit.kind === 'portal') {
       const dest = hit.target === 'mission' ? this.currentMission() : hit.target;
+      if (hit.target === 'mission') {
+        // Each trip back in time uses 1 energy
+        if (this.state.energy <= 0) { this.say('Too tired to time travel!', `You're out of energy. Eat an Energy Bar from the Tools & Menu board (you have ${this.state.energyBars}), or find more in the geocache chest.`); return; }
+        this.setVitals({ energy: this.state.energy - 1 });
+      }
       this.travelTo(hit.target === 'mission' && dest === 'tomb' ? 'pyramid' : dest); // the tomb is reached through the pyramid
     } else if (hit.kind === 'floor' && this.renderer.xr.isPresenting && !this.panel.isOpen && !this.backpack.isOpen) {
       this.teleportTo(hit.point);
@@ -980,17 +1331,7 @@ export class Engine {
       this.setState({ backpackOpen: false, inspecting: 'time-map' });
       return;
     }
-    if (kind === 'journal') {
-      const lines = (['treehouse', ...MISSION_ORDER] as ZoneId[]).map((z) => {
-        const all = artifactsInZone(z);
-        const got = all.filter((x) => this.state.discovered.includes(x.id));
-        return `${ZONES[z].name}: ${got.length}/${all.length}${got.length ? ' - ' + got.map((x) => x.name).join(', ') : ''}`;
-      });
-      this.panel.openInfo({ id: 'journal', zone: this.state.zone, kind: 'sign', title: 'My Field Journal', body: lines.join('\n'), position: [0, 0, 0] });
-      this.panel.placeInFront(pos, dir, false);
-      this.setState({ backpackOpen: false, inspecting: 'field-journal' });
-      return;
-    }
+    if (kind === 'tablet') { this.openTablet(); return; }
     const held = this.tools.toggle(kind);
     this.backpack.setHeld(held);
     this.setState({ backpackOpen: false, inspecting: null, tool: held });
@@ -1047,6 +1388,9 @@ export class Engine {
 
   closePanel() {
     this.mapMode = false;
+    this.phone.hide();
+    this.tablet.hide();
+    window.speechSynthesis?.cancel();
     this.narrator.stop();
     this.panel.hide();
     this.missions.hide();
@@ -1061,7 +1405,8 @@ export class Engine {
       this.saveProgress();
       this.refreshRings();
       this.drawMissionBoard();
-      if (this.deskBackpack.isOpen) this.deskBackpack.refresh(discovered);
+      const hubItem = this.hubItems.get(a.id);
+      if (hubItem) { hubItem.parent?.remove(hubItem); this.hubItems.delete(a.id); }
       if (discovered.length === ARTIFACTS.length) this.sfx.fanfare();
       else this.sfx.correct();
     } else {
@@ -1153,6 +1498,8 @@ export class Engine {
     this.panel.setHovered(panelHovers[0] ?? null);
     this.backpack.setHovered(panelHovers[0] ?? null);
     this.missions.setHovered(panelHovers[0] ?? null);
+    this.phone.setHovered(panelHovers[0] ?? null);
+    this.tablet.setHovered(panelHovers[0] ?? null);
 
     // thumbsticks
     const session = this.renderer.xr.getSession();
@@ -1245,6 +1592,8 @@ export class Engine {
     this.panel.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.backpack.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.missions.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.phone.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.tablet.setHovered(hit?.kind === 'panel' ? hit.object : null);
   }
 
   // ---------------- loop ----------------

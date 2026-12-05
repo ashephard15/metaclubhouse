@@ -22,3 +22,6 @@ html, body, #root { height: 100%; margin: 0; }
   display: inline-block;
 }
 a.vr-button { text-decoration: none !important; background: rgba(60, 30, 20, 0.85) !important; font-size: 12px !important; }
+/* Clubhouse: small controls tucked in the bottom-left corner so the hub picture stays clear */
+.hub-compact .vr-button { padding: 0.35rem 0.8rem !important; font-size: 11px !important; }
+.hub-compact button { padding: 0.35rem 0.6rem !important; font-size: 11px !important; }

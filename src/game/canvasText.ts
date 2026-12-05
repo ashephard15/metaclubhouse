@@ -49,7 +49,9 @@ export class CanvasPlane {
 
   draw(fn: (ctx: CanvasRenderingContext2D, w: number, h: number) => void) {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.save();
     fn(this.ctx, this.canvas.width, this.canvas.height);
+    this.ctx.restore();
     this.texture.needsUpdate = true;
   }
 

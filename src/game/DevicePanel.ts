@@ -1,0 +1,188 @@
+import * as THREE from 'three';
+import { CanvasPlane, roundRect, wrapText } from './canvasText';
+
+export interface DeviceRow { icon?: string; label: string; sub?: string; done?: boolean }
+export interface DeviceContent {
+  title: string;
+  tabs?: string[];
+  activeTab?: number;
+  rows?: DeviceRow[];
+  /** Detail screen (a call, or one Look Up entry). Shows a Back button. */
+  detail?: { icon?: string; title: string; body: string };
+  footer?: string;
+}
+export type DeviceAction = { type: 'tab'; index: number } | { type: 'row'; index: number } | { type: 'back' } | { type: 'close' } | { type: 'none' };
+
+const ROWS = 6;
+
+/**
+ * Explorer's phone and tablet, in the spirit of the phone in the Nancy Drew adventure games:
+ * the phone holds contacts you can call for hints; the tablet holds your task list and a Look Up library.
+ */
+export class DevicePanel {
+  group = new THREE.Group();
+  kind: 'phone' | 'tablet' = 'phone';
+  private frame: CanvasPlane;
+  private tabs: CanvasPlane[] = [];
+  private rows: CanvasPlane[] = [];
+  private back: CanvasPlane;
+  private close: CanvasPlane;
+  private content: DeviceContent = { title: '' };
+  private hovered: THREE.Object3D | null = null;
+  private W: number;
+  private H: number;
+  private M: number;
+
+  constructor(kind: 'phone' | 'tablet') {
+    this.kind = kind;
+    this.W = kind === 'phone' ? 620 : 1180;
+    this.H = kind === 'phone' ? 1100 : 860;
+    this.M = kind === 'phone' ? 0.56 : 1.06;
+    const k = this.M / this.W;
+    const at = (x: number, y: number, p: CanvasPlane) => { p.mesh.position.set((x - this.W / 2) * k, (this.H / 2 - y) * k, 0.004); this.group.add(p.mesh); };
+    this.frame = new CanvasPlane(this.W, this.H, this.M);
+    this.frame.mesh.userData.deviceAction = { type: 'none' };
+    this.group.add(this.frame.mesh);
+    const left = kind === 'phone' ? 50 : 70, inner = this.W - left * 2;
+    for (let i = 0; i < 3; i++) {
+      const tw = inner / 3;
+      const t = new CanvasPlane(Math.round(tw - 10), 70, (tw - 10) * k);
+      t.mesh.userData.deviceAction = { type: 'tab', index: i };
+      at(left + tw * i + tw / 2, 200, t);
+      this.tabs.push(t);
+    }
+    const rowH = kind === 'phone' ? 120 : 82;
+    for (let i = 0; i < ROWS; i++) {
+      const r = new CanvasPlane(Math.round(inner), rowH - 10, inner * k);
+      r.mesh.userData.deviceAction = { type: 'row', index: i };
+      at(this.W / 2, 255 + i * rowH + rowH / 2, r);
+      this.rows.push(r);
+    }
+    this.back = new CanvasPlane(200, 70, 200 * k);
+    this.back.mesh.userData.deviceAction = { type: 'back' };
+    at(left + 100, this.H - 95, this.back);
+    this.close = new CanvasPlane(110, 110, 110 * k);
+    this.close.mesh.userData.deviceAction = { type: 'close' };
+    at(this.W - left - 30, 95, this.close);
+    this.group.visible = false;
+    this.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m) { m.depthTest = false; o.renderOrder = 22; }
+    });
+  }
+
+  get isOpen() { return this.group.visible; }
+  get interactiveMeshes(): THREE.Object3D[] {
+    if (!this.group.visible) return [];
+    const planes = [this.close, this.back, ...this.tabs, ...this.rows].map((p) => p.mesh).filter((m) => m.visible);
+    return [...planes, this.frame.mesh];
+  }
+
+  open(content: DeviceContent, head: THREE.Vector3, forward: THREE.Vector3) {
+    const f = forward.clone().setY(0).normalize();
+    this.group.position.copy(head).addScaledVector(f, this.kind === 'phone' ? 0.85 : 1.1);
+    this.group.position.y = head.y - 0.08;
+    this.group.lookAt(head.x, this.group.position.y, head.z);
+    this.group.visible = true;
+    this.set(content);
+  }
+
+  set(content: DeviceContent) { this.content = content; this.redraw(); }
+  hide() { this.group.visible = false; }
+
+  action(obj: THREE.Object3D): DeviceAction | null {
+    return (obj.userData.deviceAction as DeviceAction) ?? null;
+  }
+
+  setHovered(obj: THREE.Object3D | null) {
+    if (obj === this.hovered) return;
+    this.hovered = obj;
+    if (this.group.visible) this.redraw();
+  }
+
+  private redraw() {
+    const c = this.content;
+    const phone = this.kind === 'phone';
+    this.frame.draw((ctx, w, h) => {
+      // device body
+      ctx.fillStyle = phone ? '#2b2350' : '#3a2a1a';
+      roundRect(ctx, 0, 0, w, h, phone ? 70 : 50); ctx.fill();
+      ctx.strokeStyle = phone ? '#8f7dff' : '#d4a64a'; ctx.lineWidth = 8;
+      roundRect(ctx, 6, 6, w - 12, h - 12, phone ? 64 : 44); ctx.stroke();
+      // screen
+      const sx = phone ? 30 : 40, sy = phone ? 40 : 40;
+      const grad = ctx.createLinearGradient(0, sy, 0, h - sy);
+      grad.addColorStop(0, phone ? '#1d2b5c' : '#163a4a'); grad.addColorStop(1, phone ? '#3b1f5c' : '#1d2a3a');
+      ctx.fillStyle = grad; roundRect(ctx, sx, sy, w - sx * 2, h - sy * 2, 40); ctx.fill();
+      ctx.fillStyle = '#fff8e1'; ctx.textAlign = 'left';
+      ctx.font = `bold ${phone ? 50 : 56}px system-ui, sans-serif`;
+      ctx.fillText(c.title, phone ? 60 : 80, 120);
+      if (c.detail) {
+        const d = c.detail;
+        const left = phone ? 60 : 90;
+        let y = 250;
+        if (d.icon) { ctx.font = `${phone ? 120 : 110}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(d.icon, w / 2, y + 40); ctx.textAlign = 'left'; y += 130; }
+        ctx.fillStyle = '#ffd36b'; ctx.font = `bold ${phone ? 40 : 44}px system-ui, sans-serif`;
+        wrapText(ctx, d.title, w - left * 2).forEach((l) => { ctx.fillText(l, left, y); y += 50; });
+        y += 10;
+        ctx.fillStyle = '#eef3ff';
+        let size = phone ? 34 : 34;
+        let lines: string[];
+        const maxY = h - 150;
+        do { ctx.font = `${size}px system-ui, sans-serif`; lines = wrapText(ctx, d.body, w - left * 2); size -= 2; } while (y + lines.length * (size + 12) > maxY && size > 20);
+        lines.forEach((l) => { ctx.fillText(l, left, y); y += size + 12; });
+      }
+      if (c.footer && !c.detail) {
+        ctx.fillStyle = 'rgba(255,248,225,0.7)'; ctx.font = '28px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(c.footer, w / 2, h - 75);
+      }
+    });
+    // tabs
+    this.tabs.forEach((t, i) => {
+      const label = c.tabs?.[i];
+      t.mesh.visible = !!label && !c.detail;
+      if (!t.mesh.visible) return;
+      const on = c.activeTab === i, hov = this.hovered === t.mesh;
+      t.draw((ctx, w, h) => {
+        ctx.fillStyle = on ? '#ffb02e' : hov ? '#5b4a9a' : 'rgba(255,255,255,0.12)';
+        roundRect(ctx, 0, 0, w, h, 30); ctx.fill();
+        ctx.fillStyle = on ? '#3a1a00' : '#fff8e1'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = 'bold 32px system-ui, sans-serif'; ctx.fillText(label!, w / 2, h / 2 + 2);
+      });
+    });
+    // rows
+    this.rows.forEach((r, i) => {
+      const row = c.rows?.[i];
+      r.mesh.visible = !!row && !c.detail;
+      if (!r.mesh.visible) return;
+      const hov = this.hovered === r.mesh;
+      r.draw((ctx, w, h) => {
+        ctx.fillStyle = hov ? 'rgba(255,211,107,0.35)' : 'rgba(255,255,255,0.10)';
+        roundRect(ctx, 0, 0, w, h, 22); ctx.fill();
+        ctx.textBaseline = 'middle';
+        let x = 24;
+        if (row!.icon) { ctx.font = `${Math.round(h * 0.6)}px system-ui, sans-serif`; ctx.fillText(row!.icon, x, h / 2 + 2); x += h * 0.85; }
+        ctx.fillStyle = row!.done ? '#9df0b5' : '#fff8e1';
+        if (row!.sub) {
+          ctx.font = `bold ${Math.round(h * 0.33)}px system-ui, sans-serif`; ctx.fillText(row!.label, x, h * 0.34, w - x - 20);
+          ctx.fillStyle = 'rgba(238,243,255,0.75)'; ctx.font = `${Math.round(h * 0.26)}px system-ui, sans-serif`; ctx.fillText(row!.sub, x, h * 0.72, w - x - 20);
+        } else {
+          ctx.font = `bold ${Math.round(h * 0.36)}px system-ui, sans-serif`; ctx.fillText(row!.label, x, h / 2 + 2, w - x - 20);
+        }
+      });
+    });
+    this.back.mesh.visible = !!c.detail;
+    if (c.detail) this.back.draw((ctx, w, h) => {
+      ctx.fillStyle = this.hovered === this.back.mesh ? '#ffd36b' : '#ffb02e'; roundRect(ctx, 0, 0, w, h, 34); ctx.fill();
+      ctx.fillStyle = '#3a1a00'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 36px system-ui, sans-serif'; ctx.fillText('◀ Back', w / 2, h / 2 + 2);
+    });
+    const hc = this.hovered === this.close.mesh;
+    this.close.draw((ctx, w, h) => {
+      ctx.fillStyle = hc ? '#b4492f' : '#6b2f22';
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 - 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff8e1'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(36, 36); ctx.lineTo(w - 36, h - 36); ctx.moveTo(w - 36, 36); ctx.lineTo(36, h - 36); ctx.stroke();
+    });
+  }
+}
