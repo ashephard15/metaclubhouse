@@ -27,6 +27,10 @@ for (const z of order) {
   const place = z === 'tomb' ? `the Great Pyramid, then go through the glowing portal into the Pharaoh's Tomb` : ZONES[z].name;
   lines[`mission-${z}`] = `Here's your mission, Time Explorer! Step into the Time Portal to travel to ${place}. Find the glowing artifacts waiting there, and answer each question to fill your backpack. When you're done, head back through the portal to come home to the Clubhouse. You can do it!`;
 }
+const mout = join(dir, 'mystery.mjs');
+await build({ entryPoints: ['src/data/mystery.ts'], bundle: true, format: 'esm', outfile: mout, logLevel: 'silent' });
+const { MYSTERY } = await import(pathToFileURL(mout).href);
+for (const m of MYSTERY) lines[`tomb-${m.id}`] = `${m.title}. ${m.intro}${m.questions[0] ? ' ' + m.questions[0].text : ''}`;
 lines['mission-done'] = `Wow, you did it! Every mission is complete. You are a Master Time Explorer! I am so proud of you!`;
 const correct = [
   "That's right! Amazing job! It's going in your backpack!",

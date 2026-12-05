@@ -40,7 +40,7 @@ export class MissionPanel {
     // Always drawn on top so desk props never poke through it
     this.group.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
-      if (m) { m.depthTest = false; o.renderOrder = 20; }
+      if (m) { m.depthTest = false; o.renderOrder = o === this.bg.mesh ? 20 : 21; }
     });
   }
 

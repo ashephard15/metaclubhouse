@@ -39,7 +39,7 @@ export class DialoguePanel {
     this.group.visible = false;
     this.group.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
-      if (m) { m.depthTest = false; o.renderOrder = 23; }
+      if (m) { m.depthTest = false; o.renderOrder = o === this.top.mesh ? 23 : 24; }
     });
   }
 

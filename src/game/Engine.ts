@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { VRButton } from 'three/examples/jsm/webxr/VRButton.js';
-import { PanoramaBackdrop, type RoomShape } from './panorama';
+import { PanoramaBackdrop, roomPoint, type RoomShape } from './panorama';
+import { PuzzlePanel, type PuzzleView } from './PuzzlePanel';
+import { MYSTERY, NAME_ORDER, NAME_REVEAL, TOMB_MET, TOMB_OPEN, type MysteryStep, type SymbolId } from '../data/mystery';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import MODEL_ASPECTS from '../data/modelAspects.json';
 
@@ -51,6 +53,7 @@ type Hit =
   | { kind: 'club'; action: string; point: THREE.Vector3 }
   | { kind: 'character'; character: Character; point: THREE.Vector3 }
   | { kind: 'spot'; index: number; point: THREE.Vector3 }
+  | { kind: 'mystery'; step: MysteryStep; point: THREE.Vector3 }
   | { kind: 'floor'; point: THREE.Vector3 };
 
 const STORAGE_KEY = 'time-explorers-progress-v1';
@@ -103,6 +106,10 @@ export class Engine {
   private thumbs = new Map<string, HTMLImageElement>();
   private dialogue = new DialoguePanel();
   private spotNodes: THREE.Object3D[] = [];
+  private puzzle = new PuzzlePanel();
+  private mysteryNodes: THREE.Object3D[] = [];
+  private sparkles: { step: MysteryStep; node: THREE.Object3D }[] = [];
+  private puzzleState: { step: MysteryStep; q: number; cartouche: SymbolId[] } | null = null;
   private currentSpot = 0;
   private glide: { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number } | null = null;
   private characterNodes: THREE.Object3D[] = [];
@@ -167,7 +174,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group);
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -257,6 +264,10 @@ export class Engine {
     this.stopVoice();
     this.characterNodes = [];
     this.spotNodes = [];
+    this.mysteryNodes = [];
+    this.sparkles = [];
+    this.puzzle.hide();
+    this.puzzleState = null;
     this.glide = null;
     this.charViews.clear();
     this.speaking = null;
@@ -328,7 +339,7 @@ export class Engine {
       this.dynamicGroup.add(g);
     }
 
-    for (const a of artifactsInZone(id)) this.spawnArtifact(place(a, a.id));
+    if (id !== 'tomb') for (const a of artifactsInZone(id)) this.spawnArtifact(place(a, a.id)); // tomb treasures are earned by solving its mystery
     for (const p of PORTALS[id]) this.spawnPortal(p.target, p.position, id);
     if (id === 'treehouse') this.spawnHub();
     // Doorways painted in the panoramas: pyramid entrance straight ahead; tomb exit is the corridor behind you
@@ -338,6 +349,7 @@ export class Engine {
     for (const p of infoPointsInZone(id)) this.spawnInfoPoint(place(p, p.id));
     for (const c of charactersInZone(id)) this.spawnCharacter(c);
     this.spawnSpots(z.spots ?? [[0, 0]]);
+    if (id === 'tomb') this.spawnMystery();
     this.flames = [];
     group.traverse((o) => { if (o.userData.flame) this.flames.push(o); });
 
@@ -917,7 +929,7 @@ export class Engine {
       return Math.abs(ang) < 30 ? 'straight ahead of you' : Math.abs(ang) > 135 ? 'behind you' : ang > 0 ? 'to your right' : 'to your left';
     };
     return [
-      { icon: '👴', name: 'Grandpa Leo', role: 'Archaeologist', text: next && this.isLocked(next) ? `Hello, explorer! The ${next.name} is sealed. In my digs I always talked to the local people first. Find ${LOCKS[next.id].who} and ask good questions!` : next ? `Hello, explorer! Archaeologists search carefully, one spot at a time. Look ${where(next)}. I think you'll find the ${next.name} there.` : `Wonderful work! You found everything in ${ZONES[zone].name}. Pick your next mission from the Mission Jar.` },
+      { icon: '👴', name: 'Grandpa Leo', role: 'Archaeologist', text: zone === 'tomb' ? `Hello, explorer! In a tomb, every painting can hide a clue. My advice: ${this.tombNext()}` : next && this.isLocked(next) ? `Hello, explorer! The ${next.name} is sealed. In my digs I always talked to the local people first. Find ${LOCKS[next.id].who} and ask good questions!` : next ? `Hello, explorer! Archaeologists search carefully, one spot at a time. Look ${where(next)}. I think you'll find the ${next.name} there.` : `Wonderful work! You found everything in ${ZONES[zone].name}. Pick your next mission from the Mission Jar.` },
       { icon: '👩‍🔬', name: 'Dr. Ada', role: 'Scientist', text: next ? `Hi! Here's a science clue for the ${next.name}: ${next.fieldNote.split('. ')[0]}. Observe closely, then make your best guess on the question!` : 'Great science! Remember: scientists observe, ask questions and test ideas. Keep your field notes in your tablet.' },
       { icon: '👩‍🏫', name: 'Ms. Rivera', role: 'Math Teacher', text: `Let's do some math! You've found ${gotHere} of ${allHere} treasures here. ${allHere - gotHere === 0 ? 'That is ' + allHere + ' out of ' + allHere + ', or 100%!' : `That leaves ${allHere} − ${gotHere} = ${allHere - gotHere} to go. As a fraction, you're ${gotHere}/${allHere} of the way there.`} You have ${this.state.energy} energy and each trip uses 1, so you can make ${this.state.energy} more trip${this.state.energy === 1 ? '' : 's'} before you need an Energy Bar.` },
       { icon: '👧', name: 'Bella', role: 'Best Friend', text: this.state.hearts < 3 ? `You're doing great, don't give up! If you run low on hearts, come back to the Clubhouse to rest and they'll fill right back up.` : `Hi! I'm cheering for you! Your mission is ${ZONES[this.currentMission()].name}. Tap the Time Portal when you're ready!` },
@@ -964,6 +976,14 @@ export class Engine {
       const z = this.currentMission();
       const zAll = artifactsInZone(z), zGot = zAll.filter((a) => st.discovered.includes(a.id)).length;
       const hub = artifactsInZone('treehouse'), hubGot = hub.filter((a) => st.discovered.includes(a.id)).length;
+      if (z === 'tomb' || st.zone === 'tomb') {
+        const met = this.flags.has(TOMB_MET);
+        const tombRows = [
+          { icon: met ? '✅' : '⬜', label: 'Talk to Meritamun by the sarcophagus', done: met },
+          ...MYSTERY.map((m) => ({ icon: this.flags.has(m.flag) ? '✅' : '⬜', label: m.id === 'sarcophagus' ? 'Write the name in the cartouche' : `${m.title}: find a name sign (${m.subject})`, done: this.flags.has(m.flag) })),
+        ];
+        return { title: "📋 The Pharaoh's Secret Name", tabs, activeTab: 0, rows: tombRows, footer: `Next: ${this.tombNext()}` };
+      }
       const rows = [
         { icon: hubGot === hub.length ? '✅' : '⬜', label: `Collect the Clubhouse objects (${hubGot}/${hub.length})`, done: hubGot === hub.length },
         { icon: this.chosenMission ? '✅' : '⬜', label: 'Grab a mission from the Mission Jar', done: !!this.chosenMission },
@@ -1298,9 +1318,9 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes];
-    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen) {
-      t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible));
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen) {
+      t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible), ...this.mysteryNodes);
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
       t.push(...this.infoNodes);
@@ -1316,7 +1336,8 @@ export class Engine {
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
-      if (o.userData.dialogueAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.dialogueAction || o.userData.puzzleAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.mystery) return { kind: 'mystery', step: o.userData.mystery, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.character) return { kind: 'character', character: q.userData.character, point: h.point };
@@ -1353,6 +1374,8 @@ export class Engine {
     this.sfx.unlock();
     if (hit.kind === 'club') { this.clubAction(hit.action); return; }
     if (hit.kind === 'spot') { this.goToSpot(hit.index); return; }
+    if (hit.kind === 'mystery') { this.levelDesktopView(); this.openStep(hit.step); return; }
+    if (hit.kind === 'panel' && hit.object.userData.puzzleAction) { this.puzzleAction(hit.object); return; }
     if (hit.kind === 'character') { this.levelDesktopView(); this.talkTo(hit.character); return; }
     if (hit.kind === 'panel' && hit.object.userData.dialogueAction) { this.dialogueAction(hit.object); return; }
     if (hit.kind === 'panel' && hit.object.userData.deviceAction) { this.deviceAction(hit.object); return; }
@@ -1426,6 +1449,173 @@ export class Engine {
     } else if (hit.kind === 'floor' && this.renderer.xr.isPresenting && !this.panel.isOpen && !this.backpack.isOpen) {
       this.teleportTo(hit.point);
     }
+  }
+
+  // ---------------- the tomb mystery: The Pharaoh's Secret Name ----------------
+  private symbolsFound(): SymbolId[] {
+    return MYSTERY.filter((m) => m.symbol && this.flags.has(m.flag)).map((m) => m.symbol!) as SymbolId[];
+  }
+
+  /** Clickable spots on the painted wall, jars, table and sarcophagus, each marked with a sparkle. */
+  private spawnMystery() {
+    const z = ZONES.tomb;
+    if (!z.room) return;
+    const eye = new THREE.Vector3(SPAWN.x, EYE_HEIGHT, SPAWN.z);
+    const sparkTex = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const x = c.getContext('2d')!;
+      const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, 'rgba(255,255,230,1)'); g.addColorStop(0.25, 'rgba(255,220,120,0.8)'); g.addColorStop(1, 'rgba(255,200,80,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+      x.strokeStyle = 'rgba(255,255,240,0.95)'; x.lineWidth = 4;
+      x.beginPath(); x.moveTo(64, 8); x.lineTo(64, 120); x.moveTo(8, 64); x.lineTo(120, 64); x.stroke();
+      return new THREE.CanvasTexture(c);
+    })();
+    for (const step of MYSTERY) {
+      const [x0, y0, x1, y1] = step.box;
+      const c = roomPoint(z.room, EYE_HEIGHT, z.panoramaYaw ?? 0, (x0 + x1) / 2, (y0 + y1) / 2, 1774, 887);
+      const wAng = ((x1 - x0) / 1774) * Math.PI * 2, hAng = ((y1 - y0) / 887) * Math.PI;
+      const d = c.dist * 0.94;
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.6, wAng * d * Math.cos(c.el)), Math.max(0.6, hAng * d)), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+      plane.position.copy(eye).addScaledVector(c.dir, d);
+      plane.lookAt(eye);
+      plane.userData.mystery = step;
+      this.dynamicGroup.add(plane);
+      this.mysteryNodes.push(plane);
+      const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      spark.position.copy(eye).addScaledVector(c.dir, d * 0.97);
+      spark.scale.setScalar(0.5);
+      spark.renderOrder = 6;
+      spark.userData.mystery = step;
+      this.dynamicGroup.add(spark);
+      this.sparkles.push({ step, node: spark });
+    }
+    if (this.flags.has(TOMB_OPEN)) this.spawnTreasury();
+  }
+
+  /** After the lid opens: the pharaoh's treasures on display in front of the sarcophagus niche. */
+  private spawnTreasury() {
+    const at = (right: number, fwd: number) => new THREE.Vector3(SPAWN.x + right, 0, SPAWN.z - fwd);
+    const sarc = this.sprite('cutouts/sarcophagus.png', 1.2, { shadow: true });
+    sarc.position.copy(at(0, 5.6)); sarc.lookAt(SPAWN.x, 0, SPAWN.z);
+    const chest = this.sprite('cutouts/treasure-chest.png', 0.8, { shadow: true });
+    chest.position.copy(at(-3.4, 5.0)); chest.lookAt(SPAWN.x, 0, SPAWN.z);
+    const statue = this.model3d('amenhotep-ii', 1.4);
+    statue.position.copy(at(2.7, 5.0)); statue.lookAt(SPAWN.x, 0, SPAWN.z);
+    for (const [slug, hgt, r, f] of [['ushabti-figures-1', 0.45, 1.5, 5.2], ['mummy-of-a-cat', 0.5, -1.5, 5.2]] as const) {
+      const ped = this.sprite('props/egypt-pedestal.png', 0.8, { shadow: true });
+      ped.position.copy(at(r, f)); ped.lookAt(SPAWN.x, 0, SPAWN.z);
+      const m = this.model3d(slug, hgt);
+      m.position.copy(at(r, f)).setY(0.78); m.lookAt(SPAWN.x, 0.78, SPAWN.z);
+      this.dynamicGroup.add(ped, m);
+    }
+    const glow = new THREE.PointLight(0xffd27a, 4, 6);
+    glow.position.copy(at(0, 5.0)).setY(1.6);
+    this.dynamicGroup.add(sarc, chest, statue, glow);
+  }
+
+  private puzzleView(step: MysteryStep, extra: Partial<PuzzleView> = {}): PuzzleView {
+    const tex = this.panoTextures.get(ZONES.tomb.panorama!);
+    const img = tex?.image as HTMLImageElement | undefined;
+    const [x0, y0, x1, y1] = step.box;
+    const pad = 20;
+    return {
+      title: step.title, subject: step.subject, text: step.intro, collected: this.symbolsFound(),
+      image: img ? { img, sx: Math.max(0, x0 - pad), sy: Math.max(0, y0 - pad), sw: x1 - x0 + pad * 2, sh: y1 - y0 + pad * 2 } : undefined,
+      ...extra,
+    };
+  }
+
+  private openStep(step: MysteryStep) {
+    if (this.tools.held !== 'lantern' && this.state.zone === 'tomb') {
+      this.say("It's too dark to see", 'Take the Oil Lantern out of your backpack so you can look closely.');
+      return;
+    }
+    if (!this.flags.has(TOMB_MET)) {
+      this.say(step.title, 'Something about this looks important... Talk to Meritamun first. She is standing beside the golden sarcophagus.');
+      return;
+    }
+    const { pos, dir } = this.headPose();
+    this.panel.hide();
+    let view: PuzzleView;
+    if (step.id === 'sarcophagus') {
+      const found = this.symbolsFound();
+      if (this.flags.has(TOMB_OPEN)) view = this.puzzleView(step, { text: NAME_REVEAL, cartouche: [...NAME_ORDER] });
+      else if (found.length < 3) {
+        const missing = MYSTERY.filter((m) => m.symbol && !this.flags.has(m.flag)).map((m) => m.title).join(', ');
+        view = this.puzzleView(step, { cartouche: [], note: { text: `You have ${found.length} of 3 name signs. Still to find: ${missing}.`, good: false } });
+      } else {
+        this.puzzleState = { step, q: 0, cartouche: [] };
+        view = this.puzzleView(step, { cartouche: [], symbols: ['su', 'ra', 'mes'], text: step.intro + ' Tap the signs in order.' });
+      }
+    } else if (this.flags.has(step.flag)) {
+      const last = step.questions[step.questions.length - 1];
+      view = this.puzzleView(step, { note: { text: `Solved! ${last.right}`, good: true } });
+    } else {
+      this.puzzleState = { step, q: 0, cartouche: [] };
+      const q = step.questions[0];
+      view = this.puzzleView(step, { text: `${step.intro} ${q.text}`, options: q.options });
+    }
+    this.puzzle.open(view, pos, dir);
+    this.narrator.play(`tomb-${step.id}`);
+    this.sfx.click();
+    this.setState({ inspecting: `puzzle:${step.id}`, backpackOpen: false });
+  }
+
+  private puzzleAction(obj: THREE.Object3D) {
+    const act = this.puzzle.action(obj);
+    if (!act || act.type === 'none') return;
+    if (act.type === 'close') { this.sfx.click(); this.closePanel(); this.setState({ inspecting: null }); return; }
+    const ps = this.puzzleState;
+    if (!ps) return;
+    const step = ps.step;
+    if (step.id === 'sarcophagus') {
+      const order: SymbolId[] = ['su', 'ra', 'mes'];
+      const sym = order[act.index];
+      if (ps.cartouche.includes(sym)) return;
+      ps.cartouche.push(sym);
+      this.sfx.click();
+      if (ps.cartouche.length < 3) { this.puzzle.set(this.puzzleView(step, { cartouche: [...ps.cartouche], symbols: order, text: step.intro + ' Tap the signs in order.' })); return; }
+      if (ps.cartouche.every((s, i) => s === NAME_ORDER[i])) {
+        this.learn(TOMB_OPEN);
+        for (const id of step.rewards) { const a = ARTIFACTS.find((x) => x.id === id); if (a) this.discover(a); }
+        this.sfx.fanfare();
+        this.puzzleState = null;
+        this.puzzle.set(this.puzzleView(step, { cartouche: [...NAME_ORDER], text: NAME_REVEAL, note: { text: `Mission complete! ${step.rewards.length} treasures were added to your backpack.`, good: true } }));
+        this.spawnTreasury();
+        this.narrator.play('mission-done');
+      } else {
+        this.sfx.wrong();
+        ps.cartouche = [];
+        this.puzzle.set(this.puzzleView(step, { cartouche: [], symbols: order, text: step.intro + ' Tap the signs in order.', note: { text: 'The lid does not move. Try a different order. Hint: ask Meritamun which part of a royal name comes first.', good: false } }));
+      }
+      return;
+    }
+    const q = step.questions[ps.q];
+    if (act.index === q.answer) {
+      this.sfx.correct();
+      if (ps.q + 1 < step.questions.length) {
+        ps.q++;
+        const nq = step.questions[ps.q];
+        this.puzzle.set(this.puzzleView(step, { text: nq.text, options: nq.options, note: { text: q.right, good: true } }));
+        return;
+      }
+      this.learn(step.flag);
+      for (const id of step.rewards) { const a = ARTIFACTS.find((x) => x.id === id); if (a) this.discover(a); }
+      this.puzzleState = null;
+      this.puzzle.set(this.puzzleView(step, { text: step.intro, note: { text: q.right + (step.rewards.length ? ' A treasure was added to your backpack.' : ''), good: true } }));
+    } else {
+      this.sfx.wrong();
+      this.setVitals({ hearts: Math.max(0, this.state.hearts - 1) });
+      this.puzzle.set(this.puzzleView(step, { text: q.text, options: q.options, note: { text: q.wrong, good: false } }));
+    }
+  }
+
+  /** Next thing to do in the tomb (for the tablet and the phone). */
+  private tombNext(): string {
+    if (!this.flags.has(TOMB_MET)) return 'Talk to Meritamun beside the golden sarcophagus.';
+    const s = MYSTERY.find((m) => !this.flags.has(m.flag));
+    return s ? `Look closely at ${s.title.replace(/^The /, 'the ')}.` : 'All done! The sarcophagus is open.';
   }
 
   // ---------------- point-and-click spots ----------------
@@ -1757,6 +1947,8 @@ export class Engine {
 
   closePanel() {
     this.mapMode = false;
+    this.puzzle.hide();
+    this.puzzleState = null;
     this.dialogue.hide();
     this.stopVoice();
     this.phone.hide();
@@ -1873,6 +2065,7 @@ export class Engine {
     this.phone.setHovered(panelHovers[0] ?? null);
     this.tablet.setHovered(panelHovers[0] ?? null);
     this.dialogue.setHovered(panelHovers[0] ?? null);
+    this.puzzle.setHovered(panelHovers[0] ?? null);
 
     // thumbsticks
     const session = this.renderer.xr.getSession();
@@ -1969,6 +2162,7 @@ export class Engine {
     this.phone.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.tablet.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.dialogue.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.puzzle.setHovered(hit?.kind === 'panel' ? hit.object : null);
   }
 
   // ---------------- loop ----------------
@@ -1994,6 +2188,11 @@ export class Engine {
     }
     for (const p of this.portalNodes) p.swirl.rotation.z = -t * 1.2;
     this.updateGlide(dt, t);
+    for (const sp of this.sparkles) {
+      const done = this.flags.has(sp.step.flag);
+      sp.node.visible = !done && this.flags.has(TOMB_MET) && this.tools.held === 'lantern';
+      sp.node.scale.setScalar(0.35 + Math.sin(t * 3 + sp.step.box[0]) * 0.08);
+    }
     this.fitHub(head);
     this.animateCharacters(t);
     this.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.12, 1));
@@ -2016,6 +2215,9 @@ export class Engine {
       const goal = this.tools.held === 'compass' ? this.compassGoal() : { target: null, msg: '' };
       if (this.mouse.x < -5) this.pointerRay.set(head.clone(), new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.getWorldQuaternion(new THREE.Quaternion())));
       this.tools.update(t, this.renderer, this.scene, head, anchor, inXR, this.pointerRay, goal.target, goal.msg);
+      // keep the held tool out of the way while a text box or close-up is open (its light stays on)
+      const panelOpen = this.panel.isOpen || this.puzzle.isOpen || this.dialogue.isOpen || this.missions.isOpen || this.phone.isOpen || this.tablet.isOpen || this.backpack.isOpen;
+      for (const c of this.tools.holder.children) c.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.visible = !panelOpen; });
     }
 
     this.renderer.render(this.scene, this.camera);

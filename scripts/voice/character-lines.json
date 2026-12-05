@@ -201,42 +201,48 @@
   "voice": "af_aoede",
   "speed": 0.92,
   "character": "Meritamun (Priestess)",
-  "text": "Shh... you stand in the house of eternity. Few visitors come this deep inside the pyramid."
+  "text": "Shh... welcome, explorer. You stand in the house of eternity. I have guarded this tomb for a long time, and I need your help. The golden sarcophagus is sealed."
  },
  "c-meritamun-t0": {
   "voice": "af_aoede",
   "speed": 0.92,
   "character": "Meritamun (Priestess)",
-  "text": "It opens only for those who know the pharaoh's secret: his name is written inside a cartouche, the royal oval. Remember that, and it will open for you."
+  "text": "The priests sealed it with a riddle. The lid opens only for someone who writes the pharaoh's secret name in the cartouche, the royal oval carved on the lid. His name has three parts, and they are hidden in this room: on the wall of the gods, with the canopic jars, and at the offering table. Look for the sparkles, then bring the three signs back to the sarcophagus!"
  },
  "c-meritamun-t1": {
   "voice": "af_aoede",
   "speed": 0.92,
   "character": "Meritamun (Priestess)",
-  "text": "No sunlight reaches this deep. Workers carried oil lamps. Tell me, explorer: why would a lamp go out if we sealed the door tight?"
- },
- "c-meritamun-t1-o0": {
-  "voice": "af_aoede",
-  "speed": 0.92,
-  "character": "Meritamun (Priestess)",
-  "text": "Yes! Fire needs oxygen from the air. Clever explorer. Take this Energy Bar for the dark corridors."
- },
- "c-meritamun-t1-o1": {
-  "voice": "af_aoede",
-  "speed": 0.92,
-  "character": "Meritamun (Priestess)",
-  "text": "Cold walls do not stop a flame. Think about what fire needs to breathe."
- },
- "c-meritamun-t1-o2": {
-  "voice": "af_aoede",
-  "speed": 0.92,
-  "character": "Meritamun (Priestess)",
-  "text": "No ghosts here. What does a flame need from the air?"
+  "text": "A god's name always comes first, out of respect. So the sign of Ra, the sun god, goes at the start. Then comes mes, which means born of, and last su, which means him."
  },
  "c-meritamun-t2": {
   "voice": "af_aoede",
   "speed": 0.92,
   "character": "Meritamun (Priestess)",
-  "text": "They held the organs of the pharaoh, each guarded by one of the four sons of Horus. Egyptians believed the body was needed in the afterlife."
+  "text": "No sunlight reaches this deep. Workers carried oil lamps. Tell me, explorer: why would a lamp go out if we sealed the door tight?"
+ },
+ "c-meritamun-t2-o0": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "Yes! Fire needs oxygen from the air. Clever explorer. Take this Energy Bar for the dark corridors."
+ },
+ "c-meritamun-t2-o1": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "Cold walls do not stop a flame. Think about what fire needs to breathe."
+ },
+ "c-meritamun-t2-o2": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "No ghosts here. What does a flame need from the air?"
+ },
+ "c-meritamun-t3": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "They held the organs of the pharaoh, each guarded by one of the four sons of Horus. Egyptians believed the body was needed in the afterlife. Look closely at them. There is a secret beneath the last jar."
  }
 }

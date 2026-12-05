@@ -46,7 +46,7 @@ export interface RoomShape {
 }
 
 /** Distance from the eye along a horizontal direction to the outline (ray vs polygon edges). */
-function wallDistance(outline: [number, number][], dx: number, dz: number): number {
+export function wallDistance(outline: [number, number][], dx: number, dz: number): number {
   let best = Infinity;
   for (let i = 0; i < outline.length; i++) {
     const [ax, az] = outline[i], [bx, bz] = outline[(i + 1) % outline.length];
@@ -166,4 +166,20 @@ export class PanoramaBackdrop {
     this.sky.position.copy(head);
     this.skyMat.uniforms.eye.value.copy(head);
   }
+}
+
+/**
+ * Where a pixel of the panorama lands in the room (relative to the painting spot at eye height):
+ * returns the unit direction and the distance to the floor, wall or ceiling.
+ */
+export function roomPoint(shape: RoomShape, eye: number, yawDeg: number, px: number, py: number, texW: number, texH: number) {
+  const u = px / texW, vv = 1 - py / texH;
+  const az = (u - 0.5 + yawDeg / 360) * Math.PI * 2;
+  const el = (vv - 0.5) * Math.PI;
+  const dir = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
+  const h = Math.hypot(dir.x, dir.z);
+  let t = h > 1e-6 ? wallDistance(shape.outline, Math.sin(az), Math.cos(az)) / h : Infinity;
+  if (dir.y < -1e-4) t = Math.min(t, eye / -dir.y);
+  if (dir.y > 1e-4) t = Math.min(t, (shape.ceiling - eye) / dir.y);
+  return { dir, dist: isFinite(t) ? t : 30, az, el };
 }

@@ -67,7 +67,7 @@ export class DevicePanel {
     this.group.visible = false;
     this.group.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
-      if (m) { m.depthTest = false; o.renderOrder = 22; }
+      if (m) { m.depthTest = false; o.renderOrder = o === this.frame.mesh ? 22 : 23; }
     });
   }
 

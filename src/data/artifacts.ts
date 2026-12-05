@@ -467,13 +467,7 @@ export interface Prop {
 
 export const PROPS: Prop[] = [
   // Nile River Voyage props are added when their pictures arrive
-  // Tomb: statues of the gods and the False Door
-  { id: 'gold-sarcophagus-2', zone: 'tomb', image: 'gold-sarcophagus-2', position: [0, 0, 0], height: 1.0, fixed: true },
-  { id: 'osiris', zone: 'tomb', model: 'god-osiris', position: [0, 0, 0], height: 1.7 },
-  { id: 'isis', zone: 'tomb', model: 'goddess-isis', position: [0, 0, 0], height: 1.7 },
-  { id: 'sekhmet', zone: 'tomb', model: 'goddess-sekhmet', position: [0, 0, 0], height: 1.5 },
-  { id: 'anubis', zone: 'tomb', model: 'stauette-of-a-jackal', position: [0, 0, 0], height: 0.9, turn: 90 },
-  // { id: 'false-door', zone: 'tomb', model: 'the-false-door', position: [0, 0, 0], height: 2.3 },
+  // Tomb: no loose props; the painted room and its mystery are the scene
   // Great Pyramid
   { id: 'boulder-03', zone: 'pyramid', model: 'boulder-03', position: [0, 0, 0], height: 0.8, turn: 40 },
   { id: 'searsia-bush', zone: 'pyramid', model: 'searsia-bush', position: [0, 0, 0], height: 1.0 },
