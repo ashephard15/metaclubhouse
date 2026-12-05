@@ -1674,7 +1674,7 @@ export class Engine {
       let open = false;
       if (this.speaking && this.speaking.id === id) {
         open = (this.speaking as { audio?: boolean }).audio
-          ? this.voiceLoudness() > 0.045
+          ? this.voiceLoudness() > 0.05 && Math.sin(t * 26) + Math.sin(t * 41) * 0.5 > -0.4 // syllable-like opening and closing while the voice is loud
           : this.speaking.boundaries
           ? t < this.speaking.mouthUntil && Math.sin(t * 38) > -0.3
           : Math.sin(t * 15) + Math.sin(t * 23) * 0.6 > 0.2; // no word timing: natural-looking flapping

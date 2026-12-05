@@ -64,7 +64,7 @@ export const CLUES: Record<string, { text: string; subject: 'Math' | 'Science' |
 
 export const CHARACTERS: Character[] = [
   {
-    id: 'nefer', voice: 'af_kore', voiceSpeed: 1.0, image: 'nefer.png', name: 'Nefer', role: 'Merchant', zone: 'egypt', polar: [-38, 3.0], emoji: '👩🏽', robe: '#2f8f83', voicePitch: 1.25,
+    id: 'nefer', voice: 'af_kore', voiceSpeed: 1.0, image: 'nefer.png', talkImage: 'nefer-talk.png', name: 'Nefer', role: 'Merchant', zone: 'egypt', polar: [-38, 3.0], emoji: '👩🏽', robe: '#2f8f83', voicePitch: 1.25,
     greeting: 'Welcome to my stall, young traveler! Sweet dates, honey, linen, beads... and stories, if you ask nicely.',
     topics: [
       { ask: 'What do you sell here?', say: 'Sweet dates from the palm trees, honey, linen from flax, and beads of blue faience. People pay me in copper weights called deben, not coins!', subject: 'History' },
@@ -82,7 +82,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'ahmose', voice: 'am_liam', voiceSpeed: 1.0, image: 'ahmose.png', name: 'Ahmose', role: 'Scribe', zone: 'egypt', polar: [40, 3.0], emoji: '👨🏽‍🦱', robe: '#c9a227', voicePitch: 0.9,
+    id: 'ahmose', voice: 'am_liam', voiceSpeed: 1.0, image: 'ahmose.png', talkImage: 'ahmose-talk.png', name: 'Ahmose', role: 'Scribe', zone: 'egypt', polar: [40, 3.0], emoji: '👨🏽‍🦱', robe: '#c9a227', voicePitch: 0.9,
     greeting: 'Greetings. I am Ahmose, a scribe. I spent twelve years learning to write!',
     topics: [
       { ask: 'What does a scribe do?', say: 'We write letters, count the harvest and record laws on papyrus. Very few people could read, so scribes were important.', subject: 'History' },
@@ -91,7 +91,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'hassan', voice: 'bm_george', voiceSpeed: 0.95, image: 'hassan.png', name: 'Dr. Hassan', role: 'Paleontologist', zone: 'nile', polar: [34, 2.4], emoji: '👨🏽‍🔬', robe: '#8a6a3e', voicePitch: 0.95,
+    id: 'hassan', voice: 'bm_george', voiceSpeed: 0.95, image: 'hassan.png', talkImage: 'hassan-talk.png', name: 'Dr. Hassan', role: 'Paleontologist', zone: 'nile', polar: [34, 2.4], emoji: '👨🏽‍🔬', robe: '#8a6a3e', voicePitch: 0.95,
     greeting: 'Ah, a fellow fossil hunter! Mind the brushes. Some of these bones are millions of years old.',
     topics: [
       { ask: 'How do you know how old a fossil is?', say: 'Rock forms in layers, like a stack of pancakes. New layers land on top, so the deepest layers are the oldest. That helps us date the fossils inside.', sets: 'rock-layers', subject: 'Science' },
@@ -108,7 +108,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'ramses', voice: 'am_onyx', voiceSpeed: 0.95, image: 'ramses.png', name: 'Captain Ramses', role: 'Boat Captain', zone: 'river', at: [0.9, 1.7], emoji: '🧔🏽', robe: '#3c6fb0', voicePitch: 0.8,
+    id: 'ramses', voice: 'am_onyx', voiceSpeed: 0.95, image: 'ramses.png', talkImage: 'ramses-talk.png', name: 'Captain Ramses', role: 'Boat Captain', zone: 'river', at: [0.9, 1.7], emoji: '🧔🏽', robe: '#3c6fb0', voicePitch: 0.8,
     greeting: 'Ahoy! Welcome aboard. The river carries us north, and the wind carries us south!',
     topics: [
       { ask: 'How does the boat move both ways?', say: 'The Nile flows north, so we drift north with the current. The wind usually blows from the north, so we raise the sail to go south. Nature does the work!', subject: 'Science' },
@@ -142,7 +142,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'meritamun', voice: 'af_aoede', voiceSpeed: 0.92, image: 'meritamun.png', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-23.5, 5.02], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
+    id: 'meritamun', voice: 'af_aoede', voiceSpeed: 0.92, image: 'meritamun.png', talkImage: 'meritamun-talk.png', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-23.5, 5.02], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
     greeting: 'Shh... you stand in the house of eternity. Few visitors come this deep inside the pyramid.',
     topics: [
       { ask: 'How do I open the golden sarcophagus?', say: "It opens only for those who know the pharaoh's secret: his name is written inside a cartouche, the royal oval. Remember that, and it will open for you.", sets: 'pharaoh-name', subject: 'History' },
