@@ -1493,25 +1493,32 @@ export class Engine {
     if (this.flags.has(TOMB_OPEN)) this.spawnTreasury();
   }
 
-  /** After the lid opens: the pharaoh's treasures on display in front of the sarcophagus niche. */
+  /**
+   * After the lid opens, the treasures appear where a real royal tomb kept them (based on Tutankhamun's tomb, KV62):
+   * the burial goods stand against the walls beside the matching painted furniture, a guardian statue
+   * stands beside the doorway to the burial niche, and the coffin rests in the niche. The middle of the floor stays clear.
+   */
   private spawnTreasury() {
     const at = (right: number, fwd: number) => new THREE.Vector3(SPAWN.x + right, 0, SPAWN.z - fwd);
-    const sarc = this.sprite('cutouts/sarcophagus.png', 1.2, { shadow: true });
-    sarc.position.copy(at(0, 5.6)); sarc.lookAt(SPAWN.x, 0, SPAWN.z);
-    const chest = this.sprite('cutouts/treasure-chest.png', 0.8, { shadow: true });
-    chest.position.copy(at(-3.4, 5.0)); chest.lookAt(SPAWN.x, 0, SPAWN.z);
-    const statue = this.model3d('amenhotep-ii', 1.4);
-    statue.position.copy(at(2.7, 5.0)); statue.lookAt(SPAWN.x, 0, SPAWN.z);
-    for (const [slug, hgt, r, f] of [['ushabti-figures-1', 0.45, 1.5, 5.2], ['mummy-of-a-cat', 0.5, -1.5, 5.2]] as const) {
+    const face = (o: THREE.Object3D, right: number, fwd: number) => { o.position.copy(at(right, fwd)); o.lookAt(SPAWN.x, o.position.y, SPAWN.z); };
+    // guardian statue beside the niche doorway (like the two guardian statues at Tutankhamun's burial chamber door)
+    const statue = this.model3d('amenhotep-ii', 1.75);
+    face(statue, 2.2, 6.6);
+    // treasure chest against the left wall, next to the painted chest of gold
+    const chest = this.sprite('cutouts/treasure-chest.png', 0.7, { shadow: true });
+    face(chest, -5.2, -2.4);
+    // small burial goods on stands along the right wall, beside the painted table of scrolls
+    for (const [slug, hgt, r, f] of [['ushabti-figures-1', 0.45, 5.2, 0.6], ['mummy-of-a-cat', 0.5, 5.2, 2.0]] as const) {
       const ped = this.sprite('props/egypt-pedestal.png', 0.8, { shadow: true });
-      ped.position.copy(at(r, f)); ped.lookAt(SPAWN.x, 0, SPAWN.z);
+      face(ped, r, f);
       const m = this.model3d(slug, hgt);
-      m.position.copy(at(r, f)).setY(0.78); m.lookAt(SPAWN.x, 0.78, SPAWN.z);
+      face(m, r, f);
+      m.position.y = 0.78;
       this.dynamicGroup.add(ped, m);
     }
     const glow = new THREE.PointLight(0xffd27a, 4, 6);
-    glow.position.copy(at(0, 5.0)).setY(1.6);
-    this.dynamicGroup.add(sarc, chest, statue, glow);
+    glow.position.copy(at(0, 7.2)).setY(1.6);
+    this.dynamicGroup.add(chest, statue, glow);
   }
 
   private puzzleView(step: MysteryStep, extra: Partial<PuzzleView> = {}): PuzzleView {
