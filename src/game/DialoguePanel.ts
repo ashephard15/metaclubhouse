@@ -18,6 +18,8 @@ export class DialoguePanel {
   private line = '';
   private choices: DialogueChoice[] = [];
   private portrait: HTMLImageElement | null = null;
+  private talkPortrait: HTMLImageElement | null = null;
+  private mouthOpen = false;
 
   constructor() {
     this.group.add(this.top.mesh);
@@ -48,6 +50,13 @@ export class DialoguePanel {
   open(c: Character, head: THREE.Vector3, forward: THREE.Vector3) {
     this.who = c;
     this.portrait = null;
+    this.talkPortrait = null;
+    this.mouthOpen = false;
+    if (c.talkImage) {
+      const t = new Image();
+      t.onload = () => { this.talkPortrait = t; };
+      t.src = `${import.meta.env.BASE_URL}assets/characters/${c.talkImage}`;
+    }
     if (c.image) {
       const img = new Image();
       img.onload = () => { this.portrait = img; this.drawTop(); };
@@ -69,6 +78,13 @@ export class DialoguePanel {
 
   hide() { this.group.visible = false; this.who = null; }
 
+  /** Lip-sync: show the open-mouth portrait while a sound is being spoken. */
+  setMouth(open: boolean) {
+    if (open === this.mouthOpen || !this.talkPortrait || !this.group.visible) return;
+    this.mouthOpen = open;
+    this.drawTop();
+  }
+
   action(obj: THREE.Object3D) { return obj.userData.dialogueAction as { type: 'choice'; index: number } | { type: 'bye' } | { type: 'none' } | undefined; }
 
   setHovered(obj: THREE.Object3D | null) {
@@ -86,10 +102,11 @@ export class DialoguePanel {
       // portrait
       ctx.fillStyle = c.robe; roundRect(ctx, 36, 36, 300, 400, 30); ctx.fill();
       if (this.portrait) {
-        // head and shoulders: the top 42% of the full-body picture
-        const img = this.portrait, sh = img.height * 0.42, s = Math.min(290 / img.width, 390 / sh);
+        // head and shoulders: a box at the top of the full-body picture, filling the portrait frame
+        const img = (this.mouthOpen && this.talkPortrait) || this.portrait;
+        const sw = Math.min(img.width, img.height * 0.32), sh = sw * (400 / 300), sx = (img.width - sw) / 2;
         ctx.save(); roundRect(ctx, 36, 36, 300, 400, 30); ctx.clip();
-        ctx.drawImage(img, 0, 0, img.width, sh, 36 + (300 - img.width * s) / 2, 436 - sh * s, img.width * s, sh * s);
+        ctx.drawImage(img, sx, 0, sw, sh, 36, 36, 300, 400);
         ctx.restore();
       } else {
         ctx.font = '210px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

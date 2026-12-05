@@ -99,6 +99,9 @@ export class Engine {
   private thumbs = new Map<string, HTMLImageElement>();
   private dialogue = new DialoguePanel();
   private characterNodes: THREE.Object3D[] = [];
+  /** Animated stand-ups: redraw with the open or closed mouth, gentle breathing. */
+  private charViews = new Map<string, { card: CanvasPlane; draw: (open: boolean) => void; open: boolean; phase: number }>();
+  private speaking: { id: string; until: number; mouthUntil: number; boundaries: boolean } | null = null;
   private flags = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-flags') ?? '[]'; } catch { return '[]'; } })()) as string[]);
   private asked = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-asked') ?? '[]'; } catch { return '[]'; } })()) as string[]);
   /** Open task inside a conversation: which topic's answer choices are showing. */
@@ -244,6 +247,8 @@ export class Engine {
     this.tablet.hide();
     this.dialogue.hide();
     this.characterNodes = [];
+    this.charViews.clear();
+    this.speaking = null;
     this.hubStatus = this.hubGo = this.hubBag = null;
     this.hubTargets = [];
     this.hubItems.clear();
@@ -1389,8 +1394,12 @@ export class Engine {
       ctx.font = 'bold 44px system-ui, sans-serif'; ctx.fillText(`💬 ${c.name}`, w / 2, h - 76);
       ctx.fillStyle = '#e8d8b8'; ctx.font = '28px system-ui, sans-serif'; ctx.fillText(c.role, w / 2, h - 36);
     });
-    drawCard();
-    if (c.image) { const img = new Image(); img.onload = () => drawCard(img); img.src = `${BASE}assets/characters/${c.image}`; }
+    const imgs: { closed?: HTMLImageElement; open?: HTMLImageElement } = {};
+    const view = { card, open: false, phase: Math.random() * 6, draw: (open: boolean) => drawCard((open && imgs.open) || imgs.closed) };
+    view.draw(false);
+    if (c.image) { const img = new Image(); img.onload = () => { imgs.closed = img; view.draw(view.open); }; img.src = `${BASE}assets/characters/${c.image}`; }
+    if (c.talkImage) { const img = new Image(); img.onload = () => { imgs.open = img; }; img.src = `${BASE}assets/characters/${c.talkImage}`; }
+    this.charViews.set(c.id, view);
     card.mesh.position.y = (0.95 * 1000) / 512 / 2;
     card.mesh.userData.billboard = true;
     this.labels.push(card);
@@ -1438,7 +1447,7 @@ export class Engine {
     const c = this.dialogue.character;
     if (!act || act.type === 'none' || !c) return;
     this.sfx.click();
-    if (act.type === 'bye') { window.speechSynthesis?.cancel(); this.dialogue.hide(); this.setState({ inspecting: null }); return; }
+    if (act.type === 'bye') { window.speechSynthesis?.cancel(); this.speaking = null; this.dialogue.hide(); this.setState({ inspecting: null }); return; }
     if (this.pendingTask !== null) {
       // answering a task
       const t = c.topics[this.pendingTask];
@@ -1479,14 +1488,39 @@ export class Engine {
   }
 
   private speakAs(c: Character, text: string) {
+    const clean = text.replace(/\(.*?\)/g, '');
+    const now = this.clock.elapsedTime;
+    // Mouth keeps moving for about as long as the line takes to say, even without a voice
+    this.speaking = { id: c.id, until: now + Math.max(1.2, clean.length * 0.065), mouthUntil: 0, boundaries: false };
     const synth = window.speechSynthesis;
     if (!synth || !this.narrator.enabled) return;
     synth.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, ''));
+    const u = new SpeechSynthesisUtterance(clean);
     u.pitch = c.voicePitch;
     const voices = synth.getVoices().filter((v) => v.lang.startsWith('en'));
     if (voices.length) u.voice = voices[(CHARACTERS.indexOf(c) * 2 + 1) % voices.length];
+    const sp = this.speaking;
+    u.onboundary = () => { sp.boundaries = true; sp.mouthUntil = this.clock.elapsedTime + 0.16; };
+    u.onend = () => { if (this.speaking === sp) this.speaking = null; };
     synth.speak(u);
+  }
+
+  /** Lip-sync and idle motion for the people in this place. */
+  private animateCharacters(t: number) {
+    const sp = this.speaking;
+    if (sp && t > sp.until + (sp.boundaries ? 4 : 0)) this.speaking = null;
+    for (const [id, v] of this.charViews) {
+      // breathing: tiny stretch and sway
+      v.card.mesh.scale.set(1 + Math.sin(t * 1.3 + v.phase) * 0.004, 1 + Math.sin(t * 2.1 + v.phase) * 0.008, 1);
+      let open = false;
+      if (this.speaking && this.speaking.id === id) {
+        open = this.speaking.boundaries
+          ? t < this.speaking.mouthUntil && Math.sin(t * 38) > -0.3
+          : Math.sin(t * 15) + Math.sin(t * 23) * 0.6 > 0.2; // no word timing: natural-looking flapping
+      }
+      if (open !== v.open) { v.open = open; v.draw(open); }
+      if (this.dialogue.character?.id === id) this.dialogue.setMouth(open);
+    }
   }
 
   // ---------------- explorer tools ----------------
@@ -1809,6 +1843,7 @@ export class Engine {
       n.ring.scale.setScalar((n.ring.userData.base ?? 1) * (1 + Math.sin(t * 3) * 0.05));
     }
     for (const p of this.portalNodes) p.swirl.rotation.z = -t * 1.2;
+    this.animateCharacters(t);
     this.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.12, 1));
     this.dynamicGroup.traverse((o) => {
       if (o.userData.billboard && !o.userData.noBillboard) {

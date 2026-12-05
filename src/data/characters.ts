@@ -38,6 +38,8 @@ export interface Character {
   robe: string;
   /** Optional transparent PNG in public/assets/characters/. */
   image?: string;
+  /** Same picture with the mouth open, for talking (public/assets/characters/). */
+  talkImage?: string;
   voicePitch: number;
   greeting: string;
   topics: Topic[];
@@ -120,7 +122,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'senenmut', image: 'senenmut.png', name: 'Senenmut', role: 'Builder', zone: 'pyramid', polar: [36, 2.6], emoji: '👷🏽‍♂️', robe: '#b0703c', voicePitch: 0.85,
+    id: 'senenmut', image: 'senenmut.png', talkImage: 'senenmut-talk.png', name: 'Senenmut', role: 'Builder', zone: 'pyramid', polar: [36, 2.6], emoji: '👷🏽‍♂️', robe: '#b0703c', voicePitch: 0.85,
     greeting: 'Careful, the stones are heavy! I help plan the great pyramids. Measuring is everything.',
     topics: [
       { ask: 'How did you move such heavy blocks?', say: 'We dragged them on sledges up long ramps. A ramp is a simple machine: the longer and gentler the slope, the less force you need. We also wet the sand so the sledges slide!', sets: 'ramp-science', subject: 'Science' },
