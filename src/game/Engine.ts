@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { VRButton } from 'three/examples/jsm/webxr/VRButton.js';
 import { PanoramaBackdrop, roomPoint, type RoomShape } from './panorama';
 import { PuzzlePanel, type PuzzleView } from './PuzzlePanel';
+import { ZONE_VIEWS, type SceneView, type ViewSpot } from '../data/views';
 import { MYSTERY, NAME_ORDER, NAME_REVEAL, TOMB_MET, TOMB_OPEN, type MysteryStep, type SymbolId } from '../data/mystery';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import MODEL_ASPECTS from '../data/modelAspects.json';
@@ -107,6 +108,9 @@ export class Engine {
   private dialogue = new DialoguePanel();
   private spotNodes: THREE.Object3D[] = [];
   private puzzle = new PuzzlePanel();
+  /** Flat scene view (2D picture) currently shown, if this place uses pictures instead of 3D. */
+  private view: { id: string; group: THREE.Group; mat: THREE.MeshBasicMaterial; img?: HTMLImageElement } | null = null;
+  private viewImages = new Map<string, HTMLImageElement>();
   private mysteryNodes: THREE.Object3D[] = [];
   private sparkles: { step: MysteryStep; node: THREE.Object3D }[] = [];
   private puzzleState: { step: MysteryStep; q: number; cartouche: SymbolId[] } | null = null;
@@ -302,6 +306,8 @@ export class Engine {
     this.infoNodes = [];
 
     const z = ZONES[id];
+    this.view = null;
+    if (ZONE_VIEWS[id]) { this.loadViewZone(id); return; }
     const pano = !!z.panorama;
     this.scene.background = new THREE.Color(z.sky);
     this.scene.fog = pano ? null : new THREE.Fog(z.fog, id === 'nile' ? 20 : 30, id === 'egypt' ? 160 : 90);
@@ -836,6 +842,8 @@ export class Engine {
   private clubAction(action: string) {
     const { pos, dir } = this.headPose();
     const has = (id: string) => this.state.discovered.includes(id);
+    if (action.startsWith('turn:')) { this.sfx.click(); this.showView(action.slice(5)); return; }
+    if (action.startsWith('say:')) { const [t, b] = action.slice(4).split('|'); this.say(t, b); this.sfx.click(); return; }
     if (action.startsWith('item:')) {
       const a = ARTIFACTS.find((x) => x.id === action.slice(5));
       if (!a) return;
@@ -1451,6 +1459,141 @@ export class Engine {
     }
   }
 
+  // ---------------- flat scene views (2D pictures) ----------------
+  private loadViewZone(id: ZoneId) {
+    const zv = ZONE_VIEWS[id]!;
+    this.scene.background = new THREE.Color(0x120b06);
+    this.scene.fog = null;
+    this.backdrop.hide();
+    this.floor = null;
+    this.hemi.intensity = 2.2; this.sun.intensity = 1.2;
+    this.baseLight = { hemi: this.hemi.intensity, sun: this.sun.intensity };
+    this.rig.position.copy(SPAWN);
+    this.rig.rotation.set(0, 0, 0);
+    if (!this.renderer.xr.isPresenting) { this.yaw = 0; this.pitch = 0; this.camera.rotation.set(0, 0, 0); }
+    this.setState({ zone: id, inspecting: null, backpackOpen: false });
+    this.showView(zv.start);
+    this.applyDarkness();
+  }
+
+  /** Shows one picture of the place, fitted to the screen (or a big wall in the headset), with its clickable spots. */
+  showView(viewId: string) {
+    const zv = ZONE_VIEWS[this.state.zone];
+    const v = zv?.views[viewId];
+    if (!v) return;
+    this.closePanel();
+    // clear the previous view
+    this.disposeTree(this.dynamicGroup);
+    this.dynamicGroup.clear();
+    this.labels = [];
+    this.hubTargets = [];
+    this.characterNodes = [];
+    this.charViews.clear();
+    this.sparkles = [];
+    this.mysteryNodes = [];
+
+    const D = 5, H = 2 * D * Math.tan(THREE.MathUtils.degToRad(35)), W = (H * 1920) / 1080;
+    const g = new THREE.Group();
+    g.position.set(SPAWN.x, 1.6, SPAWN.z - D);
+    this.dynamicGroup.add(g);
+    this.hubGroup = g;
+    this.hubSize = { w: W, h: H, d: D };
+    this.hubCalibrated = false;
+    const P = (x: number, y: number) => new THREE.Vector3((x / 1920 - 0.5) * W, (0.5 - y / 1080) * H, 0);
+    const S = (px: number) => (px / 1920) * W;
+
+    const mat = new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, depthWrite: false });
+    const tex = this.textureLoader.load(`${BASE}assets/${v.image}`, (t) => { this.view && (this.view.img = t.image as HTMLImageElement); this.viewImages.set(v.image, t.image as HTMLImageElement); });
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    mat.map = tex;
+    const bg = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
+    bg.renderOrder = 1;
+    g.add(bg);
+    this.view = { id: viewId, group: g, mat, img: this.viewImages.get(v.image) };
+
+    let z = 0.01;
+    const addSpot = (sp: ViewSpot) => {
+      const [x0, y0, x1, y1] = sp.box;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(S(x1 - x0), S(y1 - y0)), new THREE.MeshBasicMaterial({ visible: false }));
+      m.position.copy(P((x0 + x1) / 2, (y0 + y1) / 2)).setZ((z += 0.002));
+      if (sp.action.startsWith('mystery:')) {
+        const step = MYSTERY.find((s) => s.id === sp.action.slice(8));
+        if (step) {
+          m.userData.mystery = step;
+          this.mysteryNodes.push(m);
+          const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTexture(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+          spark.position.copy(P((x0 + x1) / 2, (y0 + y1) / 2)).setZ(0.2);
+          spark.renderOrder = 6;
+          g.add(spark);
+          this.sparkles.push({ step, node: spark });
+        }
+      } else if (sp.action.startsWith('portal:')) {
+        m.userData.portal = sp.action.slice(7);
+      } else m.userData.clubAction = sp.action;
+      g.add(m);
+      this.hubTargets.push(m);
+    };
+    v.spots.forEach(addSpot);
+
+    // turn arrows at the edges, like a point-and-click adventure
+    for (const side of ['left', 'right'] as const) {
+      const to = v[side];
+      if (!to) continue;
+      const arrow = new CanvasPlane(160, 240, S(110));
+      const draw = (hov: boolean) => arrow.draw((ctx, w, h) => {
+        ctx.fillStyle = hov ? 'rgba(247,201,92,0.95)' : 'rgba(30,18,8,0.55)';
+        ctx.beginPath();
+        if (side === 'left') { ctx.moveTo(w - 30, 20); ctx.lineTo(30, h / 2); ctx.lineTo(w - 30, h - 20); }
+        else { ctx.moveTo(30, 20); ctx.lineTo(w - 30, h / 2); ctx.lineTo(30, h - 20); }
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#f7c95c'; ctx.lineWidth = 8; ctx.stroke();
+      });
+      draw(false);
+      arrow.mesh.userData.clubAction = `turn:${to}`;
+      arrow.mesh.userData.hoverDraw = draw;
+      arrow.mesh.position.copy(P(side === 'left' ? 70 : 1850, 540)).setZ(0.15);
+      arrow.mesh.renderOrder = 7;
+      g.add(arrow.mesh);
+      this.labels.push(arrow);
+      this.hubTargets.push(arrow.mesh);
+    }
+
+    // people standing in the picture
+    for (const vc of v.characters ?? []) {
+      const c = CHARACTERS.find((x) => x.id === vc.id);
+      if (!c) continue;
+      this.spawnCharacter(c);
+      const node = this.characterNodes[this.characterNodes.length - 1];
+      this.dynamicGroup.remove(node);
+      node.position.copy(P(vc.x, vc.feet)).setZ(0.1);
+      node.scale.setScalar(S(vc.height) / ((0.95 * 1000) / 512));
+      node.traverse((o) => { o.userData.billboard = false; if ((o as THREE.Mesh).geometry?.type === 'CircleGeometry') o.visible = false; });
+      g.add(node);
+    }
+    g.traverse((o) => { o.userData.noBillboard = true; });
+    this.applyDarkness();
+    if (this.flags.has(TOMB_OPEN) && this.state.zone === 'tomb' && viewId === 'hall') {
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.6 }));
+      glow.position.copy(P(960, 300)).setZ(0.05); glow.scale.setScalar(S(900));
+      g.add(glow);
+    }
+  }
+
+  private sparkTex: THREE.Texture | null = null;
+  private sparkTexture() {
+    if (this.sparkTex) return this.sparkTex;
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d')!;
+    const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(0.25, 'rgba(255,220,120,0.8)'); gr.addColorStop(1, 'rgba(255,200,80,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    x.strokeStyle = 'rgba(255,255,240,0.95)'; x.lineWidth = 4;
+    x.beginPath(); x.moveTo(64, 8); x.lineTo(64, 120); x.moveTo(8, 64); x.lineTo(120, 64); x.stroke();
+    this.sparkTex = new THREE.CanvasTexture(c);
+    return this.sparkTex;
+  }
+
   // ---------------- the tomb mystery: The Pharaoh's Secret Name ----------------
   private symbolsFound(): SymbolId[] {
     return MYSTERY.filter((m) => m.symbol && this.flags.has(m.flag)).map((m) => m.symbol!) as SymbolId[];
@@ -1522,15 +1665,15 @@ export class Engine {
   }
 
   private puzzleView(step: MysteryStep, extra: Partial<PuzzleView> = {}): PuzzleView {
-    const tex = this.panoTextures.get(ZONES.tomb.panorama!);
-    const img = tex?.image as HTMLImageElement | undefined;
-    const [x0, y0, x1, y1] = step.box;
-    const pad = 20;
-    return {
-      title: step.title, subject: step.subject, text: step.intro, collected: this.symbolsFound(),
-      image: img ? { img, sx: Math.max(0, x0 - pad), sy: Math.max(0, y0 - pad), sw: x1 - x0 + pad * 2, sh: y1 - y0 + pad * 2 } : undefined,
-      ...extra,
-    };
+    // close-up: the part of the scene picture where this clue is
+    let image: PuzzleView['image'];
+    const zv = ZONE_VIEWS.tomb;
+    for (const v of Object.values(zv?.views ?? {})) {
+      const sp = v.spots.find((s) => s.action === `mystery:${step.id}`);
+      const img = this.viewImages.get(v.image);
+      if (sp && img) { const [x0, y0, x1, y1] = sp.box; image = { img, sx: x0, sy: y0, sw: x1 - x0, sh: y1 - y0 }; break; }
+    }
+    return { title: step.title, subject: step.subject, text: step.intro, collected: this.symbolsFound(), image, ...extra };
   }
 
   private openStep(step: MysteryStep) {
@@ -1908,6 +2051,8 @@ export class Engine {
   private applyDarkness() {
     const dark = this.state.zone === 'tomb' && this.tools.held !== 'lantern';
     this.backdrop.setBrightness(dark ? 0.16 : this.state.zone === 'tomb' ? 0.8 : 1);
+    this.view?.mat.color.setScalar(dark ? 0.12 : 1);
+    for (const n of this.characterNodes) n.visible = !dark;
     this.hemi.intensity = this.baseLight.hemi * (dark ? 0.12 : this.state.zone === 'tomb' ? 0.6 : 1);
     this.sun.intensity = this.baseLight.sun * (dark ? 0.1 : this.state.zone === 'tomb' ? 0.5 : 1);
     const hasLantern = this.state.discovered.includes('oil-lantern');
@@ -2131,6 +2276,7 @@ export class Engine {
       this.mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       if (this.dragging && !this.renderer.xr.isPresenting) {
         this.dragDist += Math.abs(e.movementX) + Math.abs(e.movementY);
+        if (this.view) return; // flat pictures: the view stays put; use the arrows to turn
         this.yaw -= e.movementX * 0.004;
         this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * 0.004, -1.3, 1.3);
         this.camera.rotation.set(this.pitch, this.yaw, 0);
@@ -2144,6 +2290,11 @@ export class Engine {
       this.keys.add(e.code);
       if (e.code === 'Escape') this.closePanel();
       if (e.code === 'KeyB' || e.code === 'KeyI') this.toggleBackpack();
+      if (this.view && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+        const v = ZONE_VIEWS[this.state.zone]?.views[this.view.id];
+        const to = e.code === 'ArrowLeft' ? v?.left : v?.right;
+        if (to) this.showView(to);
+      }
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
@@ -2170,6 +2321,8 @@ export class Engine {
     this.tablet.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.dialogue.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.puzzle.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    const hov = hit?.kind === 'club' ? this.hubTargets.find((m) => m.userData.clubAction === (hit as { action: string }).action && m.userData.hoverDraw) : undefined;
+    for (const m of this.hubTargets) if (m.userData.hoverDraw && !!m.userData.hovered !== (m === hov)) { m.userData.hovered = m === hov; m.userData.hoverDraw(m === hov); }
   }
 
   // ---------------- loop ----------------
