@@ -73,6 +73,10 @@ export interface Zone {
   reference?: string;
   /** Optional equirectangular 360° backdrop (2:1) in public/assets/panoramas/. */
   panorama?: string;
+  /** 2.5D room: the panorama is shaped into this floor outline ([right, forward] metres from where it was painted). */
+  room?: { outline: [number, number][]; ceiling: number };
+  /** Spots you can click to move to ([right, forward] metres from the arrival point). The first is where you arrive. */
+  spots?: [number, number][];
   /** Degrees to turn the panorama so its best view faces the portals (forward from spawn). */
   panoramaYaw?: number;
   /** How far (m) the painted floor reaches before the walls; small rooms need a smaller value. */
@@ -143,6 +147,12 @@ export const ZONES: Record<ZoneId, Zone> = {
     panorama: 'panoramas/pharaoh_tomb_360.png',
     floorReach: 8,
     panoramaYaw: 0,
+    // Hall about 12 m wide: sarcophagus niche ahead, the corridor out behind you on the left
+    room: {
+      ceiling: 6,
+      outline: [[-6, 7], [-2.3, 7], [-2.3, 9], [2.4, 9], [2.4, 7], [6, 7], [6, -6], [-0.3, -6], [-0.3, -20], [-3.2, -20], [-3.2, -6], [-6, -6]],
+    },
+    spots: [[0, 0], [-1.4, 2.2], [3.0, 1.2], [-3.0, 0.6]],
   },
 };
 

@@ -38,7 +38,58 @@ const frag = /* glsl */ `
   }
 `;
 
+/** Room shape for a 2.5D panorama: floor outline (metres, x = right, z = forward) and ceiling height. */
+export interface RoomShape {
+  /** Floor outline around the spot the picture was painted from, as [right, forward] points, in order. */
+  outline: [number, number][];
+  ceiling: number;
+}
+
+/** Distance from the eye along a horizontal direction to the outline (ray vs polygon edges). */
+function wallDistance(outline: [number, number][], dx: number, dz: number): number {
+  let best = Infinity;
+  for (let i = 0; i < outline.length; i++) {
+    const [ax, az] = outline[i], [bx, bz] = outline[(i + 1) % outline.length];
+    const ex = bx - ax, ez = bz - az;
+    const den = dx * ez - dz * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = (ax * ez - az * ex) / den;
+    const u = (ax * dz - az * dx) / den;
+    if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+  }
+  return best;
+}
+
+/**
+ * Builds the painted room as real geometry: every direction of the panorama is pushed out to the
+ * floor, the walls of the outline, or the ceiling. Seen from the painting spot it looks exactly like
+ * the picture; seen from anywhere else in the room, walls and floor stay where they belong.
+ */
+export function roomGeometry(shape: RoomShape, eye: number, yawDeg: number, segW = 256, segH = 128): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, segW, segH);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const yaw = THREE.MathUtils.degToRad(yawDeg);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    // world direction -> outline coordinates (right, forward), turned by the panorama's yaw
+    const a = Math.atan2(v.x, -v.z);
+    const h = Math.hypot(v.x, v.z);
+    const rx = Math.sin(a), fz = Math.cos(a);
+    let t = h > 1e-6 ? wallDistance(shape.outline, rx, fz) / h : Infinity;
+    if (v.y < -1e-4) t = Math.min(t, eye / -v.y);
+    if (v.y > 1e-4) t = Math.min(t, (shape.ceiling - eye) / v.y);
+    if (!isFinite(t)) t = 60;
+    pos.setXYZ(i, v.x * t, v.y * t, v.z * t);
+  }
+  void yaw;
+  pos.needsUpdate = true;
+  g.computeBoundingSphere();
+  return g;
+}
+
 export class PanoramaBackdrop {
+  private room: THREE.Mesh | null = null;
   group = new THREE.Group();
   private sky: THREE.Mesh;
   private floor: THREE.Mesh;
@@ -85,13 +136,33 @@ export class PanoramaBackdrop {
     this.group.visible = true;
   }
 
-  hide() { this.group.visible = false; }
+  hide() {
+    this.group.visible = false;
+    if (this.room) { this.group.remove(this.room); this.room.geometry.dispose(); this.room = null; }
+    this.sky.visible = this.floor.visible = true;
+    this.skyMat.depthWrite = false;
+  }
+
+  /** 2.5D mode: the panorama is shaped into a room fixed in the world (seen correctly from anywhere inside). */
+  showRoom(tex: THREE.Texture, yawDeg: number, shape: RoomShape) {
+    this.show(tex, yawDeg);
+    this.sky.visible = this.floor.visible = false;
+    this.skyMat.uniforms.eye.value.set(this.origin.x, this.eyeHeight, this.origin.z);
+    const m = new THREE.Mesh(roomGeometry(shape, this.eyeHeight, yawDeg), this.skyMat);
+    m.position.set(this.origin.x, this.eyeHeight, this.origin.z);
+    m.renderOrder = -2;
+    m.frustumCulled = false;
+    this.skyMat.depthWrite = true; // things outside the painted walls stay hidden
+    this.room = m;
+    this.group.add(m);
+  }
 
   /** 1 = normal; lower values darken the painted room (dark tomb corridors). */
   setBrightness(v: number) { for (const m of [this.skyMat, this.floorMat]) m.uniforms.bright.value = v; }
 
   /** Call every frame with the viewer's head position. */
   update(head: THREE.Vector3) {
+    if (this.room) return; // the room is fixed in the world; the picture is always looked up from the painting spot
     this.sky.position.copy(head);
     this.skyMat.uniforms.eye.value.copy(head);
   }

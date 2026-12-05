@@ -74,30 +74,27 @@ export const LAYOUTS: Partial<Record<ZoneId, ArcLayout | FixedLayout | PolarLayo
     right: [['copper-chisel', 0.9], ['casing-stone', 0.9], ['pyramidion', 1.1]],
     decorRadius: 6.4, decor: [['stela-khentika', -63], ['benben', -36], ['glyph-pyramid', 60], ['boulder', 92], ['succulent-1', -92], ['succulent-2', 118], ['boulder-03', -112], ['searsia-bush', 138], ['quiver-tree', 76]],
   },
-  // Pharaoh's Tomb, designed as a walk-through:
-  //  - Arrival: the Golden Sarcophagus is the single focal point, straight ahead before the throne.
-  //  - Throne steps: the king's statue and Tutankhamun's dagger flank the sarcophagus.
-  //  - Right wing (painted canopic chest): "Preparing for the afterlife" - canopic jar + treasure chest.
-  //  - Left wing (painted offering shelf): "Feeding the spirit" - offering table + ushabti helpers.
-  //  - Back of the room on the way out: cat mummy; Osiris and Isis guard the exit corridor.
+  // Pharaoh's Tomb (2.5D room 12 m wide): treasures stand along the painted walls, the middle stays open
+  // for the walking spots. Golden sarcophagus in front of the painted niche; Osiris and Isis guard the way out.
   tomb: {
     kind: 'polar',
     at: {
-      sarcophagus: [0, 3.0],
-      'pharaoh-statue': [28, 4.3],
-      'meteorite-dagger': [-28, 4.1],
-      'canopic-set': [78, 3.9],
-      'treasure-chest': [108, 4.0],
-      'gold-sarcophagus-2': [138, 4.6],
-      'offering-table': [-72, 3.8],
-      ushabti: [-104, 3.7],
-      'cat-mummy': [-138, 3.5],
-      osiris: [-160, 4.6],
-      isis: [160, 4.6],
-      sekhmet: [-48, 5.6],
-      anubis: [52, 5.4],
+      'sarcophagus': [0.0, 5.3],
+      'pharaoh-statue': [34.8, 5.96],
+      'meteorite-dagger': [-34.8, 5.96],
+      'canopic-set': [100.0, 5.18],
+      'treasure-chest': [-120.0, 5.6],
+      'gold-sarcophagus-2': [139.5, 5.39],
+      'offering-table': [-74.9, 5.18],
+      'ushabti': [-94.6, 5.02],
+      'cat-mummy': [74.6, 5.29],
+      'osiris': [-141.5, 6.26],
+      'isis': [173.2, 5.04],
+      'sekhmet': [-48.6, 5.6],
+      'anubis': [52.5, 5.42],
     },
   },
+
 };
 
 /** Floor position [x, z] for each laid-out id in a zone. */

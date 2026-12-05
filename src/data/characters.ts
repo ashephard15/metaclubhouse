@@ -142,7 +142,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'meritamun', voice: 'af_aoede', voiceSpeed: 0.92, image: 'meritamun.png', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-36, 2.1], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
+    id: 'meritamun', voice: 'af_aoede', voiceSpeed: 0.92, image: 'meritamun.png', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-23.5, 5.02], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
     greeting: 'Shh... you stand in the house of eternity. Few visitors come this deep inside the pyramid.',
     topics: [
       { ask: 'How do I open the golden sarcophagus?', say: "It opens only for those who know the pharaoh's secret: his name is written inside a cartouche, the royal oval. Remember that, and it will open for you.", sets: 'pharaoh-name', subject: 'History' },

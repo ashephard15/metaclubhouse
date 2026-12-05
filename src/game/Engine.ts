@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { VRButton } from 'three/examples/jsm/webxr/VRButton.js';
-import { PanoramaBackdrop } from './panorama';
+import { PanoramaBackdrop, type RoomShape } from './panorama';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import MODEL_ASPECTS from '../data/modelAspects.json';
 
@@ -50,6 +50,7 @@ type Hit =
   | { kind: 'panel'; object: THREE.Object3D; point: THREE.Vector3 }
   | { kind: 'club'; action: string; point: THREE.Vector3 }
   | { kind: 'character'; character: Character; point: THREE.Vector3 }
+  | { kind: 'spot'; index: number; point: THREE.Vector3 }
   | { kind: 'floor'; point: THREE.Vector3 };
 
 const STORAGE_KEY = 'time-explorers-progress-v1';
@@ -101,6 +102,9 @@ export class Engine {
   private chestReady = true;
   private thumbs = new Map<string, HTMLImageElement>();
   private dialogue = new DialoguePanel();
+  private spotNodes: THREE.Object3D[] = [];
+  private currentSpot = 0;
+  private glide: { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number } | null = null;
   private characterNodes: THREE.Object3D[] = [];
   /** Animated stand-ups: redraw with the open or closed mouth, gentle breathing. */
   private charViews = new Map<string, { card: CanvasPlane; draw: (open: boolean) => void; open: boolean; phase: number }>();
@@ -252,6 +256,8 @@ export class Engine {
     this.dialogue.hide();
     this.stopVoice();
     this.characterNodes = [];
+    this.spotNodes = [];
+    this.glide = null;
     this.charViews.clear();
     this.speaking = null;
     this.hubStatus = this.hubGo = this.hubBag = null;
@@ -293,7 +299,7 @@ export class Engine {
     this.hemi.intensity = indoorDim ? 1.0 : pano ? 2.6 : 1.3; // painted scenes are bright; light 3D models to match
     this.sun.intensity = indoorDim ? 0.6 : id === 'treehouse' && pano ? 1.4 : pano ? 2.6 : id === 'egypt' ? 3 : 2.4;
     this.baseLight = { hemi: this.hemi.intensity, sun: this.sun.intensity };
-    this.setPanorama(z.panorama, z.panoramaYaw ?? 0, z.floorReach);
+    this.setPanorama(z.panorama, z.panoramaYaw ?? 0, z.floorReach, z.room);
 
     const { group, floor } = buildZone(id, pano);
     this.floor = floor;
@@ -328,9 +334,10 @@ export class Engine {
     // Doorways painted in the panoramas: pyramid entrance straight ahead; tomb exit is the corridor behind you
     // A glowing portal in front of the pyramid's doorway leads into the tomb; the same portal waits behind you inside
     if (id === 'pyramid') this.spawnPortal('tomb', [SPAWN.x, 0, SPAWN.z - 6.2], 'pyramid', "Enter the Pharaoh's Tomb");
-    if (id === 'tomb') this.spawnPortal('pyramid', [SPAWN.x, 0, SPAWN.z + 3.4], 'tomb', 'Back outside to the Pyramid');
+    if (id === 'tomb') this.spawnPortal('pyramid', [SPAWN.x - 1.75, 0, SPAWN.z + 5.4], 'tomb', 'Back outside to the Pyramid');
     for (const p of infoPointsInZone(id)) this.spawnInfoPoint(place(p, p.id));
     for (const c of charactersInZone(id)) this.spawnCharacter(c);
+    this.spawnSpots(z.spots ?? [[0, 0]]);
     this.flames = [];
     group.traverse((o) => { if (o.userData.flame) this.flames.push(o); });
 
@@ -353,16 +360,17 @@ export class Engine {
    * 360° backdrop on a large inward-facing sphere centred on the play area at eye height.
    * The 3D floor and all interactive objects sit inside it, so WebXR depth and movement are preserved.
    */
-  private setPanorama(path: string | undefined, yawDeg: number, reach?: number) {
+  private setPanorama(path: string | undefined, yawDeg: number, reach?: number, room?: RoomShape) {
     const token = ++this.panoToken; // ignore loads that finish after the player has moved on
     this.backdrop.hide();
     if (!path) return;
     const cached = this.panoTextures.get(path);
-    if (cached) { this.backdrop.show(cached, yawDeg, reach); return; }
+    const show = (tex: THREE.Texture) => (room ? this.backdrop.showRoom(tex, yawDeg, room) : this.backdrop.show(tex, yawDeg, reach));
+    if (cached) { show(cached); return; }
     this.textureLoader.load(`${BASE}assets/${path}`, (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       this.panoTextures.set(path, tex);
-      if (token === this.panoToken) this.backdrop.show(tex, yawDeg, reach);
+      if (token === this.panoToken) show(tex);
     });
   }
 
@@ -1292,7 +1300,7 @@ export class Engine {
   private interactTargets(): THREE.Object3D[] {
     const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes];
     if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen) {
-      t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes);
+      t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible));
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
       t.push(...this.infoNodes);
@@ -1310,6 +1318,7 @@ export class Engine {
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.dialogueAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point };
+      for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.character) return { kind: 'character', character: q.userData.character, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) {
         if (q.userData.infoPoint) return { kind: 'info', info: q.userData.infoPoint, point: h.point };
@@ -1343,6 +1352,7 @@ export class Engine {
     if (hit.kind === 'artifact' || hit.kind === 'info') this.levelDesktopView();
     this.sfx.unlock();
     if (hit.kind === 'club') { this.clubAction(hit.action); return; }
+    if (hit.kind === 'spot') { this.goToSpot(hit.index); return; }
     if (hit.kind === 'character') { this.levelDesktopView(); this.talkTo(hit.character); return; }
     if (hit.kind === 'panel' && hit.object.userData.dialogueAction) { this.dialogueAction(hit.object); return; }
     if (hit.kind === 'panel' && hit.object.userData.deviceAction) { this.deviceAction(hit.object); return; }
@@ -1416,6 +1426,60 @@ export class Engine {
     } else if (hit.kind === 'floor' && this.renderer.xr.isPresenting && !this.panel.isOpen && !this.backpack.isOpen) {
       this.teleportTo(hit.point);
     }
+  }
+
+  // ---------------- point-and-click spots ----------------
+  private spotWorld([right, fwd]: [number, number]) { return new THREE.Vector3(SPAWN.x + right, 0, SPAWN.z - fwd); }
+
+  private spawnSpots(spots: [number, number][]) {
+    this.currentSpot = 0;
+    if (spots.length < 2) return;
+    spots.forEach((sp, i) => {
+      const g = new THREE.Group();
+      g.position.copy(this.spotWorld(sp)).setY(0.03);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.42, 40), new THREE.MeshBasicMaterial({ color: 0x9df0ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2;
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.32, 40), new THREE.MeshBasicMaterial({ color: 0x9df0ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+      disc.rotation.x = -Math.PI / 2;
+      // footprints
+      const fp = new THREE.Group();
+      for (const [x, z] of [[-0.07, 0.05], [0.07, -0.08]]) {
+        const f = new THREE.Mesh(new THREE.CircleGeometry(0.055, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }));
+        f.scale.set(1, 1.7, 1); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.002, z);
+        fp.add(f);
+      }
+      const hitArea = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.25, 16), new THREE.MeshBasicMaterial({ visible: false }));
+      g.add(ring, disc, fp, hitArea);
+      g.userData.spot = i;
+      g.traverse((o) => { o.userData.spot = i; o.renderOrder = 5; });
+      g.visible = i !== 0;
+      this.dynamicGroup.add(g);
+      this.spotNodes.push(g);
+    });
+  }
+
+  private goToSpot(i: number) {
+    const spots = ZONES[this.state.zone].spots;
+    if (!spots?.[i] || i === this.currentSpot) return;
+    this.closePanel();
+    const target = this.spotWorld(spots[i]);
+    const { pos } = this.headPose();
+    // move the rig so the head lands on the spot (keeps your real-world offset in the headset)
+    const to = this.rig.position.clone().add(new THREE.Vector3(target.x - pos.x, 0, target.z - pos.z));
+    this.glide = { from: this.rig.position.clone(), to, t: 0, dur: this.renderer.xr.isPresenting ? 0.25 : 0.8 };
+    this.currentSpot = i;
+    this.spotNodes.forEach((n, k) => (n.visible = k !== i));
+    this.sfx.click();
+  }
+
+  private updateGlide(dt: number, t: number) {
+    for (const n of this.spotNodes) n.children[0].scale.setScalar(1 + Math.sin(t * 3) * 0.06);
+    const g = this.glide;
+    if (!g) return;
+    g.t = Math.min(1, g.t + dt / g.dur);
+    const e = g.t < 0.5 ? 2 * g.t * g.t : 1 - Math.pow(-2 * g.t + 2, 2) / 2;
+    this.rig.position.lerpVectors(g.from, g.to, e);
+    if (g.t >= 1) this.glide = null;
   }
 
   // ---------------- characters & conversations ----------------
@@ -1723,7 +1787,8 @@ export class Engine {
   }
 
   private teleportTo(p: THREE.Vector3) {
-    if (this.state.zone === 'treehouse') return;
+    return; // point-and-click: you move by clicking the glowing spots
+    // eslint-disable-next-line no-unreachable
     const { pos } = this.headPose();
     const target = this.clampToBounds(new THREE.Vector3(p.x, 0, p.z));
     this.rig.position.x += target.x - pos.x;
@@ -1841,7 +1906,8 @@ export class Engine {
   }
 
   private moveRig(delta: THREE.Vector3) {
-    if (this.state.zone === 'treehouse') return; // the Clubhouse is a standing station: look around, no walking
+    return; // point-and-click: you move by clicking the glowing spots
+    // eslint-disable-next-line no-unreachable
     const { pos } = this.headPose();
     const next = this.clampToBounds(new THREE.Vector3(pos.x + delta.x, 0, pos.z + delta.z));
     this.rig.position.x += next.x - pos.x;
@@ -1916,21 +1982,7 @@ export class Engine {
     const head = new THREE.Vector3();
     this.camera.getWorldPosition(head);
     this.backdrop.update(head);
-    // Walking into a portal takes you through it
-    this.portalCooldown -= dt;
-    if (this.portalCooldown <= 0 && !this.panel.isOpen) {
-      for (const p of this.portalNodes) {
-        const t = p.swirl.userData.portal as ZoneId | 'mission' | undefined;
-        if (!t) continue;
-        const dx = head.x - p.node.position.x, dz = head.z - p.node.position.z;
-        if (dx * dx + dz * dz < 0.9 * 0.9) {
-          this.portalCooldown = 2;
-          const dest = t === 'mission' ? this.currentMission() : t;
-          this.travelTo(t === 'mission' && dest === 'tomb' ? 'pyramid' : dest);
-          break;
-        }
-      }
-    }
+    // walking is off (point-and-click), so portals are entered by clicking them
 
     for (const n of this.artifactNodes) {
       n.node.position.y = n.baseY + Math.sin(t * 1.6 + n.baseY * 5) * 0.04;
@@ -1941,6 +1993,7 @@ export class Engine {
       n.ring.scale.setScalar((n.ring.userData.base ?? 1) * (1 + Math.sin(t * 3) * 0.05));
     }
     for (const p of this.portalNodes) p.swirl.rotation.z = -t * 1.2;
+    this.updateGlide(dt, t);
     this.fitHub(head);
     this.animateCharacters(t);
     this.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.12, 1));
