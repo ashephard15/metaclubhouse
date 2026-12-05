@@ -95,13 +95,16 @@ export class Engine {
   private hubStatus: CanvasPlane | null = null;
   private hubGo: CanvasPlane | null = null;
   private hubBag: CanvasPlane | null = null;
+  private hubGroup: THREE.Group | null = null;
+  private hubSize: { w: number; h: number; d: number } | null = null;
+  private hubCalibrated = false;
   private chestReady = true;
   private thumbs = new Map<string, HTMLImageElement>();
   private dialogue = new DialoguePanel();
   private characterNodes: THREE.Object3D[] = [];
   /** Animated stand-ups: redraw with the open or closed mouth, gentle breathing. */
   private charViews = new Map<string, { card: CanvasPlane; draw: (open: boolean) => void; open: boolean; phase: number }>();
-  private speaking: { id: string; until: number; mouthUntil: number; boundaries: boolean } | null = null;
+  private speaking: { id: string; until: number; mouthUntil: number; boundaries: boolean; audio?: boolean } | null = null;
   private flags = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-flags') ?? '[]'; } catch { return '[]'; } })()) as string[]);
   private asked = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-asked') ?? '[]'; } catch { return '[]'; } })()) as string[]);
   /** Open task inside a conversation: which topic's answer choices are showing. */
@@ -182,6 +185,7 @@ export class Engine {
     this.renderer.xr.addEventListener('sessionstart', () => {
       this.camera.position.set(0, 0, 0);
       this.camera.rotation.set(0, 0, 0);
+      this.hubCalibrated = false;
       this.panel.hide();
       this.backpack.hide();
       this.setState({ inXR: true, inspecting: null, backpackOpen: false });
@@ -246,11 +250,13 @@ export class Engine {
     this.phone.hide();
     this.tablet.hide();
     this.dialogue.hide();
+    this.stopVoice();
     this.characterNodes = [];
     this.charViews.clear();
     this.speaking = null;
     this.hubStatus = this.hubGo = this.hubBag = null;
     this.hubTargets = [];
+    this.hubGroup = null;
     this.hubItems.clear();
     this.panel.hide();
     this.backpack.hide();
@@ -568,6 +574,9 @@ export class Engine {
     const hub = new THREE.Group();
     hub.position.set(SPAWN.x, 1.6, SPAWN.z - D);
     this.dynamicGroup.add(hub);
+    this.hubGroup = hub;
+    this.hubSize = { w: W, h: H, d: D };
+    this.hubCalibrated = false;
     // px (original concept coordinates) -> local position on the picture
     const P = (x: number, y: number) => new THREE.Vector2(((x - IMG.ox) / IMG.w - 0.5) * W, (0.5 - (y - IMG.oy) / IMG.h) * H);
     const S = (px: number) => (px / IMG.w) * W;
@@ -618,7 +627,17 @@ export class Engine {
     hit(776, 158, 972, 415, 'howto');
     hit(975, 150, 1218, 480, 'portal');
     hit(1080, 360, 1250, 485, 'portal');
-    hit(1290, 365, 1395, 495, 'chest');
+    hit(1270, 360, 1405, 510, 'chest');
+    hit(12, 31, 188, 157, 'about');
+    hit(204, 25, 435, 91, 'status');
+    hit(599, 36, 841, 135, 'sign');
+    hit(1241, 36, 1417, 163, 'mission');
+    hit(945, 42, 1005, 119, 'item:oil-lantern');
+    hit(242, 245, 303, 305, 'globe');
+    hit(281, 355, 380, 404, 'item:explorer-tablet');
+    hit(237, 530, 330, 585, 'item:magnifying-glass');
+    hit(12, 662, 155, 767, 'book');
+    hit(325, 678, 978, 787, 'loop');
     hit(1060, 495, 1405, 780, 'backpack');
 
     // Desk items you can pick up (their own pictures, so they disappear when collected)
@@ -679,6 +698,24 @@ export class Engine {
       if (saved && MISSION_ORDER.includes(saved)) this.chosenMission = saved;
     } catch { /* storage unavailable */ }
     this.drawHub();
+  }
+
+  /**
+   * Keep the hub picture a comfortable size: on a screen it fits the window exactly (nothing cut off);
+   * in the headset it is a big painted wall about 75° wide at eye height, not wrapping around you.
+   */
+  private fitHub(head: THREE.Vector3) {
+    const g = this.hubGroup, sz = this.hubSize;
+    if (!g || !sz || !sz.w) return;
+    if (this.renderer.xr.isPresenting) {
+      const s = (2 * sz.d * Math.tan(THREE.MathUtils.degToRad(37.5))) / sz.w;
+      g.scale.setScalar(s);
+      if (!this.hubCalibrated && head.y > 0.5) { g.position.y = head.y - 0.1; this.hubCalibrated = true; }
+    } else {
+      const vh = 2 * sz.d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+      g.scale.setScalar(Math.min(vh / sz.h, (vh * this.camera.aspect) / sz.w));
+      g.position.y = 1.6;
+    }
   }
 
   /** Hearts and energy, the Go! sign's destination and the backpack's latest finds. */
@@ -779,7 +816,37 @@ export class Engine {
   private clubAction(action: string) {
     const { pos, dir } = this.headPose();
     const has = (id: string) => this.state.discovered.includes(id);
+    if (action.startsWith('item:')) {
+      const a = ARTIFACTS.find((x) => x.id === action.slice(5));
+      if (!a) return;
+      if (!has(a.id)) { this.activate({ kind: 'artifact', artifact: a, point: new THREE.Vector3() }, null); return; }
+      if (a.tool) { this.useTool(a.tool); return; }
+    }
+    const z = this.currentMission();
     switch (action) {
+      case 'about':
+        this.say('Time Explorers VR', 'Learn, explore and discover! Travel back in time, meet people from the past, solve science and math puzzles, and collect historical treasures for your backpack.');
+        break;
+      case 'sign':
+        this.say('The Tree House Hub', 'Welcome to your base camp, Time Explorer! Every adventure starts and ends here. Tap anything in the room to see what it does.');
+        break;
+      case 'status':
+        this.say('Hearts and Energy', `Hearts: ${this.state.hearts} of 5. A wrong answer costs a heart, and they all come back when you return to the Clubhouse.\n\nEnergy: ${this.state.energy} of 5. Each trip through the Time Portal uses 1. Energy Bars fill it back up (you have ${this.state.energyBars}).`);
+        break;
+      case 'mission': {
+        const all = artifactsInZone(z), got = all.filter((x) => has(x.id)).length;
+        this.say('Your Mission', `${ZONES[z].name}: ${ZONES[z].subtitle}.\n\nTreasures found: ${got} of ${all.length}. Talk to the people you meet, solve their puzzles, and fill your backpack. Tap the Mission Jar to choose a different mission.`);
+        break;
+      }
+      case 'loop':
+        this.say('The Adventure Loop', '1) Choose a mission from the jar.\n2) Travel in time through the portal.\n3) Find clues and talk to people.\n4) Answer science and math questions.\n5) Collect and save treasures in your backpack.\n6) Restore energy if you need it.\n7) Complete the mission and learn!');
+        break;
+      case 'globe':
+        this.say('The Globe', 'A globe is a model of Earth. Earth spins once a day, which gives us day and night, and it is tilted, which gives us the seasons. Egypt is in Africa, along the Nile River.');
+        break;
+      case 'book':
+        this.say("Explorer's Handbook", 'Explorers observe carefully, ask questions, measure, and write down what they find. That is the scientific method! Your tablet keeps your notes and clues for you.');
+        break;
       case 'jar':
         this.panel.hide();
         this.mapMode = false;
@@ -1429,7 +1496,7 @@ export class Engine {
     this.panel.hide(); this.backpack.hide(); this.missions.hide(); this.phone.hide(); this.tablet.hide();
     this.dialogue.open(c, pos, dir);
     this.showTopics(c, c.greeting);
-    this.speakAs(c, c.greeting);
+    this.speakAs(c, 'greet', c.greeting);
     this.sfx.click();
     this.setState({ inspecting: `talk:${c.id}`, backpackOpen: false });
   }
@@ -1447,10 +1514,11 @@ export class Engine {
     const c = this.dialogue.character;
     if (!act || act.type === 'none' || !c) return;
     this.sfx.click();
-    if (act.type === 'bye') { window.speechSynthesis?.cancel(); this.speaking = null; this.dialogue.hide(); this.setState({ inspecting: null }); return; }
+    if (act.type === 'bye') { this.stopVoice(); this.dialogue.hide(); this.setState({ inspecting: null }); return; }
     if (this.pendingTask !== null) {
       // answering a task
-      const t = c.topics[this.pendingTask];
+      const ti = this.pendingTask;
+      const t = c.topics[ti];
       const opt = t.options?.[act.index];
       if (!opt) return;
       if (opt.correct) {
@@ -1459,11 +1527,11 @@ export class Engine {
         this.sfx.correct();
         const note = fresh && t.sets && CLUES[t.sets] ? ' (Clue saved in your tablet.)' : '';
         this.showTopics(c, opt.say + note);
-        this.speakAs(c, opt.say);
+        this.speakAs(c, `t${ti}-o${act.index}`, opt.say);
       } else {
         this.sfx.wrong();
         this.dialogue.show(opt.say, t.options!.map((o) => ({ text: o.text })));
-        this.speakAs(c, opt.say);
+        this.speakAs(c, `t${this.pendingTask}-o${act.index}`, opt.say);
       }
       return;
     }
@@ -1475,7 +1543,7 @@ export class Engine {
     if (t.options && !(t.sets && this.flags.has(t.sets))) {
       this.pendingTask = i;
       this.dialogue.show(t.say, t.options.map((o) => ({ text: o.text })));
-      this.speakAs(c, t.say);
+      this.speakAs(c, `t${i}`, t.say);
       return;
     }
     const fresh = !t.options && this.learn(t.sets);
@@ -1484,25 +1552,52 @@ export class Engine {
     const unlocked = fresh ? Object.entries(LOCKS).filter(([, l]) => l.flag === t.sets).map(([id]) => ARTIFACTS.find((a) => a.id === id)?.name).filter(Boolean) : [];
     const note = fresh ? ` (Clue saved in your tablet.${unlocked.length ? ` The ${unlocked.join(', ')} is no longer sealed!` : ''})` : '';
     this.showTopics(c, t.say + note);
-    this.speakAs(c, t.say);
+    this.speakAs(c, `t${i}`, t.say);
   }
 
-  private speakAs(c: Character, text: string) {
+  private voice = new Audio();
+  private voiceCtx: AudioContext | null = null;
+  private voiceLevel: AnalyserNode | null = null;
+  private levelBuf = new Uint8Array(512);
+
+  private stopVoice() {
+    this.voice.pause();
+    window.speechSynthesis?.cancel();
+    this.speaking = null;
+  }
+
+  /** Plays the character's recorded line; the mouth follows the loudness of the voice. */
+  private speakAs(c: Character, key: string, text: string) {
     const clean = text.replace(/\(.*?\)/g, '');
+    this.stopVoice();
     const now = this.clock.elapsedTime;
-    // Mouth keeps moving for about as long as the line takes to say, even without a voice
-    this.speaking = { id: c.id, until: now + Math.max(1.2, clean.length * 0.065), mouthUntil: 0, boundaries: false };
-    const synth = window.speechSynthesis;
-    if (!synth || !this.narrator.enabled) return;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(clean);
-    u.pitch = c.voicePitch;
-    const voices = synth.getVoices().filter((v) => v.lang.startsWith('en'));
-    if (voices.length) u.voice = voices[(CHARACTERS.indexOf(c) * 2 + 1) % voices.length];
-    const sp = this.speaking;
-    u.onboundary = () => { sp.boundaries = true; sp.mouthUntil = this.clock.elapsedTime + 0.16; };
-    u.onend = () => { if (this.speaking === sp) this.speaking = null; };
-    synth.speak(u);
+    const sp = { id: c.id, until: now + Math.max(1.2, clean.length * 0.065), mouthUntil: 0, boundaries: false, audio: false };
+    this.speaking = sp;
+    if (!this.narrator.enabled) return; // voice off: mouth moves for the time the line takes to read
+    this.narrator.stop();
+    try {
+      if (!this.voiceCtx) {
+        this.voiceCtx = new AudioContext();
+        const src = this.voiceCtx.createMediaElementSource(this.voice);
+        this.voiceLevel = this.voiceCtx.createAnalyser();
+        this.voiceLevel.fftSize = 512;
+        src.connect(this.voiceLevel);
+        this.voiceLevel.connect(this.voiceCtx.destination);
+      }
+      void this.voiceCtx.resume();
+    } catch { /* no Web Audio: the mouth uses the timed fallback */ }
+    this.voice.src = `${BASE}assets/voice/characters/c-${c.id}-${key}.mp3`;
+    this.voice.onplaying = () => { if (this.speaking === sp) { sp.audio = !!this.voiceLevel; sp.until = this.clock.elapsedTime + (this.voice.duration || 5) + 0.2; } };
+    this.voice.onended = () => { if (this.speaking === sp) this.speaking = null; };
+    void this.voice.play().catch(() => { /* missing clip: mouth still moves */ });
+  }
+
+  private voiceLoudness(): number {
+    if (!this.voiceLevel) return 0;
+    this.voiceLevel.getByteTimeDomainData(this.levelBuf);
+    let sum = 0;
+    for (const v of this.levelBuf) { const d = (v - 128) / 128; sum += d * d; }
+    return Math.sqrt(sum / this.levelBuf.length);
   }
 
   /** Lip-sync and idle motion for the people in this place. */
@@ -1514,7 +1609,9 @@ export class Engine {
       v.card.mesh.scale.set(1 + Math.sin(t * 1.3 + v.phase) * 0.004, 1 + Math.sin(t * 2.1 + v.phase) * 0.008, 1);
       let open = false;
       if (this.speaking && this.speaking.id === id) {
-        open = this.speaking.boundaries
+        open = (this.speaking as { audio?: boolean }).audio
+          ? this.voiceLoudness() > 0.045
+          : this.speaking.boundaries
           ? t < this.speaking.mouthUntil && Math.sin(t * 38) > -0.3
           : Math.sin(t * 15) + Math.sin(t * 23) * 0.6 > 0.2; // no word timing: natural-looking flapping
       }
@@ -1597,6 +1694,7 @@ export class Engine {
   closePanel() {
     this.mapMode = false;
     this.dialogue.hide();
+    this.stopVoice();
     this.phone.hide();
     this.tablet.hide();
     window.speechSynthesis?.cancel();
@@ -1843,6 +1941,7 @@ export class Engine {
       n.ring.scale.setScalar((n.ring.userData.base ?? 1) * (1 + Math.sin(t * 3) * 0.05));
     }
     for (const p of this.portalNodes) p.swirl.rotation.z = -t * 1.2;
+    this.fitHub(head);
     this.animateCharacters(t);
     this.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.12, 1));
     this.dynamicGroup.traverse((o) => {

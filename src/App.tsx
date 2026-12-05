@@ -41,7 +41,7 @@ export default function App() {
       <div style={{ display: !maybeState || state.inXR ? 'none' : undefined }}>
           {/* Top bar */}
           {/* The Clubhouse hub picture has its own logo, hearts and energy, so the top bar only shows in the other places */}
-          <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 transition-opacity ${state.inspecting || state.zone === 'treehouse' ? 'opacity-0' : ''}`}>
+          <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 transition-opacity ${state.inspecting || state.zone === 'treehouse' ? 'invisible opacity-0' : ''}`}>
             <div className="pointer-events-auto rounded-2xl bg-stone-950/75 px-5 py-3 shadow-xl backdrop-blur">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-400">
                 <Compass size={14} /> Time Explorers VR

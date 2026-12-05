@@ -3,7 +3,7 @@ import { CanvasPlane, roundRect, wrapText } from './canvasText';
 import type { Character } from '../data/characters';
 
 export interface DialogueChoice { text: string; asked?: boolean; tag?: string }
-const PX = 1280, PH = 560, M = 1.25;
+const PX = 1280, PH = 400, M = 1.25;
 const k = M / PX;
 const SLOTS = 5;
 
@@ -13,6 +13,7 @@ export class DialoguePanel {
   private top = new CanvasPlane(PX, PH, M);
   private buttons: CanvasPlane[] = [];
   private bye = new CanvasPlane(300, 80, 300 * k);
+  private x = new CanvasPlane(110, 110, 110 * k);
   private hovered: THREE.Object3D | null = null;
   private who: Character | null = null;
   private line = '';
@@ -32,7 +33,9 @@ export class DialoguePanel {
       this.group.add(b.mesh);
     }
     this.bye.mesh.userData.dialogueAction = { type: 'bye' };
-    this.group.add(this.bye.mesh);
+    this.x.mesh.userData.dialogueAction = { type: 'bye' };
+    this.x.mesh.position.set((PX / 2 - 70) * k, (PH / 2 - 70) * k, 0.002);
+    this.group.add(this.bye.mesh, this.x.mesh);
     this.group.visible = false;
     this.group.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
@@ -44,7 +47,7 @@ export class DialoguePanel {
   get character() { return this.who; }
   get interactiveMeshes(): THREE.Object3D[] {
     if (!this.group.visible) return [];
-    return [this.bye.mesh, ...this.buttons.filter((b) => b.mesh.visible).map((b) => b.mesh), this.top.mesh];
+    return [this.x.mesh, this.bye.mesh, ...this.buttons.filter((b) => b.mesh.visible).map((b) => b.mesh), this.top.mesh];
   }
 
   open(c: Character, head: THREE.Vector3, forward: THREE.Vector3) {
@@ -79,49 +82,44 @@ export class DialoguePanel {
   hide() { this.group.visible = false; this.who = null; }
 
   /** Lip-sync: show the open-mouth portrait while a sound is being spoken. */
-  setMouth(open: boolean) {
-    if (open === this.mouthOpen || !this.talkPortrait || !this.group.visible) return;
-    this.mouthOpen = open;
-    this.drawTop();
-  }
+  setMouth(_open: boolean) { /* portrait removed: the character in the scene shows the talking */ }
+
 
   action(obj: THREE.Object3D) { return obj.userData.dialogueAction as { type: 'choice'; index: number } | { type: 'bye' } | { type: 'none' } | undefined; }
 
   setHovered(obj: THREE.Object3D | null) {
     if (obj === this.hovered) return;
     this.hovered = obj;
-    if (this.group.visible) this.drawButtons();
+    if (this.group.visible) { this.drawButtons(); this.drawX(); }
   }
 
+  /** Text only: the character is already standing in the scene, so no picture here. */
   private drawTop() {
     const c = this.who;
     if (!c) return;
     this.top.draw((ctx, w, h) => {
-      ctx.fillStyle = 'rgba(40,26,14,0.96)'; roundRect(ctx, 0, 0, w, h, 44); ctx.fill();
+      ctx.fillStyle = 'rgba(40,26,14,0.99)'; roundRect(ctx, 0, 0, w, h, 44); ctx.fill();
       ctx.strokeStyle = '#d4a64a'; ctx.lineWidth = 8; roundRect(ctx, 6, 6, w - 12, h - 12, 40); ctx.stroke();
-      // portrait
-      ctx.fillStyle = c.robe; roundRect(ctx, 36, 36, 300, 400, 30); ctx.fill();
-      if (this.portrait) {
-        // head and shoulders: a box at the top of the full-body picture, filling the portrait frame
-        const img = (this.mouthOpen && this.talkPortrait) || this.portrait;
-        const sw = Math.min(img.width, img.height * 0.32), sh = sw * (400 / 300), sx = (img.width - sw) / 2;
-        ctx.save(); roundRect(ctx, 36, 36, 300, 400, 30); ctx.clip();
-        ctx.drawImage(img, sx, 0, sw, sh, 36, 36, 300, 400);
-        ctx.restore();
-      } else {
-        ctx.font = '210px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(c.emoji, 186, 236);
-      }
-      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 44px system-ui, sans-serif'; ctx.fillText(c.name, 186, 490);
-      ctx.fillStyle = '#e8d8b8'; ctx.font = '32px system-ui, sans-serif'; ctx.fillText(c.role, 186, 530);
-      // speech
-      ctx.textAlign = 'left';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 48px system-ui, sans-serif'; ctx.fillText(c.name, 56, 86);
+      const nw = ctx.measureText(c.name).width;
+      ctx.fillStyle = '#e8d8b8'; ctx.font = '34px system-ui, sans-serif'; ctx.fillText(`· ${c.role}`, 56 + nw + 16, 86);
       ctx.fillStyle = '#fff8e1';
-      const x = 380, maxW = w - x - 50;
+      const x = 56, maxW = w - x - 70;
       let size = 42, lines: string[];
-      do { ctx.font = `${size}px system-ui, sans-serif`; lines = wrapText(ctx, `“${this.line}”`, maxW); size -= 2; } while (lines.length * (size + 14) > h - 90 && size > 24);
-      lines.forEach((l, i) => ctx.fillText(l, x, 90 + i * (size + 14)));
+      do { ctx.font = `${size}px system-ui, sans-serif`; lines = wrapText(ctx, `“${this.line}”`, maxW); size -= 2; } while (lines.length * (size + 14) > h - 150 && size > 24);
+      lines.forEach((l, i) => ctx.fillText(l, x, 160 + i * (size + 14)));
+    });
+    this.drawX();
+  }
+
+  private drawX() {
+    const hov = this.hovered === this.x.mesh;
+    this.x.draw((ctx, w, h) => {
+      ctx.fillStyle = hov ? '#d0563a' : '#6b2f22';
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 - 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff8e1'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(34, 34); ctx.lineTo(w - 34, h - 34); ctx.moveTo(w - 34, 34); ctx.lineTo(34, h - 34); ctx.stroke();
     });
   }
 

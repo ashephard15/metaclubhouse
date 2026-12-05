@@ -1,0 +1,242 @@
+{
+ "c-nefer-greet": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Welcome to my stall, young traveler! Sweet dates, honey, linen, beads... and stories, if you ask nicely."
+ },
+ "c-nefer-t0": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Sweet dates from the palm trees, honey, linen from flax, and beads of blue faience. People pay me in copper weights called deben, not coins!"
+ },
+ "c-nefer-t1": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "The temple cat statue of Bastet stands near the market. Egyptians loved cats. They kept mice away from the grain!"
+ },
+ "c-nefer-t2": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Oh yes! A customer wants 3 baskets of dates. Each basket costs 2 deben. How many deben should I ask for?"
+ },
+ "c-nefer-t2-o0": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Hmm, that is 3 + 2. But it is 3 baskets at 2 deben EACH. Try again!"
+ },
+ "c-nefer-t2-o1": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Exactly! 3 × 2 = 6. You are quick! Here, take an Energy Bar for your trip."
+ },
+ "c-nefer-t2-o2": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Ha! That would make me rich! Count 2 deben for each of the 3 baskets."
+ },
+ "c-nefer-t3": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Ahmose the scribe, over by the river side. He can read the old picture writing. You will need him for the stone tablet!"
+ },
+ "c-ahmose-greet": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "Greetings. I am Ahmose, a scribe. I spent twelve years learning to write!"
+ },
+ "c-ahmose-t0": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "We write letters, count the harvest and record laws on papyrus. Very few people could read, so scribes were important."
+ },
+ "c-ahmose-t1": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "Look at which way the animals and people face. You read toward their faces! And an oval called a cartouche goes around a royal name. Now that tablet will make sense to you."
+ },
+ "c-ahmose-t2": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "From a reed that grows by the Nile. We slice the stem into strips, lay them crisscross and press them flat. The plant's own sap glues them together!"
+ },
+ "c-hassan-greet": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Ah, a fellow fossil hunter! Mind the brushes. Some of these bones are millions of years old."
+ },
+ "c-hassan-t0": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Rock forms in layers, like a stack of pancakes. New layers land on top, so the deepest layers are the oldest. That helps us date the fossils inside."
+ },
+ "c-hassan-t1": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Here is one: this layer builds up 1 meter every million years. A fossil is 3 meters down. About how old is it?"
+ },
+ "c-hassan-t1-o0": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "That is just the top meter. Keep counting down: 1 meter for each million years."
+ },
+ "c-hassan-t1-o1": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Correct! 3 meters × 1 million years per meter = 3 million years. Have an Energy Bar, Doctor!"
+ },
+ "c-hassan-t1-o2": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Much older than that! Each meter is a whole million years."
+ },
+ "c-hassan-t2": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Millions of years ago this land was under a warm sea. When the sea dried up, the shells and bones were left in the rock."
+ },
+ "c-ramses-greet": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "Ahoy! Welcome aboard. The river carries us north, and the wind carries us south!"
+ },
+ "c-ramses-t0": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "The Nile flows north, so we drift north with the current. The wind usually blows from the north, so we raise the sail to go south. Nature does the work!"
+ },
+ "c-ramses-t1": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "A nilometer! Every summer the Nile floods. We measure how high the water climbs in cubits. Too low and crops fail; too high and villages flood."
+ },
+ "c-ramses-t2": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "This week the river rose 2 cubits. If it rises 2 cubits every week for 4 weeks, how high will it be?"
+ },
+ "c-ramses-t2-o0": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "Close, but count all 4 weeks: 2, 4, 6..."
+ },
+ "c-ramses-t2-o1": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "Aye! 2 × 4 = 8 cubits. A fine flood and a fine harvest. Take this Energy Bar, sailor."
+ },
+ "c-ramses-t2-o2": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "That would flood the whole valley! Add 2 cubits for each of the 4 weeks."
+ },
+ "c-senenmut-greet": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "Careful, the stones are heavy! I help plan the great pyramids. Measuring is everything."
+ },
+ "c-senenmut-t0": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "We dragged them on sledges up long ramps. A ramp is a simple machine: the longer and gentler the slope, the less force you need. We also wet the sand so the sledges slide!"
+ },
+ "c-senenmut-t1": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "The base of the Great Pyramid is a square. Each side is about 230 meters. How far is it to walk all the way around?"
+ },
+ "c-senenmut-t1-o0": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "That is only 2 sides. A square has 4 equal sides!"
+ },
+ "c-senenmut-t1-o1": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "Perfect! 4 × 230 = 920 meters. That distance around is called the perimeter. An Energy Bar for my new apprentice!"
+ },
+ "c-senenmut-t1-o2": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "That is just one side. Walk all 4 sides of the square."
+ },
+ "c-senenmut-t2": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "Our measure: the length from your elbow to the tip of your middle finger, about half a meter. The royal cubit rod keeps everyone measuring the same."
+ },
+ "c-meritamun-greet": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "Shh... you stand in the house of eternity. Few visitors come this deep inside the pyramid."
+ },
+ "c-meritamun-t0": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "It opens only for those who know the pharaoh's secret: his name is written inside a cartouche, the royal oval. Remember that, and it will open for you."
+ },
+ "c-meritamun-t1": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "No sunlight reaches this deep. Workers carried oil lamps. Tell me, explorer: why would a lamp go out if we sealed the door tight?"
+ },
+ "c-meritamun-t1-o0": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "Yes! Fire needs oxygen from the air. Clever explorer. Take this Energy Bar for the dark corridors."
+ },
+ "c-meritamun-t1-o1": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "Cold walls do not stop a flame. Think about what fire needs to breathe."
+ },
+ "c-meritamun-t1-o2": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "No ghosts here. What does a flame need from the air?"
+ },
+ "c-meritamun-t2": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "They held the organs of the pharaoh, each guarded by one of the four sons of Horus. Egyptians believed the body was needed in the afterlife."
+ }
+}
