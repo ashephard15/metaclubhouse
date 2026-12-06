@@ -53,7 +53,7 @@ export interface Character {
 /** Clue text for the tablet, by flag. */
 export const CLUES: Record<string, { text: string; subject: 'Math' | 'Science' | 'History'; from: string }> = {
   'read-cartouche': { text: 'A cartouche is an oval around a royal name. Read hieroglyphs from the direction the animals and people face.', subject: 'History', from: 'Ahmose the Scribe' },
-  'croc-math': { text: 'Sarcosuchus was about 12 m long; a Nile crocodile is about 4 m. 12 ÷ 4 = 3 times longer.', subject: 'Math', from: 'Atna the Tour Guide' },
+  'croc-math': { text: 'Sarcosuchus was about 12 m long; a Nile crocodile is about 4 m. 12 ÷ 4 = 3 times longer.', subject: 'Math', from: 'Amira the Tour Guide' },
   'honey-math': { text: '3 baskets of dates × 2 deben each = 6 deben. Egyptians traded with copper weights called deben.', subject: 'Math', from: 'Nefer the Merchant' },
   'rock-layers': { text: 'Rock layers pile up over time: the deepest layers are the oldest, so the fossils inside them are the oldest too.', subject: 'Science', from: 'Dr. Hassan' },
   'fossil-age': { text: 'A layer 3 m down that builds up 1 m every million years is about 3 million years old.', subject: 'Math', from: 'Dr. Hassan' },
@@ -71,8 +71,8 @@ export const CLUES: Record<string, { text: string; subject: 'Math' | 'Science' |
 
 export const CHARACTERS: Character[] = [
   {
-    id: 'atna', model: 'tour-guide', voice: 'af_nicole', voiceSpeed: 1.0, name: 'Atna', role: 'Museum Tour Guide', zone: 'nile', polar: [-32, 2.4], emoji: '👩🏻', robe: '#2f2f3a', voicePitch: 1.1,
-    greeting: 'Hi there, and welcome to the Nile Fossil Exhibit! I am Atna, your tour guide. Every bone and shell in this room has a story millions of years old. What would you like to know?',
+    id: 'amira', image: 'amira.png', talkImage: 'amira-talk.png', voice: 'af_nicole', voiceSpeed: 1.0, name: 'Amira', role: 'Museum Tour Guide', zone: 'nile', polar: [-32, 2.4], emoji: '👩🏻', robe: '#2f2f3a', voicePitch: 1.1,
+    greeting: 'Hi there, and welcome to the Nile Fossil Exhibit! I am Amira, your tour guide. Every bone and shell in this room has a story millions of years old. What would you like to know?',
     topics: [
       { ask: 'What is a fossil?', say: 'A fossil is the remains or trace of a living thing from long ago, preserved in rock. Bones, shells, teeth, footprints, even leaf prints can become fossils!', subject: 'Science' },
       { ask: 'How does a bone turn into stone?', say: 'When an animal dies, mud or sand can cover it quickly. Over thousands of years, water seeps through and minerals slowly fill the tiny spaces in the bone. The minerals harden, and the bone becomes rock in the same shape. Scientists call this mineralization.', subject: 'Science' },
