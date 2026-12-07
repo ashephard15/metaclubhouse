@@ -1998,7 +1998,19 @@ export class Engine {
   talkTo(c: Character) {
     const { pos, dir } = this.headPose();
     this.panel.hide(); this.backpack.hide(); this.missions.hide(); this.phone.hide(); this.tablet.hide();
-    this.dialogue.open(c, pos, dir);
+    // Put the conversation beside the person (inside your view), never in front of them
+    const node = this.characterNodes.find((n) => n.userData.character === c);
+    this.dialogue.group.scale.setScalar(node ? 0.68 : 1);
+    if (node) {
+      const p = node.getWorldPosition(new THREE.Vector3()).sub(pos).setY(0);
+      const fwd = dir.clone().setY(0).normalize();
+      const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+      const ang = Math.atan2(p.dot(right), p.dot(fwd)); // + = person to the right
+      const side = ang > 0.05 ? -1 : 1; // text goes on the other side (right side when she is centred)
+      const target = ang + side * THREE.MathUtils.degToRad(23);
+      const d2 = fwd.clone().multiplyScalar(Math.cos(target)).addScaledVector(right, Math.sin(target));
+      this.dialogue.open(c, pos, d2);
+    } else this.dialogue.open(c, pos, dir);
     this.showTopics(c, c.greeting);
     this.speakAs(c, 'greet', c.greeting);
     this.sfx.click();
