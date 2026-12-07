@@ -26,8 +26,8 @@ export class DialoguePanel {
     this.group.add(this.top.mesh);
     this.top.mesh.userData.dialogueAction = { type: 'none' };
     for (let i = 0; i < SLOTS; i++) {
-      const b = new CanvasPlane(PX - 80, 74, (PX - 80) * k);
-      b.mesh.position.set(0, -(PH / 2) * k - (14 + i * 82 + 37) * k, 0);
+      const b = new CanvasPlane(PX - 80, 92, (PX - 80) * k);
+      b.mesh.position.set(0, -(PH / 2) * k - (14 + i * 102 + 46) * k, 0);
       b.mesh.userData.dialogueAction = { type: 'choice', index: i };
       this.buttons.push(b);
       this.group.add(b.mesh);
@@ -50,7 +50,7 @@ export class DialoguePanel {
     return [this.x.mesh, this.bye.mesh, ...this.buttons.filter((b) => b.mesh.visible).map((b) => b.mesh), this.top.mesh];
   }
 
-  open(c: Character, head: THREE.Vector3, forward: THREE.Vector3) {
+  open(c: Character, head: THREE.Vector3, forward: THREE.Vector3, sideOffset = 0) {
     this.who = c;
     this.portrait = null;
     this.talkPortrait = null;
@@ -68,7 +68,10 @@ export class DialoguePanel {
     const f = forward.clone().setY(0).normalize();
     this.group.position.copy(head).addScaledVector(f, 1.25);
     this.group.position.y = head.y + 0.05;
-    this.group.lookAt(head.x, this.group.position.y, head.z);
+    // flat to your view (no slant), moved sideways so it sits next to the person
+    const right = new THREE.Vector3(-f.z, 0, f.x);
+    this.group.position.addScaledVector(right, sideOffset);
+    this.group.lookAt(this.group.position.x - f.x, this.group.position.y, this.group.position.z - f.z);
     this.group.visible = true;
   }
 
@@ -106,7 +109,7 @@ export class DialoguePanel {
       ctx.fillStyle = '#e8d8b8'; ctx.font = '34px system-ui, sans-serif'; ctx.fillText(`· ${c.role}`, 56 + nw + 16, 86);
       ctx.fillStyle = '#fff8e1';
       const x = 56, maxW = w - x - 70;
-      let size = 42, lines: string[];
+      let size = 46, lines: string[];
       do { ctx.font = `${size}px system-ui, sans-serif`; lines = wrapText(ctx, `“${this.line}”`, maxW); size -= 2; } while (lines.length * (size + 14) > h - 150 && size > 24);
       lines.forEach((l, i) => ctx.fillText(l, x, 160 + i * (size + 14)));
     });
@@ -134,16 +137,16 @@ export class DialoguePanel {
         roundRect(ctx, 0, 0, w, h, 26); ctx.fill();
         ctx.fillStyle = hov ? '#3a1a00' : ch.asked ? '#d8c8a8' : '#fff8e1';
         ctx.textBaseline = 'middle';
-        ctx.font = `bold 34px system-ui, sans-serif`;
+        ctx.font = `bold 44px system-ui, sans-serif`;
         ctx.fillText(`${ch.asked ? '✓ ' : '💬 '}${ch.text}`, 26, h / 2 + 2, w - 200);
         if (ch.tag) {
-          ctx.textAlign = 'right'; ctx.font = 'bold 26px system-ui, sans-serif';
+          ctx.textAlign = 'right'; ctx.font = 'bold 30px system-ui, sans-serif';
           ctx.fillStyle = hov ? '#3a1a00' : '#9df0b5'; ctx.fillText(ch.tag, w - 24, h / 2 + 2);
         }
       });
     });
     const n = this.choices.length;
-    this.bye.mesh.position.set((PX / 2 - 190) * k, -(PH / 2) * k - (14 + n * 82 + 50) * k, 0);
+    this.bye.mesh.position.set((PX / 2 - 190) * k, -(PH / 2) * k - (14 + n * 102 + 50) * k, 0);
     const hov = this.hovered === this.bye.mesh;
     this.bye.draw((ctx, w, h) => {
       ctx.fillStyle = hov ? '#d0563a' : '#6b2f22'; roundRect(ctx, 0, 0, w, h, 40); ctx.fill();

@@ -1998,19 +1998,25 @@ export class Engine {
   talkTo(c: Character) {
     const { pos, dir } = this.headPose();
     this.panel.hide(); this.backpack.hide(); this.missions.hide(); this.phone.hide(); this.tablet.hide();
-    // Put the conversation beside the person (inside your view), never in front of them
+    // Put the conversation next to the person, flat to your view, never covering them
     const node = this.characterNodes.find((n) => n.userData.character === c);
-    this.dialogue.group.scale.setScalar(node ? 0.68 : 1);
+    const S = 0.92;
+    this.dialogue.group.scale.setScalar(S);
+    const fwd = dir.clone().setY(0).normalize();
+    let offset = 0;
     if (node) {
       const p = node.getWorldPosition(new THREE.Vector3()).sub(pos).setY(0);
-      const fwd = dir.clone().setY(0).normalize();
       const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-      const ang = Math.atan2(p.dot(right), p.dot(fwd)); // + = person to the right
-      const side = ang > 0.05 ? -1 : 1; // text goes on the other side (right side when she is centred)
-      const target = ang + side * THREE.MathUtils.degToRad(23);
-      const d2 = fwd.clone().multiplyScalar(Math.cos(target)).addScaledVector(right, Math.sin(target));
-      this.dialogue.open(c, pos, d2);
-    } else this.dialogue.open(c, pos, dir);
+      const depth = Math.max(0.4, p.dot(fwd));
+      const charX = (p.dot(right) * 1.25) / depth; // where the person appears at the panel's distance
+      const halfW = (1.25 * S) / 2, gap = (0.32 * 1.25) / depth + 0.05;
+      const visHalf = this.renderer.xr.isPresenting ? 1.3 : Math.tan(Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect)) * 1.25;
+      const roomRight = visHalf - (charX + gap), roomLeft = (charX - gap) + visHalf;
+      const side = roomRight >= roomLeft ? 1 : -1;
+      offset = charX + side * (gap + halfW);
+      offset = THREE.MathUtils.clamp(offset, -visHalf + halfW, visHalf - halfW);
+    }
+    this.dialogue.open(c, pos, fwd, offset);
     this.showTopics(c, c.greeting);
     this.speakAs(c, 'greet', c.greeting);
     this.sfx.click();
