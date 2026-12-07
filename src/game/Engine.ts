@@ -1909,6 +1909,10 @@ export class Engine {
     if (e.jaw && e.jawRest) e.jaw.quaternion.copy(e.jawRest).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), e.mouth * 0.22));
     if (e.head && e.headRest) e.head.quaternion.copy(e.headRest).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 0.7) * 0.03, Math.sin(t * 0.5) * 0.05, talking ? Math.sin(t * 2.3) * 0.03 : 0)));
     if (e.spine) e.spine.scale.setScalar(1 + Math.sin(t * 1.6) * 0.006);
+    if (!e.head) { // model without bones: gentle sway of the whole person
+      const m = e.root.children[e.root.children.length - 1];
+      if (m) { m.rotation.y = Math.sin(t * 0.5) * 0.04; m.scale.y = 1 + Math.sin(t * 1.6) * 0.004; }
+    }
   }
 
   private spawnCharacter(c: Character) {

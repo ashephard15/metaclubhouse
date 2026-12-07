@@ -71,7 +71,7 @@ export const CLUES: Record<string, { text: string; subject: 'Math' | 'Science' |
 
 export const CHARACTERS: Character[] = [
   {
-    id: 'amira', image: 'amira.png', talkImage: 'amira-talk.png', voice: 'af_nicole', voiceSpeed: 1.0, name: 'Amira', role: 'Museum Tour Guide', zone: 'nile', polar: [-32, 2.4], emoji: '👩🏻', robe: '#2f2f3a', voicePitch: 1.1,
+    id: 'amira', model: 'amira', voice: 'af_nicole', voiceSpeed: 1.0, name: 'Amira', role: 'Museum Tour Guide', zone: 'nile', polar: [-32, 2.4], emoji: '👩🏻', robe: '#2f2f3a', voicePitch: 1.1,
     greeting: 'Hi there, and welcome to the Nile Fossil Exhibit! I am Amira, your tour guide. Every bone and shell in this room has a story millions of years old. What would you like to know?',
     topics: [
       { ask: 'What is a fossil?', say: 'A fossil is the remains or trace of a living thing from long ago, preserved in rock. Bones, shells, teeth, footprints, even leaf prints can become fossils!', subject: 'Science' },
