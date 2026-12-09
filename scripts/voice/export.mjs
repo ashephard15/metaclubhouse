@@ -22,7 +22,7 @@ for (const p of INFO_POINTS) {
   if (p.kind === 'jar') continue;
   lines[`info-${p.id}`] = `${p.title} ${p.body}`;
 }
-const order = ['egypt', 'nile', 'river', 'pyramid', 'tomb'];
+const order = ['egypt', 'nile', 'camp', 'river', 'pyramid', 'tomb'];
 for (const z of order) {
   const place = z === 'tomb' ? `the Great Pyramid, then go through the glowing portal into the Pharaoh's Tomb` : ZONES[z].name;
   lines[`mission-${z}`] = `Here's your mission, Time Explorer! Step into the Time Portal to travel to ${place}. Find the glowing artifacts waiting there, and answer each question to fill your backpack. When you're done, head back through the portal to come home to the Clubhouse. You can do it!`;
@@ -45,6 +45,16 @@ const wrong = [
 ];
 correct.forEach((t, i) => (lines[`correct-${i + 1}`] = t));
 wrong.forEach((t, i) => (lines[`wrong-${i + 1}`] = t));
+const vout = join(dir, 'views.mjs');
+await build({ stdin: { contents: "export { ZONE_VIEWS } from './src/data/views.ts'; export { sayKey } from './src/data/sayKey.ts';", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, format: 'esm', outfile: vout, logLevel: 'silent' });
+const { ZONE_VIEWS, sayKey } = await import(pathToFileURL(vout).href);
+for (const z of Object.values(ZONE_VIEWS)) for (const v of Object.values(z.views)) for (const s of v.spots) {
+  if (!s.action.startsWith('say:')) continue;
+  const [t, b] = s.action.slice(4).split('|');
+  lines[sayKey(t, b)] = `${t}. ${b}`;
+}
+lines['hint-lantern-use'] = "It's too dark in here! Open your backpack and take out the Oil Lantern.";
+lines['hint-lantern-find'] = "It's too dark in here! Go back to the Clubhouse and find the Oil Lantern.";
 lines['already'] = "You already found this one! Great memory, explorer!";
 writeFileSync('scripts/voice/lines.json', JSON.stringify(lines, null, 2));
 console.log(Object.keys(lines).length, 'lines');

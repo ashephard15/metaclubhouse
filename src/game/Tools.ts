@@ -61,13 +61,38 @@ export class ToolKit {
     // Magnifying glass: the glass shows a zoomed view rendered from your eye through the lens
     this.rt.texture.colorSpace = THREE.SRGBColorSpace;
     const glassFace = new THREE.Mesh(new THREE.CircleGeometry(this.lensR, 48), new THREE.MeshBasicMaterial({ map: this.rt.texture, toneMapped: false, side: THREE.DoubleSide }));
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(this.lensR + 0.006, 0.008, 10, 48), gold);
-    const shine = new THREE.Mesh(new THREE.RingGeometry(this.lensR * 0.55, this.lensR * 0.62, 32, 1, 2.2, 0.9), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
-    shine.position.z = 0.001;
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.11, 10), new THREE.MeshStandardMaterial({ color: 0x6e3e1c, roughness: 0.8 }));
-    grip.position.set(0.062, -0.062, 0);
-    grip.rotation.z = Math.PI / 4;
-    this.lens.add(glassFace, rim, shine, grip);
+    // Painted brass frame and wooden handle, like the magnifying glass on its stand in the fossil exhibit
+    const frame = new CanvasPlane(640, 640, this.lensR * 2 * (640 / 300));
+    frame.draw((ctx) => {
+      const cx = 250, cy = 250, R = 150; // the glass hole: radius 150 px = lensR
+      // handle: brass collar, then dark polished wood, then a brass end cap (down and to the right)
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
+      const brass = (x0: number, x1: number) => { const g = ctx.createLinearGradient(0, -30, 0, 30); g.addColorStop(0, '#7a4e17'); g.addColorStop(0.35, '#f6d27a'); g.addColorStop(0.6, '#c58f36'); g.addColorStop(1, '#5e3a10'); ctx.fillStyle = g; return [x0, x1]; };
+      brass(0, 0); ctx.fillRect(R + 4, -22, 70, 44);
+      ctx.beginPath(); ctx.ellipse(R + 74, 0, 12, 28, 0, 0, Math.PI * 2); ctx.fill();
+      const wood = ctx.createLinearGradient(0, -26, 0, 26); wood.addColorStop(0, '#2a140a'); wood.addColorStop(0.4, '#8a4a22'); wood.addColorStop(0.55, '#a35c2c'); wood.addColorStop(1, '#2a140a');
+      ctx.fillStyle = wood; ctx.beginPath(); ctx.moveTo(R + 80, -24); ctx.lineTo(R + 200, -28); ctx.quadraticCurveTo(R + 215, 0, R + 200, 28); ctx.lineTo(R + 80, 24); ctx.closePath(); ctx.fill();
+      brass(0, 0); ctx.beginPath(); ctx.ellipse(R + 206, 0, 14, 28, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      // thick bevelled brass rim around the glass
+      const rim = ctx.createRadialGradient(cx - 40, cy - 50, R * 0.8, cx, cy, R + 34);
+      rim.addColorStop(0, '#f9dd8c'); rim.addColorStop(0.45, '#d9a54a'); rim.addColorStop(0.8, '#9a6522'); rim.addColorStop(1, '#5a370e');
+      ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(cx, cy, R + 32, 0, Math.PI * 2); ctx.arc(cx, cy, R, 0, Math.PI * 2, true); ctx.fill('evenodd');
+      const shineRim = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+      shineRim.addColorStop(0, 'rgba(255,248,210,0.9)'); shineRim.addColorStop(0.5, 'rgba(255,248,210,0)'); shineRim.addColorStop(1, 'rgba(60,30,5,0.6)');
+      ctx.strokeStyle = shineRim; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(cx, cy, R + 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#4a2c0a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R + 1, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, R + 32, 0, Math.PI * 2); ctx.stroke();
+      // glass sheen
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, cy, R * 0.78, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
+      ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, R * 0.78, Math.PI * 1.5, Math.PI * 1.58); ctx.stroke();
+    });
+    // the canvas glass centre (250,250) sits on the lens centre
+    const pxM = (this.lensR * 2) / 300;
+    frame.mesh.position.set((320 - 250) * pxM, -(320 - 250) * pxM, 0.002);
+    (frame.mesh.material as THREE.MeshBasicMaterial).side = THREE.DoubleSide;
+    this.lens.add(glassFace, frame.mesh);
 
     for (const g of [this.lantern, this.compass, this.lens]) { g.visible = false; this.holder.add(g); }
     this.holder.traverse((o) => { o.renderOrder = 30; });

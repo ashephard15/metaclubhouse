@@ -7,7 +7,7 @@ import type { ZoneId } from './artifacts';
  * 'portal:<zone>' leaves, 'say:<title>|<text>' shows a note.
  */
 export interface ViewSpot { box: [number, number, number, number]; action: string; label?: string }
-export interface ViewCharacter { id: string; x: number; feet: number; height: number }
+export interface ViewCharacter { id: string; x: number; feet: number; height: number; /** where the scene's light comes from: -1 left, 1 right (the long shadow falls the other way) */ light?: number }
 export interface SceneView {
   id: string;
   image: string;
@@ -34,7 +34,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [1745, 46, 1920, 540], action: 'say:Anubis|Anubis, the jackal god, guarded tombs and the dead. Two statues of him watch over the sarcophagus.' },
           { box: [92, 723, 390, 1011], action: 'say:A chest of gold|Pharaohs were buried with gold, jewelry and everyday things they would need in the afterlife.' },
         ],
-        characters: [{ id: 'meritamun', x: 540, feet: 1011, height: 700 }],
+        characters: [{ id: 'meritamun', x: 540, feet: 1011, height: 700, light: 1 }],
       },
       // Left: the wall of the gods above the canopic jars
       left: {
@@ -79,7 +79,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [827, 299, 1056, 528], action: 'say:The temple gate|A great temple stands at the end of the street. Its tall gate is called a pylon.' },
           { box: [1654, 195, 1920, 758], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
         ],
-        characters: [{ id: 'nefer', x: 953, feet: 1039, height: 574 }],
+        characters: [{ id: 'nefer', x: 953, feet: 1039, height: 574, light: -1 }],
       },
       // Ahmose's writing table by the Nile, with the hieroglyph tablet
       scribe: {
@@ -91,7 +91,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [1389, 253, 1920, 746], action: 'say:Papyrus plants|Papyrus is a tall reed that grows in the Nile marshes. Its stems were sliced, pressed and dried to make paper.' },
           { box: [1332, 103, 1585, 344], action: 'say:Sailing boats|On the Nile, boats float north with the current and sail south with the wind.' },
         ],
-        characters: [{ id: 'ahmose', x: 999, feet: 723, height: 494 }],
+        characters: [{ id: 'ahmose', x: 999, feet: 723, height: 494, light: 1 }],
       },
     },
   },
@@ -110,7 +110,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [551, 103, 1585, 322], action: 'say:The ancient sea mural|Millions of years ago, a warm sea covered much of Egypt. Ammonites and huge sea creatures swam there!' },
           { box: [1631, 207, 1837, 379], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
         ],
-        characters: [{ id: 'amira', x: 494, feet: 827, height: 379 }],
+        characters: [{ id: 'amira', x: 494, feet: 827, height: 379, light: 1 }],
       },
       // The rock layers wall with its measuring scale
       layers: {
@@ -136,7 +136,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [1527, 172, 1920, 643], action: 'turn:tent', label: 'Into the finds tent' },
           { box: [11, 103, 327, 425], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
         ],
-        characters: [{ id: 'hassan', x: 942, feet: 884, height: 540 }],
+        characters: [{ id: 'hassan', x: 942, feet: 884, height: 540, light: -1 }],
       },
       // Inside the finds tent: worktable, shelves of fossils
       tent: {
@@ -163,7 +163,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [1252, 350, 1315, 390], action: 'say:A pyramid far away|Can you spot a pyramid on the horizon? The Nile was the highway of ancient Egypt.' },
           { box: [459, 632, 723, 861], action: 'say:Woven basket|Baskets were woven from palm leaves and reeds that grew by the river.' },
         ],
-        characters: [{ id: 'ramses', x: 1435, feet: 1011, height: 643 }],
+        characters: [{ id: 'ramses', x: 1435, feet: 1011, height: 643, light: 1 }],
       },
       // Looking at the riverbank: the nilometer, shaduf and fields
       bank: {
@@ -194,7 +194,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [0, 126, 781, 551], action: 'say:The ramp|Workers dragged blocks up long mud-brick ramps. A long, gentle ramp needs less pushing force than a steep one.' },
           { box: [1608, 23, 1920, 792], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
         ],
-        characters: [{ id: 'senenmut', x: 735, feet: 976, height: 643 }],
+        characters: [{ id: 'senenmut', x: 735, feet: 976, height: 643, light: -1 }],
       },
       // The tomb entrance between two Anubis statues
       entrance: {

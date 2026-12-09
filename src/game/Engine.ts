@@ -24,6 +24,7 @@ import { MissionPanel, type MissionChoice } from './MissionPanel';
 import { ToolKit } from './Tools';
 import { DevicePanel, type DeviceContent } from './DevicePanel';
 import { DialoguePanel } from './DialoguePanel';
+import { sayKey } from '../data/sayKey';
 import { MathBoard, BOARD_H } from './MathBoard';
 import { EnergyPickup } from './EnergyPickup';
 import { CHARACTERS, CLUES, LOCKS, charactersInZone, type Character, type MathVisual } from '../data/characters';
@@ -92,7 +93,7 @@ export class Engine {
   private mapMode = false;
   private pointerRay = new THREE.Ray();
   private baseLight = { hemi: 1, sun: 1 };
-  private hintPlane = new CanvasPlane(1024, 140, 0.9);
+  private hintPlane = new CanvasPlane(1024, 300, 1.1);
   private phone = new DevicePanel('phone');
   private tablet = new DevicePanel('tablet');
   private tabletTab = 0;
@@ -870,7 +871,7 @@ export class Engine {
       return;
     }
     if (action.startsWith('turn:')) { this.sfx.click(); this.showView(action.slice(5)); return; }
-    if (action.startsWith('say:')) { const [t, b] = action.slice(4).split('|'); this.say(t, b); this.sfx.click(); return; }
+    if (action.startsWith('say:')) { const [t, b] = action.slice(4).split('|'); this.say(t, b); this.sfx.click(); this.narrator.play(sayKey(t, b)); return; }
     if (action.startsWith('item:')) {
       const a = ARTIFACTS.find((x) => x.id === action.slice(5));
       if (!a) return;
@@ -1620,8 +1621,24 @@ export class Engine {
       node.position.copy(P(vc.x, vc.feet)).setZ(0.1);
       node.scale.setScalar(S(vc.height) / (c.model ? 1.7 : (0.95 * 1000) / 512));
       node.rotation.set(0, 0, 0);
-      node.traverse((o) => { o.userData.billboard = false; if ((o as THREE.Mesh).geometry?.type === 'CircleGeometry') o.visible = false; });
+      node.traverse((o) => {
+        o.userData.billboard = false;
+        if ((o as THREE.Mesh).geometry?.type === 'CircleGeometry') o.visible = false;
+        if ((o as THREE.Mesh).isMesh && o.renderOrder < 2) o.renderOrder = 2; // over their shadow
+      });
       g.add(node);
+      // feet on the floor: a soft contact shadow, and a fainter one falling away from the light
+      const sw = S(vc.height) * 0.46;
+      const contact = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw * 0.2), new THREE.MeshBasicMaterial({ map: this.shadowTexture(), transparent: true, depthWrite: false, opacity: 0.85, toneMapped: false, fog: false }));
+      contact.position.copy(P(vc.x, vc.feet - 4)).setZ(0.05);
+      contact.renderOrder = 1.5;
+      g.add(contact);
+      if (vc.light) {
+        const cast = new THREE.Mesh(new THREE.PlaneGeometry(sw * 1.7, sw * 0.26), new THREE.MeshBasicMaterial({ map: this.shadowTexture(), transparent: true, depthWrite: false, opacity: 0.4, toneMapped: false, fog: false }));
+        cast.position.copy(P(vc.x - vc.light * vc.height * 0.3, vc.feet - 2)).setZ(0.04);
+        cast.renderOrder = 1.4;
+        g.add(cast);
+      }
       if (c.model) { // 3D people turn to face you
         g.updateMatrixWorld(true);
         const np = node.getWorldPosition(new THREE.Vector3());
@@ -1639,6 +1656,21 @@ export class Engine {
   }
 
   private sparkTex: THREE.Texture | null = null;
+  private shadowTex: THREE.Texture | null = null;
+  /** Soft dark oval for shadows under people standing in the pictures. */
+  private shadowTexture() {
+    if (this.shadowTex) return this.shadowTex;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const ctx = c.getContext('2d')!;
+    ctx.translate(128, 32); ctx.scale(1, 0.25);
+    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 126);
+    gr.addColorStop(0, 'rgba(25,12,4,0.75)'); gr.addColorStop(0.45, 'rgba(25,12,4,0.45)'); gr.addColorStop(1, 'rgba(25,12,4,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 126, 0, Math.PI * 2); ctx.fill();
+    this.shadowTex = new THREE.CanvasTexture(c);
+    this.shadowTex.colorSpace = THREE.SRGBColorSpace;
+    return this.shadowTex;
+  }
+
   private sparkTexture() {
     if (this.sparkTex) return this.sparkTex;
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -2021,7 +2053,7 @@ export class Engine {
     const drawCard = (img?: HTMLImageElement) => card.draw((ctx, w, h) => {
       if (img) {
         const s = Math.min(w / img.width, (h - 120) / img.height);
-        ctx.drawImage(img, (w - img.width * s) / 2, h - 120 - img.height * s, img.width * s, img.height * s);
+        ctx.drawImage(img, (w - img.width * s) / 2, h - img.height * s, img.width * s, img.height * s); // feet at the bottom edge
       } else {
         // simple robed figure with an emoji face
         ctx.fillStyle = c.robe;
@@ -2038,18 +2070,30 @@ export class Engine {
         ctx.fillStyle = '#d4a640'; ctx.fillRect(cx - 110, cy + 112, 220, 22); // collar
         ctx.font = '90px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.emoji, w - 80, 80);
       }
-      ctx.fillStyle = 'rgba(40,26,14,0.9)'; roundRect(ctx, 30, h - 112, w - 60, 100, 40); ctx.fill();
+      // name tag above the head
+      const ty = img ? 8 : h - 112;
+      ctx.fillStyle = 'rgba(40,26,14,0.9)'; roundRect(ctx, 30, ty, w - 60, 100, 40); ctx.fill();
       ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold 44px system-ui, sans-serif'; ctx.fillText(`💬 ${c.name}`, w / 2, h - 76);
-      ctx.fillStyle = '#e8d8b8'; ctx.font = '28px system-ui, sans-serif'; ctx.fillText(c.role, w / 2, h - 36);
+      ctx.font = 'bold 44px system-ui, sans-serif'; ctx.fillText(`💬 ${c.name}`, w / 2, ty + 36);
+      ctx.fillStyle = '#e8d8b8'; ctx.font = '28px system-ui, sans-serif'; ctx.fillText(c.role, w / 2, ty + 76);
     });
     const imgs: { closed?: HTMLImageElement; open?: HTMLImageElement } = {};
     const view = { card, open: false, phase: Math.random() * 6, draw: (open: boolean) => drawCard((open && imgs.open) || imgs.closed) };
     view.draw(false);
-    if (c.image) { const img = new Image(); img.onload = () => { imgs.closed = img; view.draw(view.open); }; img.src = `${BASE}assets/characters/${c.image}`; }
+    const CARD_H = (0.95 * 1000) / 512;
+    if (c.image) {
+      const img = new Image();
+      img.onload = () => {
+        imgs.closed = img; view.draw(view.open);
+        // stand on the feet: lower the card by the name-tag strip and any empty rows under the feet in the picture
+        const sc = Math.min(512 / img.width, 880 / img.height);
+        card.mesh.position.y = CARD_H / 2 - ((emptyRowsBelow(img) * sc) / 1000) * CARD_H;
+      };
+      img.src = `${BASE}assets/characters/${c.image}`;
+    }
     if (c.talkImage) { const img = new Image(); img.onload = () => { imgs.open = img; }; img.src = `${BASE}assets/characters/${c.talkImage}`; }
     this.charViews.set(c.id, view);
-    card.mesh.position.y = (0.95 * 1000) / 512 / 2;
+    card.mesh.position.y = CARD_H / 2;
     card.mesh.userData.billboard = true;
     this.labels.push(card);
     node.add(card.mesh, this.blobShadow(0.7, 0.5));
@@ -2335,15 +2379,18 @@ export class Engine {
       this.setState({ hint });
       // In the headset the HUD is hidden, so show the tip floating ahead of you
       if (hint) this.hintPlane.draw((ctx, w, h) => {
-        ctx.fillStyle = 'rgba(25,16,8,0.88)'; roundRect(ctx, 0, 0, w, h, 50); ctx.fill();
+        ctx.fillStyle = 'rgba(25,16,8,0.92)'; roundRect(ctx, 0, 0, w, h, 50); ctx.fill();
+        ctx.strokeStyle = '#f5b942'; ctx.lineWidth = 10; roundRect(ctx, 5, 5, w - 10, h - 10, 46); ctx.stroke();
         ctx.fillStyle = '#ffe2a0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        let size = 44; do { ctx.font = `bold ${size}px system-ui, sans-serif`; size -= 2; } while (ctx.measureText(hint).width > w - 60 && size > 22);
-        ctx.fillText(hint, w / 2, h / 2 + 2);
+        ctx.font = 'bold 54px system-ui, sans-serif';
+        const lines = wrapText(ctx, '🏮 ' + hint, w - 80);
+        lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, w / 2, h / 2 + (i - (Math.min(3, lines.length) - 1) / 2) * 66));
       });
+      if (hint) this.narrator.play(hasLantern ? 'hint-lantern-use' : 'hint-lantern-find');
     }
     if (!this.hintPlane.mesh.parent) {
       this.camera.add(this.hintPlane.mesh);
-      this.hintPlane.mesh.position.set(0, 0.32, -1.4);
+      this.hintPlane.mesh.position.set(0, 0.05, -1.3);
       this.hintPlane.mesh.renderOrder = 25;
     }
     this.hintPlane.mesh.visible = !!hint && this.renderer.xr.isPresenting;
@@ -2695,4 +2742,17 @@ export class Engine {
     this.renderer.domElement.remove();
     this.vrButton.remove();
   }
+}
+
+/** How many fully see-through rows are at the bottom of a picture (space under a character's feet). */
+function emptyRowsBelow(img: HTMLImageElement): number {
+  try {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    for (let y = c.height - 1; y >= 0; y--) {
+      for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) return c.height - 1 - y;
+    }
+  } catch { /* unreadable picture: assume none */ }
+  return 0;
 }

@@ -78,9 +78,17 @@ export default function App() {
             </div>
           </div>
 
-          {state.hint && !state.inspecting && (
-            <div className="pointer-events-none absolute inset-x-0 top-32 flex justify-center">
-              <div className="rounded-2xl bg-stone-950/85 px-6 py-3 text-lg font-bold text-amber-200 shadow-xl">🔦 {state.hint}</div>
+          {state.hint && !state.inspecting && !state.backpackOpen && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+              <div className="pointer-events-auto flex max-w-2xl animate-pulse-slow flex-col items-center gap-4 rounded-3xl border-4 border-amber-400 bg-stone-950/90 px-10 py-8 text-center shadow-[0_0_60px_rgba(255,190,80,0.55)]">
+                <div className="text-7xl">🏮</div>
+                <div className="text-3xl font-extrabold leading-snug text-amber-200 sm:text-4xl">{state.hint}</div>
+                {state.discovered.includes('oil-lantern') && (
+                  <button className="rounded-full bg-amber-500 px-8 py-3 text-2xl font-extrabold text-stone-950 shadow-lg hover:bg-amber-300" onClick={() => engineRef.current?.useTool('lantern')}>
+                    🏮 Light the Oil Lantern
+                  </button>
+                )}
+              </div>
             </div>
           )}
           {state.tool && (
