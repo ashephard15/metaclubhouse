@@ -116,7 +116,7 @@ export const CHARACTERS: Character[] = [
     ],
   },
   {
-    id: 'hassan', voice: 'bm_george', voiceSpeed: 0.95, image: 'hassan.png', talkImage: 'hassan-talk.png', name: 'Dr. Hassan', role: 'Paleontologist', zone: 'camp', polar: [34, 2.4], emoji: '👨🏽‍🔬', robe: '#8a6a3e', voicePitch: 0.95,
+    id: 'hassan', voice: 'bm_george', voiceSpeed: 0.95, model: 'hassan', name: 'Dr. Hassan', role: 'Paleontologist', zone: 'camp', polar: [34, 2.4], emoji: '👨🏽‍🔬', robe: '#8a6a3e', voicePitch: 0.95,
     greeting: 'Ah, a fellow fossil hunter! Mind the brushes. Some of these bones are millions of years old.',
     topics: [
       { ask: 'How do you know how old a fossil is?', say: 'Rock forms in layers, like a stack of pancakes. New layers land on top, so the deepest layers are the oldest. That helps us date the fossils inside.', sets: 'rock-layers', subject: 'Science' },

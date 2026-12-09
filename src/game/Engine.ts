@@ -123,7 +123,7 @@ export class Engine {
   /** Animated stand-ups: redraw with the open or closed mouth, gentle breathing. */
   private charViews = new Map<string, { card: CanvasPlane; draw: (open: boolean) => void; open: boolean; phase: number }>();
   /** 3D characters: face shapes for talking and blinking, plus bones for idle motion. */
-  private char3d = new Map<string, { root: THREE.Object3D; face: THREE.Mesh[]; jaw?: THREE.Bone; head?: THREE.Bone; spine?: THREE.Bone; jawRest?: THREE.Quaternion; headRest?: THREE.Quaternion; nextBlink: number; mouth: number; shape: number; nextShape: number }>();
+  private char3d = new Map<string, { root: THREE.Object3D; face: THREE.Mesh[]; jaw?: THREE.Bone; head?: THREE.Bone; spine?: THREE.Bone; jawRest?: THREE.Quaternion; headRest?: THREE.Quaternion; mixer?: THREE.AnimationMixer; idle?: THREE.AnimationAction; talk?: THREE.AnimationAction; talking?: boolean; nextBlink: number; mouth: number; shape: number; nextShape: number }>();
   private speaking: { id: string; until: number; mouthUntil: number; boundaries: boolean; audio?: boolean } | null = null;
   private flags = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-flags') ?? '[]'; } catch { return '[]'; } })()) as string[]);
   private asked = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-asked') ?? '[]'; } catch { return '[]'; } })()) as string[]);
@@ -1606,7 +1606,7 @@ export class Engine {
       const node = this.characterNodes[this.characterNodes.length - 1];
       this.dynamicGroup.remove(node);
       node.position.copy(P(vc.x, vc.feet)).setZ(0.1);
-      node.scale.setScalar(S(vc.height) / ((0.95 * 1000) / 512));
+      node.scale.setScalar(S(vc.height) / (c.model ? 1.7 : (0.95 * 1000) / 512));
       node.rotation.set(0, 0, 0);
       node.traverse((o) => { o.userData.billboard = false; if ((o as THREE.Mesh).geometry?.type === 'CircleGeometry') o.visible = false; });
       g.add(node);
@@ -1891,6 +1891,14 @@ export class Engine {
         o.userData.character = c;
       });
       node.add(m);
+      // body animations from the model (idle standing, talking with hands)
+      if (res.animations.length) {
+        entry.mixer = new THREE.AnimationMixer(m);
+        const clip = (k: string) => res.animations.find((a) => a.name.toLowerCase().includes(k));
+        const idle = clip('idle'), talk = clip('talk');
+        if (idle) { entry.idle = entry.mixer.clipAction(idle); entry.idle.play(); }
+        if (talk) { entry.talk = entry.mixer.clipAction(talk); entry.talk.setEffectiveWeight(0); entry.talk.play(); }
+      }
       m.updateMatrixWorld(true);
       // lower the arms from the T-pose
       const lower = (b: THREE.Bone | undefined, angle: number) => {
@@ -1938,7 +1946,15 @@ export class Engine {
     if (e.jaw && e.jawRest) e.jaw.quaternion.copy(e.jawRest).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), e.mouth * 0.22));
     if (e.head && e.headRest) e.head.quaternion.copy(e.headRest).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 0.7) * 0.03, Math.sin(t * 0.5) * 0.05, talking ? Math.sin(t * 2.3) * 0.03 : 0)));
     if (e.spine) e.spine.scale.setScalar(1 + Math.sin(t * 1.6) * 0.006);
-    if (!e.head) { // model without bones: gentle sway of the whole person
+    // switch between the idle and talking body animations
+    if (e.mixer) {
+      if (talking !== e.talking && e.idle && e.talk) {
+        e.talking = talking;
+        const from = talking ? e.idle : e.talk, to = talking ? e.talk : e.idle;
+        to.reset().setEffectiveWeight(1).play(); from.crossFadeTo(to, 0.4, false);
+      }
+      e.mixer.update(dt);
+    } else if (!e.head) { // model without bones: gentle sway of the whole person
       const m = e.root.children[e.root.children.length - 1];
       if (m) { m.rotation.y = Math.sin(t * 0.5) * 0.04; m.scale.y = 1 + Math.sin(t * 1.6) * 0.004; }
     }
