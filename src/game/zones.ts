@@ -9,6 +9,7 @@ export const PORTALS: Record<ZoneId, PortalDef[]> = {
   treehouse: [],
   egypt: [ { target: 'treehouse', position: [0, 0, -15.5] } ], // far back over the big painted portal in the wall
   nile: [ { target: 'treehouse', position: [0, 0, -5.6] } ],
+  camp: [],
   // On the boat there is no arch: the portal you arrived through hangs behind you at the stern.
   river: [ { target: 'treehouse', position: [0, 0, 6.0] } ],
   pyramid: [ { target: 'treehouse', position: [0, 0, 7.2] } ],
@@ -19,7 +20,7 @@ export const SPAWN = new THREE.Vector3(0, 0, 4.5);
 export const WALK_RADIUS = 7;
 /** Walkable area per zone as an ellipse (half-width x, half-length z). The boat deck is long and narrow. */
 export const WALK_AREA: Record<ZoneId, { rx: number; rz: number }> = {
-  treehouse: { rx: 7, rz: 7 }, egypt: { rx: 7, rz: 7 }, nile: { rx: 7, rz: 7 }, river: { rx: 3.4, rz: 6.2 }, pyramid: { rx: 7, rz: 7 }, tomb: { rx: 6, rz: 6 },
+  treehouse: { rx: 7, rz: 7 }, egypt: { rx: 7, rz: 7 }, nile: { rx: 7, rz: 7 }, camp: { rx: 7, rz: 7 }, river: { rx: 3.4, rz: 6.2 }, pyramid: { rx: 7, rz: 7 }, tomb: { rx: 6, rz: 6 },
 };
 
 /**

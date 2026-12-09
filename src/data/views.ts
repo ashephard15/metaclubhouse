@@ -64,4 +64,148 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
       },
     },
   },
+  egypt: {
+    start: 'stall',
+    views: {
+      // Nefer's market stall: dates, honey, linen and beads; the Clubhouse portal on the right
+      stall: {
+        id: 'stall', image: 'views/market/1.jpg', left: 'scribe', right: 'scribe',
+        spots: [
+          { box: [23, 264, 195, 551], action: 'artifact:bastet-statue' },
+          { box: [1722, 57, 1895, 184], action: 'artifact:golden-scarab' },
+          { box: [344, 459, 769, 712], action: 'say:Sweet dates|Dates grow on palm trees beside the Nile. They were one of the sweetest foods in ancient Egypt, long before sugar!' },
+          { box: [1051, 482, 1257, 678], action: 'say:Jars of honey|Egyptians kept bees in clay pipes. Honey sweetened food and was even used on cuts, because germs cannot grow in it.' },
+          { box: [1361, 161, 1481, 505], action: 'say:Faience beads|Blue faience beads were made by heating crushed quartz with a little copper. The copper turns the glaze blue!' },
+          { box: [827, 299, 1056, 528], action: 'say:The temple gate|A great temple stands at the end of the street. Its tall gate is called a pylon.' },
+          { box: [1654, 195, 1920, 758], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
+        ],
+        characters: [{ id: 'nefer', x: 953, feet: 1039, height: 574 }],
+      },
+      // Ahmose's writing table by the Nile, with the hieroglyph tablet
+      scribe: {
+        id: 'scribe', image: 'views/market/2.jpg', left: 'stall', right: 'stall',
+        spots: [
+          { box: [80, 92, 494, 758], action: 'artifact:hieroglyphic-tablet' },
+          { box: [1229, 666, 1619, 873], action: 'artifact:papyrus-scroll' },
+          { box: [643, 746, 896, 861], action: 'say:Ink palette|Scribes made black ink from soot and red ink from ochre, a red clay. They mixed it with water and gum.' },
+          { box: [1389, 253, 1920, 746], action: 'say:Papyrus plants|Papyrus is a tall reed that grows in the Nile marshes. Its stems were sliced, pressed and dried to make paper.' },
+          { box: [1332, 103, 1585, 344], action: 'say:Sailing boats|On the Nile, boats float north with the current and sail south with the wind.' },
+        ],
+        characters: [{ id: 'ahmose', x: 999, feet: 723, height: 494 }],
+      },
+    },
+  },
+  nile: {
+    start: 'hall',
+    views: {
+      // The fossil hall: the crocodile skeleton and fossil cases; Amira greets you by the platform
+      hall: {
+        id: 'hall', image: 'views/exhibit/1.jpg', left: 'layers', right: 'layers',
+        spots: [
+          { box: [0, 276, 270, 643], action: 'artifact:ammonite' },
+          { box: [270, 367, 505, 609], action: 'artifact:trilobite' },
+          { box: [626, 322, 1757, 700], action: 'artifact:croc-skull' },
+          { box: [1694, 390, 1920, 655], action: 'artifact:whale-tooth' },
+          { box: [1430, 413, 1682, 603], action: 'say:Fossil fish|Fossil fish like this one are found in rocks that were once the bottom of a sea.' },
+          { box: [551, 103, 1585, 322], action: 'say:The ancient sea mural|Millions of years ago, a warm sea covered much of Egypt. Ammonites and huge sea creatures swam there!' },
+          { box: [1631, 207, 1837, 379], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
+        ],
+        characters: [{ id: 'amira', x: 494, feet: 827, height: 379 }],
+      },
+      // The rock layers wall with its measuring scale
+      layers: {
+        id: 'layers', image: 'views/exhibit/2.jpg', left: 'hall', right: 'hall',
+        spots: [
+          { box: [310, 34, 471, 827], action: 'say:Measuring scale|Scientists measure how deep each layer is. Deeper layers are older, because new layers pile up on top.' },
+          { box: [459, 69, 1516, 804], action: 'say:Rock layers|Each band of color is a layer of rock that formed over a very long time. The fossils at the bottom are the oldest. Ask Dr. Hassan at the dig camp to find out more!' },
+          { box: [1458, 448, 1654, 758], action: 'say:Magnifying glass|Take out your own magnifying glass from the backpack to look closely at the fossils in the rock.' },
+        ],
+      },
+    },
+  },
+  camp: {
+    start: 'outside',
+    views: {
+      // The dig camp at sunset: the pit, the tent and the Clubhouse portal
+      outside: {
+        id: 'outside', image: 'views/camp/1.jpg', left: 'tent', right: 'tent',
+        spots: [
+          { box: [333, 482, 1217, 735], action: 'say:The dig pit|Strings and stakes divide the dig into squares. Scientists record exactly which square and how deep each find was.' },
+          { box: [253, 23, 494, 597], action: 'say:Work light|Bright lights let the team keep working after the sun goes down.' },
+          { box: [1332, 333, 1516, 482], action: 'say:Water barrels|In the desert, a dig team needs lots of water. Each person drinks about 4 liters a day in the heat!' },
+          { box: [1527, 172, 1920, 643], action: 'turn:tent', label: 'Into the finds tent' },
+          { box: [11, 103, 327, 425], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
+        ],
+        characters: [{ id: 'hassan', x: 942, feet: 884, height: 540 }],
+      },
+      // Inside the finds tent: worktable, shelves of fossils
+      tent: {
+        id: 'tent', image: 'views/camp/2.jpg', left: 'outside', right: 'outside',
+        spots: [
+          { box: [379, 379, 505, 563], action: 'artifact:dig-brush' },
+          { box: [1487, 167, 1694, 276], action: 'artifact:fossil-fish' },
+          { box: [517, 390, 1160, 540], action: 'say:The fossil tray|Ammonites, a trilobite and a crocodile skull, brushed clean and waiting to be studied.' },
+          { box: [442, 534, 678, 672], action: 'say:Field notebook|Scientists write down every find: where it was, how deep, and what it looks like.' },
+          { box: [69, 103, 270, 735], action: 'turn:outside', label: 'Back outside' },
+        ],
+      },
+    },
+  },
+  river: {
+    start: 'bow',
+    views: {
+      // The bow of Captain Ramses' boat
+      bow: {
+        id: 'bow', image: 'views/boat/1.jpg', left: 'bank', right: 'bank',
+        spots: [
+          { box: [0, 505, 390, 988], action: 'artifact:fishing-net' },
+          { box: [666, 0, 804, 735], action: 'say:Mast and sail|The sail catches the wind that blows from the north, so the boat can sail south, upstream against the current.' },
+          { box: [1252, 350, 1315, 390], action: 'say:A pyramid far away|Can you spot a pyramid on the horizon? The Nile was the highway of ancient Egypt.' },
+          { box: [459, 632, 723, 861], action: 'say:Woven basket|Baskets were woven from palm leaves and reeds that grew by the river.' },
+        ],
+        characters: [{ id: 'ramses', x: 1435, feet: 1011, height: 643 }],
+      },
+      // Looking at the riverbank: the nilometer, shaduf and fields
+      bank: {
+        id: 'bank', image: 'views/boat/2.jpg', left: 'bow', right: 'bow',
+        spots: [
+          { box: [1481, 115, 1682, 649], action: 'artifact:nilometer' },
+          { box: [620, 92, 1045, 425], action: 'artifact:shaduf' },
+          { box: [327, 379, 700, 804], action: 'artifact:steering-oar' },
+          { box: [643, 643, 1435, 1079], action: 'artifact:papyrus-reeds' },
+          { box: [69, 138, 333, 413], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
+          { box: [643, 264, 1493, 390], action: 'say:Wheat fields|The yearly flood left rich black mud on the fields, perfect for growing wheat.' },
+        ],
+      },
+    },
+  },
+  pyramid: {
+    start: 'site',
+    views: {
+      // The pyramid worksite: ramp, sledge and the golden capstone
+      site: {
+        id: 'site', image: 'views/pyramid/1.jpg', left: 'entrance', right: 'entrance',
+        spots: [
+          { box: [17, 551, 522, 827], action: 'artifact:limestone-block' },
+          { box: [1039, 574, 1315, 735], action: 'artifact:pyramidion' },
+          { box: [1108, 735, 1280, 804], action: 'artifact:copper-chisel' },
+          { box: [1280, 718, 1539, 804], action: 'artifact:cubit-rod' },
+          { box: [792, 0, 1711, 218], action: 'artifact:casing-stone' },
+          { box: [0, 126, 781, 551], action: 'say:The ramp|Workers dragged blocks up long mud-brick ramps. A long, gentle ramp needs less pushing force than a steep one.' },
+          { box: [1608, 23, 1920, 792], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
+        ],
+        characters: [{ id: 'senenmut', x: 735, feet: 976, height: 643 }],
+      },
+      // The tomb entrance between two Anubis statues
+      entrance: {
+        id: 'entrance', image: 'views/pyramid/2.jpg', left: 'site', right: 'site',
+        spots: [
+          { box: [884, 276, 1194, 723], action: 'portal:tomb', label: "Enter the Pharaoh's Tomb" },
+          { box: [218, 184, 517, 735], action: 'say:Anubis guardians|Statues of Anubis, the jackal god, guarded the way into tombs.' },
+          { box: [1527, 126, 1837, 735], action: 'say:Anubis guardians|Statues of Anubis, the jackal god, guarded the way into tombs.' },
+          { box: [735, 471, 1309, 723], action: 'say:Fire torches|Flames need oxygen from the air to keep burning.' },
+        ],
+      },
+    },
+  },
 };

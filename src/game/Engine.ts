@@ -16,7 +16,7 @@ import { buildArtifactModel, pedestal, roundTable, std } from './models';
 import { buildZone, PORTALS, SPAWN, WALK_AREA } from './zones';
 import { layoutPositions } from './layout';
 
-const MISSION_ORDER: ZoneId[] = ['egypt', 'nile', 'river', 'pyramid', 'tomb'];
+const MISSION_ORDER: ZoneId[] = ['egypt', 'nile', 'camp', 'river', 'pyramid', 'tomb'];
 /** Direction of the painted portal in the Clubhouse panorama, degrees right of straight ahead at spawn. */
 const CLUB_PORTAL_DEG = 70;
 import { InfoPanel } from './InfoPanel';
@@ -113,6 +113,7 @@ export class Engine {
   /** Flat scene view (2D picture) currently shown, if this place uses pictures instead of 3D. */
   private view: { id: string; group: THREE.Group; mat: THREE.MeshBasicMaterial; img?: HTMLImageElement } | null = null;
   private viewImages = new Map<string, HTMLImageElement>();
+  private artSparks: { id: string; node: THREE.Sprite }[] = [];
   private mysteryNodes: THREE.Object3D[] = [];
   private sparkles: { step: MysteryStep; node: THREE.Object3D }[] = [];
   private puzzleState: { step: MysteryStep; q: number; cartouche: SymbolId[] } | null = null;
@@ -545,7 +546,7 @@ export class Engine {
     // Stand under the artifact, styled per zone
     const standH = a.standHeight ?? (a.zone === 'nile' ? 0.8 : 0.75);
     if (standH > 0) {
-      const style = { treehouse: [0x8e5a2b, 0.7, false], egypt: [0xc2a26a, 0.6, false], nile: [0x9a7a52, 0.6, true], river: [0x7a4f2a, 0.55, false], pyramid: [0xd8c39a, 0.6, false], tomb: [0xc9a676, 0.6, false] } as const;
+      const style = { treehouse: [0x8e5a2b, 0.7, false], egypt: [0xc2a26a, 0.6, false], nile: [0x9a7a52, 0.6, true], camp: [0x9a7a52, 0.6, false], river: [0x7a4f2a, 0.55, false], pyramid: [0xd8c39a, 0.6, false], tomb: [0xc9a676, 0.6, false] } as const;
       const [color, width, glass] = style[a.zone];
       const stand =
         a.zone === 'treehouse' ? this.sprite('props/tree-stump.png', standH + 0.12, { billboard: true, shadow: true })
@@ -854,6 +855,11 @@ export class Engine {
   private clubAction(action: string) {
     const { pos, dir } = this.headPose();
     const has = (id: string) => this.state.discovered.includes(id);
+    if (action.startsWith('artifact:')) {
+      const a = ARTIFACTS.find((x) => x.id === action.slice(9));
+      if (a) { this.levelDesktopView(); this.activate({ kind: 'artifact', artifact: a, point: new THREE.Vector3() }, null); }
+      return;
+    }
     if (action.startsWith('turn:')) { this.sfx.click(); this.showView(action.slice(5)); return; }
     if (action.startsWith('say:')) { const [t, b] = action.slice(4).split('|'); this.say(t, b); this.sfx.click(); return; }
     if (action.startsWith('item:')) {
@@ -1105,6 +1111,7 @@ export class Engine {
     const blurbs: Partial<Record<ZoneId, string>> = {
       egypt: 'Explore a busy market beside the Nile',
       nile: 'Discover ancient fossils from the river',
+      camp: 'Dig for fossils with a paleontologist',
       river: 'Sail the Nile on a wooden boat',
       pyramid: 'Learn how the Great Pyramid was built',
       tomb: "Step inside the pharaoh's secret tomb",
@@ -1502,6 +1509,7 @@ export class Engine {
     this.characterNodes = [];
     this.charViews.clear();
     this.sparkles = [];
+    this.artSparks = [];
     this.mysteryNodes = [];
 
     const D = 5, H = 2 * D * Math.tan(THREE.MathUtils.degToRad(35)), W = (H * 1920) / 1080;
@@ -1543,6 +1551,25 @@ export class Engine {
       } else if (sp.action.startsWith('portal:')) {
         m.userData.portal = sp.action.slice(7);
       } else m.userData.clubAction = sp.action;
+      if (sp.action.startsWith('artifact:')) {
+        const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTexture(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+        spark.position.copy(P(x1 - (x1 - x0) * 0.25, y0 + (y1 - y0) * 0.3)).setZ(0.2);
+        spark.renderOrder = 6;
+        spark.userData.size = S(Math.max(70, Math.min(140, Math.min(x1 - x0, y1 - y0) * 0.8)));
+        g.add(spark);
+        this.artSparks.push({ id: sp.action.slice(9), node: spark });
+      }
+      // a sign over every way out, so exits are easy to find
+      if (sp.label && (sp.action.startsWith('portal:') || sp.action.startsWith('turn:'))) {
+        const tag = makeLabel(sp.label, S(300));
+        tag.mesh.position.copy(P(THREE.MathUtils.clamp((x0 + x1) / 2, 360, 1560), Math.max(280, y0 + 40))).setZ(0.25);
+        tag.mesh.renderOrder = 7;
+        tag.mesh.userData.noBillboard = true;
+        if (sp.action.startsWith('portal:')) tag.mesh.userData.portal = sp.action.slice(7); else tag.mesh.userData.clubAction = sp.action;
+        g.add(tag.mesh);
+        this.labels.push(tag);
+        this.hubTargets.push(tag.mesh);
+      }
       g.add(m);
       this.hubTargets.push(m);
     };
@@ -1580,6 +1607,7 @@ export class Engine {
       this.dynamicGroup.remove(node);
       node.position.copy(P(vc.x, vc.feet)).setZ(0.1);
       node.scale.setScalar(S(vc.height) / ((0.95 * 1000) / 512));
+      node.rotation.set(0, 0, 0);
       node.traverse((o) => { o.userData.billboard = false; if ((o as THREE.Mesh).geometry?.type === 'CircleGeometry') o.visible = false; });
       g.add(node);
     }
@@ -1877,8 +1905,9 @@ export class Engine {
       lower(bones.CC_Base_L_Upperarm, -1.2);
       lower(bones.CC_Base_R_Upperarm, 1.2);
       // feet on the floor
-      const box = new THREE.Box3().setFromObject(m);
-      m.position.y -= box.min.y - node.position.y;
+      node.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(m).applyMatrix4(node.matrixWorld.clone().invert()); // in the person's own space
+      m.position.y -= box.min.y;
       entry.jaw = bones.CC_Base_JawRoot;
       entry.head = bones.CC_Base_Head;
       entry.spine = bones.CC_Base_Spine02;
@@ -2473,6 +2502,13 @@ export class Engine {
     }
     for (const p of this.portalNodes) p.swirl.rotation.z = -t * 1.2;
     this.updateGlide(dt, t);
+    for (const [i, sp] of this.artSparks.entries()) {
+      const done = this.state.discovered.includes(sp.id);
+      sp.node.visible = !done && !(this.state.zone === 'tomb' && this.tools.held !== 'lantern');
+      const k = Math.max(0, Math.sin(t * 2.2 + i * 1.3));
+      sp.node.scale.setScalar(sp.node.userData.size * (0.35 + k * 0.75));
+      (sp.node.material as THREE.SpriteMaterial).opacity = 0.25 + k * 0.75;
+    }
     let gi = 0;
     for (const tw of this.hubGlows.values()) {
       const k = Math.max(0, Math.sin(t * 2.2 + gi++ * 1.3));

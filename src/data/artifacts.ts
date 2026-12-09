@@ -1,4 +1,4 @@
-export type ZoneId = 'treehouse' | 'egypt' | 'nile' | 'river' | 'pyramid' | 'tomb';
+export type ZoneId = 'treehouse' | 'egypt' | 'nile' | 'camp' | 'river' | 'pyramid' | 'tomb';
 
 export type ArtifactShape =
   | 'compass' | 'map' | 'lantern' | 'journal'
@@ -117,6 +117,14 @@ export const ZONES: Record<ZoneId, Zone> = {
     ground: 0x6b5a45,
     fog: 0x34495e,
   },
+  camp: {
+    id: 'camp',
+    name: 'Desert Dig Camp',
+    subtitle: 'A fossil dig in the Egyptian desert today',
+    sky: 0xf2b27b,
+    ground: 0xd9a66f,
+    fog: 0xf5c99a,
+  },
   river: {
     id: 'river',
     name: 'Nile River Voyage',
@@ -156,7 +164,10 @@ export const ZONES: Record<ZoneId, Zone> = {
   },
 };
 
-export const ARTIFACTS: Artifact[] = [
+/** Treasures that have no place in the scene pictures (kept for later scenes). */
+const RETIRED = new Set(['ankh', 'canopic-jar', 'nile-discovery', 'nefertiti', 'eye-of-ra', 'thoth']);
+
+const ALL_ARTIFACTS: Artifact[] = [
   // ---------- Tree House Hub (objects sit exactly where they are in the hub picture) ----------
   {
     id: 'magnifying-glass', name: 'Magnifying Glass', zone: 'treehouse', shape: 'compass', tool: 'magnifier',
@@ -211,6 +222,20 @@ export const ARTIFACTS: Artifact[] = [
     cutout: 'hub-key.png', position: [0, 0, 0], color: 0xd4a640, hub: { box: [618, 563, 722, 657], img: 'key' },
     fieldNote: 'When you turn a key in a lock it works like a wheel and axle, a simple machine: a small push on the bow (handle) turns the shaft with more force inside the lock.',
     quiz: { question: 'Turning a key in a lock works like which simple machine?', options: ['A wheel and axle', 'A pulley', 'A ramp'], answerIndex: 0 },
+  },
+
+  // ---------- Desert Dig Camp ----------
+  {
+    id: 'dig-brush', name: 'Excavation Brushes', zone: 'camp', shape: 'journal',
+    cutout: 'camp-brushes.png', position: [0, 0, 0], color: 0x8a5a2b,
+    fieldNote: 'Paleontologists dig with small tools and soft brushes, not shovels. Brushing away sand grain by grain keeps fragile fossils from breaking.',
+    quiz: { question: 'Why do fossil hunters use soft brushes instead of shovels?', options: ['So fragile fossils do not break', 'Because brushes are faster', 'To make the fossil shiny'], answerIndex: 0 },
+  },
+  {
+    id: 'fossil-fish', name: 'Fossil Fish', zone: 'camp', shape: 'trilobite',
+    cutout: 'camp-fossil-fish.png', position: [0, 0, 0], color: 0xc9a26b,
+    fieldNote: 'This fish lived in a sea that covered Egypt about 40 million years ago. Fine mud buried it so gently that you can still count its bones!',
+    quiz: { question: 'A fish fossil found in the desert tells scientists the land was once...', options: ['Under the sea', 'On the Moon', 'Covered in ice'], answerIndex: 0 },
   },
 
   // ---------- Ancient Egypt Arrival ----------
@@ -517,3 +542,5 @@ INFO_POINTS.push({
 export const infoPointsInZone = (zone: ZoneId) => INFO_POINTS.filter((p) => p.zone === zone);
 
 export const artifactsInZone = (zone: ZoneId) => ARTIFACTS.filter((a) => a.zone === zone);
+
+export const ARTIFACTS: Artifact[] = ALL_ARTIFACTS.filter((a) => !RETIRED.has(a.id));

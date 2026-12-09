@@ -23,12 +23,12 @@ export class MissionPanel {
   private chosen = '';
   private hovered: THREE.Object3D | null = null;
 
-  constructor(slots = 5) {
+  constructor(slots = 6) {
     this.group.visible = false;
     this.group.add(this.bg.mesh);
     for (let i = 0; i < slots; i++) {
-      const b = new CanvasPlane(PX, 140, toM(900));
-      b.mesh.position.set(0, M / 2 - toM(205 + i * 155 + 70), 0.004);
+      const b = new CanvasPlane(PX, 122, toM(900));
+      b.mesh.position.set(0, M / 2 - toM(190 + i * 132 + 61), 0.004);
       b.mesh.userData.missionAction = { type: 'pick', index: i };
       this.buttons.push(b);
       this.group.add(b.mesh);

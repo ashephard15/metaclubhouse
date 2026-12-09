@@ -55,7 +55,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="pointer-events-auto rounded-2xl bg-stone-950/75 px-5 py-3 text-right shadow-xl backdrop-blur">
+            <div className="pointer-events-auto hidden rounded-2xl bg-stone-950/75 px-5 py-3 text-right shadow-xl backdrop-blur">
               <div className="flex items-center justify-end gap-2 text-sm font-semibold text-amber-300">
                 <Trophy size={16} /> {found} / {total} artifacts
               </div>
