@@ -24,7 +24,17 @@ export interface Topic {
   reward?: { energyBars?: number };
   /** STEM tag shown in the tablet's clue list. */
   subject?: 'Math' | 'Science' | 'History';
+  /** Picture of the calculation, drawn on a chalkboard when the character explains the right answer. */
+  visual?: MathVisual;
 }
+/** Chalkboard pictures for math answers. `caption` sits under the title; `equation` appears once the picture is built. */
+export type MathVisual = { caption: string; equation: string } & (
+  | { kind: 'split'; total: number; part: number; unit: string; icon: string; totalLabel: string; partLabel: string }
+  | { kind: 'groups'; groups: number; each: number; groupIcon: string; itemIcon: string; unit: string; groupLabel: string }
+  | { kind: 'layers'; count: number; unit: string; per: string; icon: string; total: string }
+  | { kind: 'steps'; steps: number; each: number; unit: string; stepLabel: string }
+  | { kind: 'square'; side: number; unit: string; icon: string }
+);
 export interface Character {
   id: string;
   name: string;
@@ -80,6 +90,7 @@ export const CHARACTERS: Character[] = [
       {
         ask: 'Can I try a fossil challenge?', say: 'Sure! The crocodile ancestor called Sarcosuchus grew to about 12 meters long. A big Nile crocodile today is about 4 meters long. How many times longer was Sarcosuchus?',
         subject: 'Math', sets: 'croc-math', reward: { energyBars: 1 },
+        visual: { kind: 'split', total: 12, part: 4, unit: 'm', icon: 'croc', totalLabel: 'Sarcosuchus', partLabel: 'Nile crocodiles', caption: 'How many 4-meter crocodiles fit along a 12-meter Sarcosuchus?', equation: '12 ÷ 4 = 3' },
         options: [
           { text: '3 times longer', correct: true, say: 'That is right! 12 divided by 4 is 3. Sarcosuchus was as long as three crocodiles in a row. Here is an Energy Bar for you, explorer!' },
           { text: '8 times longer', say: 'Close thinking, but 12 minus 4 is 8. We want how many 4-meter crocodiles fit into 12 meters. Try dividing!' },
@@ -97,6 +108,7 @@ export const CHARACTERS: Character[] = [
       {
         ask: 'Can I help you with anything?', say: 'Oh yes! A customer wants 3 baskets of dates. Each basket costs 2 deben. How many deben should I ask for?',
         subject: 'Math', sets: 'honey-math', reward: { energyBars: 1 },
+        visual: { kind: 'groups', groups: 3, each: 2, groupIcon: 'basket', itemIcon: 'coin', unit: 'deben', groupLabel: 'baskets', caption: '3 baskets of dates, and each basket costs 2 deben.', equation: '2 + 2 + 2 = 3 × 2 = 6 deben' },
         options: [
           { text: '5 deben', say: 'Hmm, that is 3 + 2. But it is 3 baskets at 2 deben EACH. Try again!' },
           { text: '6 deben', correct: true, say: 'Exactly! 3 × 2 = 6. You are quick! Here, take an Energy Bar for your trip.' },
@@ -123,6 +135,7 @@ export const CHARACTERS: Character[] = [
       {
         ask: 'Can I try a fossil puzzle?', say: 'Here is one: this layer builds up 1 meter every million years. A fossil is 3 meters down. About how old is it?',
         requires: 'rock-layers', subject: 'Math', sets: 'fossil-age', reward: { energyBars: 1 },
+        visual: { kind: 'layers', count: 3, unit: 'm', per: '1 million years', icon: 'bone', total: 'Fossil 3 m down = 3 million years old', caption: 'Each meter of rock took 1 million years to form. Count down to the fossil.', equation: '3 × 1 million = 3 million years' },
         options: [
           { text: '1 million years', say: 'That is just the top meter. Keep counting down: 1 meter for each million years.' },
           { text: '3 million years', correct: true, say: 'Correct! 3 meters × 1 million years per meter = 3 million years. Have an Energy Bar, Doctor!' },
@@ -141,6 +154,7 @@ export const CHARACTERS: Character[] = [
       {
         ask: 'Can I help measure the flood?', say: 'This week the river rose 2 cubits. If it rises 2 cubits every week for 4 weeks, how high will it be?',
         requires: 'nile-flood', subject: 'Math', sets: 'flood-math', reward: { energyBars: 1 },
+        visual: { kind: 'steps', steps: 4, each: 2, unit: 'cubits', stepLabel: 'Week', caption: 'The river rises 2 cubits every week. Watch the water climb for 4 weeks.', equation: '2 × 4 = 8 cubits' },
         options: [
           { text: '6 cubits', say: 'Close, but count all 4 weeks: 2, 4, 6...' },
           { text: '8 cubits', correct: true, say: 'Aye! 2 × 4 = 8 cubits. A fine flood and a fine harvest. Take this Energy Bar, sailor.' },
@@ -157,6 +171,7 @@ export const CHARACTERS: Character[] = [
       {
         ask: 'Can you teach me some pyramid math?', say: 'The base of the Great Pyramid is a square. Each side is about 230 meters. How far is it to walk all the way around?',
         subject: 'Math', sets: 'pyramid-base', reward: { energyBars: 1 },
+        visual: { kind: 'square', side: 230, unit: 'm', icon: 'pyramid', caption: 'The base is a square, so all 4 sides are 230 meters. Walk around it once.', equation: '4 × 230 = 920 meters' },
         options: [
           { text: '460 meters', say: 'That is only 2 sides. A square has 4 equal sides!' },
           { text: '920 meters', correct: true, say: 'Perfect! 4 × 230 = 920 meters. That distance around is called the perimeter. An Energy Bar for my new apprentice!' },

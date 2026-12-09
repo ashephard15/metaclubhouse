@@ -24,7 +24,9 @@ import { MissionPanel, type MissionChoice } from './MissionPanel';
 import { ToolKit } from './Tools';
 import { DevicePanel, type DeviceContent } from './DevicePanel';
 import { DialoguePanel } from './DialoguePanel';
-import { CHARACTERS, CLUES, LOCKS, charactersInZone, type Character } from '../data/characters';
+import { MathBoard, BOARD_H } from './MathBoard';
+import { EnergyPickup } from './EnergyPickup';
+import { CHARACTERS, CLUES, LOCKS, charactersInZone, type Character, type MathVisual } from '../data/characters';
 import { BackpackPanel } from './BackpackPanel';
 import { CanvasPlane, makeLabel, roundRect, wrapText } from './canvasText';
 import { Sfx } from './sfx';
@@ -108,6 +110,10 @@ export class Engine {
   private chestReady = true;
   private thumbs = new Map<string, HTMLImageElement>();
   private dialogue = new DialoguePanel();
+  private board = new MathBoard();
+  private pickups: EnergyPickup[] = [];
+  /** Where the open conversation sits, so the math board and rewards can go in the free space beside it. */
+  private talkLayout: { pos: THREE.Vector3; fwd: THREE.Vector3; right: THREE.Vector3; charX: number; offset: number; halfW: number; gap: number; visHalf: number; side: number; S: number } | null = null;
   private spotNodes: THREE.Object3D[] = [];
   private puzzle = new PuzzlePanel();
   /** Flat scene view (2D picture) currently shown, if this place uses pictures instead of 3D. */
@@ -183,7 +189,8 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group);
+    window.addEventListener('pagehide', () => this.claimPickups()); // never lose an earned Energy Bar
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -270,6 +277,8 @@ export class Engine {
     this.phone.hide();
     this.tablet.hide();
     this.dialogue.hide();
+    this.board.hide();
+    this.claimPickups();
     this.stopVoice();
     this.characterNodes = [];
     this.char3d.clear();
@@ -909,8 +918,8 @@ export class Engine {
         if (this.chestReady) {
           this.chestReady = false;
           this.sfx.fanfare();
-          this.setVitals({ energyBars: this.state.energyBars + 2 });
-          this.say('Geocache found!', `You found 2 Energy Bars hidden in the treasure chest! You now have ${this.state.energyBars}. The chest is restocked after every trip through time.`);
+          this.say('Geocache found!', 'You found 2 Energy Bars hidden in the treasure chest! Click them to put them in your backpack. The chest is restocked after every trip through time.');
+          this.offerEnergyBars(2);
         } else this.say('The chest is empty', 'You already took the Energy Bars. Go on a mission and check again when you come back!');
         break;
       case 'backpack':
@@ -1345,7 +1354,7 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes];
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
     if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen) {
       t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible), ...this.mysteryNodes);
       for (const n of this.artifactNodes) t.push(n.node);
@@ -1363,7 +1372,7 @@ export class Engine {
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
-      if (o.userData.dialogueAction || o.userData.puzzleAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.mystery) return { kind: 'mystery', step: o.userData.mystery, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
@@ -1402,6 +1411,8 @@ export class Engine {
     if (hit.kind === 'club') { this.clubAction(hit.action); return; }
     if (hit.kind === 'spot') { this.goToSpot(hit.index); return; }
     if (hit.kind === 'mystery') { this.levelDesktopView(); this.openStep(hit.step); return; }
+    if (hit.kind === 'panel' && hit.object.userData.pickupAction) { this.collectPickup(hit.object.userData.pickupAction as EnergyPickup); return; }
+    if (hit.kind === 'panel' && hit.object.userData.boardAction) { if (hit.object.userData.boardAction === 'close') { this.sfx.click(); this.board.hide(); } return; }
     if (hit.kind === 'panel' && hit.object.userData.puzzleAction) { this.puzzleAction(hit.object); return; }
     if (hit.kind === 'character') { this.levelDesktopView(); this.talkTo(hit.character); return; }
     if (hit.kind === 'panel' && hit.object.userData.dialogueAction) { this.dialogueAction(hit.object); return; }
@@ -1501,6 +1512,7 @@ export class Engine {
     const v = zv?.views[viewId];
     if (!v) return;
     this.closePanel();
+    this.claimPickups();
     // clear the previous view
     this.disposeTree(this.dynamicGroup);
     this.dynamicGroup.clear();
@@ -2061,6 +2073,75 @@ export class Engine {
     }));
   }
 
+  /** Free slot beside the conversation (the side away from it, else beyond it), at the panel distance. */
+  private freeSlot(width: number) {
+    const L = this.talkLayout;
+    if (!L) return null;
+    const pad = 0.04;
+    const opp = { c: L.charX - L.side * (L.gap + width / 2), room: L.side > 0 ? (L.charX - L.gap) + L.visHalf : L.visHalf - (L.charX + L.gap) };
+    const beyond = { c: L.offset + L.side * (L.halfW + pad + width / 2), room: L.side > 0 ? L.visHalf - (L.offset + L.halfW + pad) : (L.offset - L.halfW - pad) + L.visHalf };
+    const best = opp.room >= width ? opp : beyond.room >= width ? beyond : opp.room >= beyond.room ? opp : beyond;
+    const scale = THREE.MathUtils.clamp(best.room / width, 0.55, 1);
+    const sign = best === opp ? -L.side : L.side;
+    const anchor = best === opp ? L.charX - L.side * L.gap : L.offset + L.side * (L.halfW + pad);
+    const c = anchor + sign * (width * scale) / 2;
+    return { c, scale };
+  }
+
+  /** The chalkboard covers the question list under what they said; its ✕ brings the questions back. */
+  private showMathBoard(v: MathVisual) {
+    const L = this.talkLayout;
+    if (!L) return;
+    const topBottom = L.pos.y + 0.05 - 0.195 * L.S; // bottom edge of the speech box
+    const at = L.pos.clone().addScaledVector(L.fwd, 1.23).addScaledVector(L.right, L.offset);
+    at.y = topBottom - 0.015 - BOARD_H / 2;
+    this.board.show(v, at, L.fwd);
+  }
+
+  /** Energy Bars earned: they float in the air until clicked, then go into the backpack. */
+  private offerEnergyBars(n: number) {
+    const { pos, dir } = this.headPose();
+    let at: THREE.Vector3;
+    const L = this.talkLayout;
+    if (L && this.dialogue.isOpen) {
+      const slot = this.freeSlot(0.34)!;
+      at = L.pos.clone().addScaledVector(L.fwd, 1.2).addScaledVector(L.right, slot.c);
+      at.y = L.pos.y - 0.12;
+    } else {
+      const fwd = dir.clone().setY(0).normalize(), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+      at = pos.clone().addScaledVector(fwd, 1.15).addScaledVector(right, 0.68);
+      at.y = pos.y - 0.22;
+    }
+    const p = new EnergyPickup(n, at, pos);
+    this.pickups.push(p);
+    this.scene.add(p.plane.mesh);
+  }
+
+  private collectPickup(p: EnergyPickup) {
+    if (p.collected) return;
+    p.collect();
+    this.sfx.correct();
+    this.setVitals({ energyBars: this.state.energyBars + p.count });
+  }
+
+  /** Leaving the scene: anything not clicked yet still goes into the backpack. */
+  private claimPickups() {
+    for (const p of this.pickups) {
+      if (!p.collected) this.setVitals({ energyBars: this.state.energyBars + p.count });
+      this.scene.remove(p.plane.mesh); p.plane.dispose();
+    }
+    this.pickups = [];
+  }
+
+  private updatePickups(dt: number) {
+    for (const p of this.pickups) p.update(dt);
+    const gone = this.pickups.filter((p) => p.done);
+    if (gone.length) {
+      for (const p of gone) { this.scene.remove(p.plane.mesh); p.plane.dispose(); }
+      this.pickups = this.pickups.filter((p) => !p.done);
+    }
+  }
+
   talkTo(c: Character) {
     const { pos, dir } = this.headPose();
     this.panel.hide(); this.backpack.hide(); this.missions.hide(); this.phone.hide(); this.tablet.hide();
@@ -2081,7 +2162,9 @@ export class Engine {
       const side = roomRight >= roomLeft ? 1 : -1;
       offset = charX + side * (gap + halfW);
       offset = THREE.MathUtils.clamp(offset, -visHalf + halfW, visHalf - halfW);
-    }
+      this.talkLayout = { pos: pos.clone(), fwd, right, charX, offset, halfW, gap, visHalf, side, S };
+    } else this.talkLayout = null;
+    this.board.hide();
     this.dialogue.open(c, pos, fwd, offset);
     this.showTopics(c, c.greeting);
     this.speakAs(c, 'greet', c.greeting);
@@ -2102,7 +2185,7 @@ export class Engine {
     const c = this.dialogue.character;
     if (!act || act.type === 'none' || !c) return;
     this.sfx.click();
-    if (act.type === 'bye') { this.stopVoice(); this.dialogue.hide(); this.setState({ inspecting: null }); return; }
+    if (act.type === 'bye') { this.stopVoice(); this.dialogue.hide(); this.board.hide(); this.setState({ inspecting: null }); return; }
     if (this.pendingTask !== null) {
       // answering a task
       const ti = this.pendingTask;
@@ -2111,8 +2194,9 @@ export class Engine {
       if (!opt) return;
       if (opt.correct) {
         const fresh = this.learn(t.sets);
-        if (fresh && t.reward?.energyBars) this.setVitals({ energyBars: this.state.energyBars + t.reward.energyBars });
         this.sfx.correct();
+        if (t.visual) this.showMathBoard(t.visual);
+        if (fresh && t.reward?.energyBars) this.offerEnergyBars(t.reward.energyBars);
         const note = fresh && t.sets && CLUES[t.sets] ? ' (Clue saved in your tablet.)' : '';
         this.showTopics(c, opt.say + note);
         this.speakAs(c, `t${ti}-o${act.index}`, opt.say);
@@ -2125,6 +2209,7 @@ export class Engine {
     }
     const entry = this.visibleTopics(c)[act.index];
     if (!entry) return;
+    this.board.hide();
     const { t, i } = entry;
     this.asked.add(`${c.id}:${i}`);
     try { localStorage.setItem('time-explorers-asked', JSON.stringify([...this.asked])); } catch { /* storage unavailable */ }
@@ -2135,7 +2220,7 @@ export class Engine {
       return;
     }
     const fresh = !t.options && this.learn(t.sets);
-    if (fresh && t.reward?.energyBars) this.setVitals({ energyBars: this.state.energyBars + t.reward.energyBars });
+    if (fresh && t.reward?.energyBars) this.offerEnergyBars(t.reward.energyBars);
     if (fresh) this.sfx.correct();
     const unlocked = fresh ? Object.entries(LOCKS).filter(([, l]) => l.flag === t.sets).map(([id]) => ARTIFACTS.find((a) => a.id === id)?.name).filter(Boolean) : [];
     const note = fresh ? ` (Clue saved in your tablet.${unlocked.length ? ` The ${unlocked.join(', ')} is no longer sealed!` : ''})` : '';
@@ -2291,6 +2376,7 @@ export class Engine {
     this.puzzle.hide();
     this.puzzleState = null;
     this.dialogue.hide();
+    this.board.hide();
     this.stopVoice();
     this.phone.hide();
     this.tablet.hide();
@@ -2409,6 +2495,8 @@ export class Engine {
     this.tablet.setHovered(panelHovers[0] ?? null);
     this.dialogue.setHovered(panelHovers[0] ?? null);
     this.puzzle.setHovered(panelHovers[0] ?? null);
+    this.board.setHovered(panelHovers[0] ?? null);
+    for (const p of this.pickups) p.setHovered(p.plane.mesh === panelHovers[0]);
 
     // thumbsticks
     const session = this.renderer.xr.getSession();
@@ -2512,6 +2600,8 @@ export class Engine {
     this.tablet.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.dialogue.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.puzzle.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.board.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    for (const p of this.pickups) p.setHovered(hit?.kind === 'panel' && p.plane.mesh === hit.object);
     const hov = hit?.kind === 'club' ? this.hubTargets.find((m) => m.userData.clubAction === (hit as { action: string }).action && m.userData.hoverDraw) : undefined;
     for (const m of this.hubTargets) if (m.userData.hoverDraw && !!m.userData.hovered !== (m === hov)) { m.userData.hovered = m === hov; m.userData.hoverDraw(m === hov); }
   }
@@ -2559,6 +2649,8 @@ export class Engine {
     }
     this.fitHub(head);
     this.animateCharacters(t);
+    this.board.update(dt);
+    this.updatePickups(dt);
     this.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.12, 1));
     this.dynamicGroup.traverse((o) => {
       if (o.userData.billboard && !o.userData.noBillboard) {
