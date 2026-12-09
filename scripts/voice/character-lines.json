@@ -1,48 +1,48 @@
 {
  "c-amira-greet": {
-  "voice": "af_nicole",
+  "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "Hi there, and welcome to the Nile Fossil Exhibit! I am Amira, your tour guide. Every bone and shell in this room has a story millions of years old. What would you like to know?"
  },
  "c-amira-t0": {
-  "voice": "af_nicole",
+  "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "A fossil is the remains or trace of a living thing from long ago, preserved in rock. Bones, shells, teeth, footprints, even leaf prints can become fossils!"
  },
  "c-amira-t1": {
-  "voice": "af_nicole",
+  "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "When an animal dies, mud or sand can cover it quickly. Over thousands of years, water seeps through and minerals slowly fill the tiny spaces in the bone. The minerals harden, and the bone becomes rock in the same shape. Scientists call this mineralization."
  },
  "c-amira-t2": {
-  "voice": "af_nicole",
+  "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "An ammonite grew its shell by adding new chambers, each one a little bigger than the last. That makes a spiral that keeps the same shape as it grows. Mathematicians call it a logarithmic spiral, and you can find it in snail shells and even hurricanes!"
  },
  "c-amira-t3": {
-  "voice": "af_nicole",
+  "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "Sure! The crocodile ancestor called Sarcosuchus grew to about 12 meters long. A big Nile crocodile today is about 4 meters long. How many times longer was Sarcosuchus?"
  },
  "c-amira-t3-o0": {
-  "voice": "af_nicole",
+  "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "That is right! 12 divided by 4 is 3. Sarcosuchus was as long as three crocodiles in a row. Here is an Energy Bar for you, explorer!"
  },
  "c-amira-t3-o1": {
-  "voice": "af_nicole",
+  "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "Close thinking, but 12 minus 4 is 8. We want how many 4-meter crocodiles fit into 12 meters. Try dividing!"
  },
  "c-amira-t3-o2": {
-  "voice": "af_nicole",
+  "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "That would be one giant crocodile! Try 12 divided by 4."
