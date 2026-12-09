@@ -61,7 +61,7 @@ export const CLUES: Record<string, { text: string; subject: 'Math' | 'Science' |
   'flood-math': { text: '2 cubits a week for 4 weeks = 8 cubits. A good flood meant a good harvest.', subject: 'Math', from: 'Captain Ramses' },
   'pyramid-base': { text: 'The Great Pyramid sits on a square base: 4 equal sides of about 230 m. Perimeter = 4 × 230 = 920 m.', subject: 'Math', from: 'Senenmut the Builder' },
   'ramp-science': { text: 'Builders dragged blocks up long ramps. A ramp is a simple machine (an inclined plane): a longer, gentler slope needs less force.', subject: 'Science', from: 'Senenmut the Builder' },
-  'tomb-met': { text: "The sarcophagus opens for whoever writes the pharaoh's 3-part name in the cartouche. The parts are hidden at the wall of the gods, the canopic jars and the offering table.", subject: 'History', from: 'Meritamun the Priestess' },
+  'tomb-met': { text: "The sarcophagus opens for whoever writes the pharaoh's 3-part name in the cartouche. The parts are hidden at the wall of the gods, the canopic jars and the offering chest.", subject: 'History', from: 'Meritamun the Priestess' },
   'tomb-order': { text: 'In a royal name the god comes first: Ra, then mes ("born of"), then su ("him").', subject: 'History', from: 'Meritamun the Priestess' },
   'tomb-sym-ra': { text: 'Hieroglyphs are read toward the faces of the people and animals. Name sign found: Ra, the sun god.', subject: 'History', from: 'The Wall of the Gods' },
   'tomb-sym-mes': { text: 'Natron salt dried out the body: germs need water to grow. Name sign found: mes, "born of".', subject: 'Science', from: 'The Canopic Jars' },
@@ -170,7 +170,7 @@ export const CHARACTERS: Character[] = [
     id: 'meritamun', voice: 'af_aoede', voiceSpeed: 0.92, image: 'meritamun.png', talkImage: 'meritamun-talk.png', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-23.5, 5.02], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
     greeting: 'Shh... welcome, explorer. You stand in the house of eternity. I have guarded this tomb for a long time, and I need your help. The golden sarcophagus is sealed.',
     topics: [
-      { ask: 'Why is the sarcophagus sealed?', say: "The priests sealed it with a riddle. The lid opens only for someone who writes the pharaoh's secret name in the cartouche, the royal oval carved on the lid. His name has three parts, and they are hidden in this room: on the wall of the gods, with the canopic jars, and at the offering table. Look for the sparkles, then bring the three signs back to the sarcophagus!", sets: 'tomb-met', subject: 'History' },
+      { ask: 'Why is the sarcophagus sealed?', say: "The priests sealed it with a riddle. The lid opens only for someone who writes the pharaoh's secret name in the cartouche, the royal oval carved on the lid. His name has three parts, and they are hidden in this room: on the wall of the gods, with the canopic jars, and at the offering chest behind you. Look for the sparkles, then bring the three signs back to the sarcophagus!", sets: 'tomb-met', subject: 'History' },
       { ask: 'Which part of the name comes first?', requires: 'tomb-met', say: "A god's name always comes first, out of respect. So the sign of Ra, the sun god, goes at the start. Then comes mes, which means born of, and last su, which means him.", sets: 'tomb-order', subject: 'History' },
       {
         ask: 'Why is it so dark in here?', say: 'No sunlight reaches this deep. Workers carried oil lamps. Tell me, explorer: why would a lamp go out if we sealed the door tight?',

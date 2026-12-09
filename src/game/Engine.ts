@@ -2482,7 +2482,7 @@ export class Engine {
     for (const sp of this.sparkles) {
       const done = this.flags.has(sp.step.flag);
       sp.node.visible = !done && this.flags.has(TOMB_MET) && this.tools.held === 'lantern';
-      sp.node.scale.setScalar(0.35 + Math.sin(t * 3 + sp.step.box[0]) * 0.08);
+      sp.node.scale.setScalar((this.view ? 1.1 : 0.35) + Math.sin(t * 3 + sp.step.box[0]) * (this.view ? 0.25 : 0.08));
     }
     this.fitHub(head);
     this.animateCharacters(t);

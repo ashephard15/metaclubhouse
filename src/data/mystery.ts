@@ -50,8 +50,8 @@ export const MYSTERY: MysteryStep[] = [
     intro: 'Painted gods walk along this wall with a line of hieroglyphs above them. Egyptians read hieroglyphs toward the faces of the people and animals.',
     questions: [
       {
-        text: 'These gods and birds all face to the LEFT. Where do you start reading this line?',
-        options: ['On the left side, reading toward the right', 'On the right side, reading toward the left', 'In the middle'],
+        text: 'Hieroglyphs can be written left-to-right or right-to-left. How do you know where to start reading?',
+        options: ['Start on the side the people and animals are facing', 'Always start on the left', 'Start in the middle'],
         answer: 0,
         right: 'Yes! You start on the side they are facing. Hidden in the line is a sun disk: Ra, the sun god. That is the first part of the name!',
         wrong: 'Not quite. Look at which way their faces point, and start reading on that side.',
@@ -82,9 +82,9 @@ export const MYSTERY: MysteryStep[] = [
     symbol: 'mes', rewards: ['canopic-set'], flag: 'tomb-sym-mes',
   },
   {
-    id: 'table', title: 'The Offering Table', subject: 'Math', spot: 3,
+    id: 'table', title: 'The Offering Chest', subject: 'Math', spot: 3,
     box: [445, 365, 570, 475],
-    intro: 'Food and drink were left on this table for the pharaoh\'s journey to the afterlife. A small box under it has a number lock.',
+    intro: 'Food and gifts were left at this shrine for the pharaoh\'s journey to the afterlife. The golden chest has a number lock.',
     questions: [
       {
         text: 'The lock says: "Count the bread for the king." There are 3 baskets with 4 loaves in each. What number opens the lock?',
