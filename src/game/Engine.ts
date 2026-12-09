@@ -123,7 +123,7 @@ export class Engine {
   /** Animated stand-ups: redraw with the open or closed mouth, gentle breathing. */
   private charViews = new Map<string, { card: CanvasPlane; draw: (open: boolean) => void; open: boolean; phase: number }>();
   /** 3D characters: face shapes for talking and blinking, plus bones for idle motion. */
-  private char3d = new Map<string, { root: THREE.Object3D; face: THREE.Mesh[]; jaw?: THREE.Bone; head?: THREE.Bone; spine?: THREE.Bone; jawRest?: THREE.Quaternion; headRest?: THREE.Quaternion; mixer?: THREE.AnimationMixer; idle?: THREE.AnimationAction; talk?: THREE.AnimationAction; talking?: boolean; hips?: THREE.Bone; hipsRest?: THREE.Vector3; hipsRestQ?: THREE.Quaternion; nextBlink: number; mouth: number; shape: number; nextShape: number }>();
+  private char3d = new Map<string, { root: THREE.Object3D; face: THREE.Mesh[]; jaw?: THREE.Bone; head?: THREE.Bone; spine?: THREE.Bone; jawRest?: THREE.Quaternion; headRest?: THREE.Quaternion; mixer?: THREE.AnimationMixer; idle?: THREE.AnimationAction; talk?: THREE.AnimationAction; talking?: boolean; hips?: THREE.Bone; hipsRest?: THREE.Vector3; hipsRestQ?: THREE.Quaternion; facing?: { bone: THREE.Bone; rest: THREE.Quaternion }[]; nextBlink: number; mouth: number; shape: number; nextShape: number }>();
   private speaking: { id: string; until: number; mouthUntil: number; boundaries: boolean; audio?: boolean } | null = null;
   private flags = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-flags') ?? '[]'; } catch { return '[]'; } })()) as string[]);
   private asked = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-asked') ?? '[]'; } catch { return '[]'; } })()) as string[]);
@@ -1610,6 +1610,12 @@ export class Engine {
       node.rotation.set(0, 0, 0);
       node.traverse((o) => { o.userData.billboard = false; if ((o as THREE.Mesh).geometry?.type === 'CircleGeometry') o.visible = false; });
       g.add(node);
+      if (c.model) { // 3D people turn to face you
+        g.updateMatrixWorld(true);
+        const np = node.getWorldPosition(new THREE.Vector3());
+        const cp = this.camera.getWorldPosition(new THREE.Vector3()).setY(np.y);
+        node.lookAt(cp);
+      }
     }
     g.traverse((o) => { o.userData.noBillboard = true; });
     this.applyDarkness();
@@ -1884,6 +1890,7 @@ export class Engine {
         const mesh = o as THREE.Mesh;
         if (mesh.isMesh) {
           mesh.frustumCulled = false;
+          mesh.renderOrder = 2; // after the scene picture, so feet stepping back are never painted over
           if (mesh.morphTargetDictionary && 'Open' in mesh.morphTargetDictionary) entry.face.push(mesh);
           const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
           for (const mt of mats) { const sm = mt as THREE.MeshStandardMaterial; if (sm.alphaMap || sm.transparent) { sm.alphaTest = 0.12; sm.transparent = false; sm.depthWrite = true; sm.side = THREE.DoubleSide; } }
@@ -1901,6 +1908,8 @@ export class Engine {
         // keep them on their spot: some clips drift the hips around the floor
         const hips = Object.values(bones).find((b) => /hips$/i.test(b.name));
         if (hips) { entry.hips = hips; entry.hipsRest = hips.position.clone(); entry.hipsRestQ = hips.quaternion.clone(); }
+        // hips, spine, neck and head keep facing forward (gestures stay, turning away does not)
+        entry.facing = Object.values(bones).filter((b) => /(hips|spine\d*|neck|head)$/i.test(b.name)).map((b) => ({ bone: b, rest: b.quaternion.clone() }));
       }
       m.updateMatrixWorld(true);
       // lower the arms from the T-pose
@@ -1958,12 +1967,13 @@ export class Engine {
       }
       e.mixer.update(dt);
       if (e.hips && e.hipsRest) { e.hips.position.x = e.hipsRest.x; e.hips.position.z = e.hipsRest.z; }
-      if (e.hips?.parent && e.hipsRestQ) { // and facing the player: take out any turn around the vertical axis
-        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(e.hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
-        const d = e.hips.quaternion.clone().multiply(e.hipsRestQ.clone().invert());
+      for (const { bone, rest } of e.facing ?? []) { // take out any turn around the vertical axis
+        if (!bone.parent) continue;
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
+        const d = bone.quaternion.clone().multiply(rest.clone().invert());
         const p = up.multiplyScalar(up.x * d.x + up.y * d.y + up.z * d.z);
-        const twist = new THREE.Quaternion(p.x, p.y, p.z, d.w).normalize();
-        e.hips.quaternion.premultiply(twist.invert());
+        bone.quaternion.premultiply(new THREE.Quaternion(p.x, p.y, p.z, d.w).normalize().invert());
+        bone.updateMatrixWorld(true);
       }
     } else if (!e.head) { // model without bones: gentle sway of the whole person
       const m = e.root.children[e.root.children.length - 1];
