@@ -3080,7 +3080,7 @@ export class Engine {
     this.updateGlide(dt, t);
     for (const [i, sp] of this.artSparks.entries()) {
       const done = sp.flag ? this.flags.has(sp.flag) : this.state.discovered.includes(sp.id);
-      sp.node.visible = !done && !(this.state.zone === 'tomb' && this.tools.held !== 'lantern');
+      sp.node.visible = !done && !this.state.inspecting && !(this.state.zone === 'tomb' && this.tools.held !== 'lantern');
       const k = Math.max(0, Math.sin(t * 2.2 + i * 1.3));
       sp.node.scale.setScalar(sp.node.userData.size * (0.35 + k * 0.75));
       (sp.node.material as THREE.SpriteMaterial).opacity = 0.25 + k * 0.75;

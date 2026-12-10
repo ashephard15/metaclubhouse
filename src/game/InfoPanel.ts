@@ -141,13 +141,17 @@ export class InfoPanel {
       if (h > IMAGE_MAX_H) { h = IMAGE_MAX_H; w = h * aspect; }
       const frame = new THREE.Mesh(
         new THREE.PlaneGeometry(w, h),
-        new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: false }),
+        new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: false, transparent: true }),
       );
       frame.position.set(-w / 2, M / 2 - h / 2 - 0.02, 0);
       frame.userData.panelAction = { type: 'none' };
       const border = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.03, h + 0.03), new THREE.MeshBasicMaterial({ color: 0xd4a64a, fog: false }));
       border.position.z = -0.002;
       frame.add(border);
+      // cut-out pictures sit on warm parchment instead of black
+      const paper = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0xf1e2bf, toneMapped: false, fog: false }));
+      paper.position.z = -0.001;
+      frame.add(paper);
       this.imageMesh = frame;
       this.imageLeaf.add(frame);
     };
