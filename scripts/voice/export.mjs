@@ -53,6 +53,9 @@ for (const z of Object.values(ZONE_VIEWS)) for (const v of Object.values(z.views
   const [t, b] = s.action.slice(4).split('|');
   lines[sayKey(t, b)] = `${t}. ${b}`;
 }
+const hout = join(dir, 'hunt.mjs');
+await build({ entryPoints: ['src/data/hunt.ts'], bundle: true, format: 'esm', outfile: hout, logLevel: 'silent' });
+Object.assign(lines, (await import(pathToFileURL(hout).href)).HUNT_LINES);
 lines['hint-lantern-use'] = "It's too dark in here! Open your backpack and take out the Oil Lantern.";
 lines['hint-lantern-find'] = "It's too dark in here! Go back to the Clubhouse and find the Oil Lantern.";
 lines['already'] = "You already found this one! Great memory, explorer!";

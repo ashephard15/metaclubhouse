@@ -19,6 +19,7 @@ for (const c of CHARACTERS) {
     add(`t${i}`, t.say);
     (t.options ?? []).forEach((o, j) => add(`t${i}-o${j}`, o.say));
     if (t.done) add(`t${i}-done`, t.done);
+    if (t.progress) add(`t${i}-progress`, t.progress);
   });
   if (c.giftThanks) add('gift', c.giftThanks);
 }

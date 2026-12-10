@@ -269,6 +269,24 @@
   "character": "Dr. Hassan (Paleontologist)",
   "text": "We would be here a long time! Count the squares: 3 rows with 4 in each."
  },
+ "c-hassan-t4": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "I need sharp eyes! Six finds are peeking out of the sand around the dig: an ammonite, a fern fossil, a piece of fossil coral, a little clay ushabti, an ankh amulet and an Eye of Horus amulet. But first, go into the finds tent and take the dig tool kit from under my worktable. Never dig with bare hands! The list is in my field journal on the table."
+ },
+ "c-hassan-t4-done": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "All six finds! Fossils from an ancient sea and treasures from ancient Egypt, side by side. You are a real field scientist. Here are 4 deben and an Energy Bar!"
+ },
+ "c-hassan-t4-progress": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Keep searching! Look closely at the sand, the pit and the rocks. My field journal in the tent shows which finds you still need."
+ },
  "c-hassan-gift": {
   "voice": "bm_george",
   "speed": 0.95,

@@ -28,6 +28,8 @@ import { sayKey } from '../data/sayKey';
 import { MathBoard, BOARD_H } from './MathBoard';
 import { EnergyPickup, drawDeben } from './EnergyPickup';
 import { ScalePanel } from './ScalePanel';
+import { JournalPanel } from './JournalPanel';
+import { HUNT_FINDS, KIT_FLAG, HUNT_STARTED, HUNT_LINES, foundFlag } from '../data/hunt';
 import { ShopPanel } from './ShopPanel';
 import { SHOPS, type ShopItem } from '../data/shop';
 import { CHARACTERS, CLUES, LOCKS, charactersInZone, type Character, type MathVisual, type Topic } from '../data/characters';
@@ -120,6 +122,7 @@ export class Engine {
   private dialogue = new DialoguePanel();
   private board = new MathBoard();
   private scale = new ScalePanel();
+  private journal = new JournalPanel();
   private shop = new ShopPanel();
   private topicPage = 0;
   /** The buttons on screen right now: a topic, the gift, or 'more' (next page). */
@@ -132,7 +135,7 @@ export class Engine {
   /** Flat scene view (2D picture) currently shown, if this place uses pictures instead of 3D. */
   private view: { id: string; group: THREE.Group; mat: THREE.MeshBasicMaterial; img?: HTMLImageElement } | null = null;
   private viewImages = new Map<string, HTMLImageElement>();
-  private artSparks: { id: string; node: THREE.Sprite }[] = [];
+  private artSparks: { id: string; flag?: string; node: THREE.Sprite }[] = [];
   private mysteryNodes: THREE.Object3D[] = [];
   private sparkles: { step: MysteryStep; node: THREE.Object3D }[] = [];
   private puzzleState: { step: MysteryStep; q: number; cartouche: SymbolId[] } | null = null;
@@ -202,7 +205,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group);
     window.addEventListener('pagehide', () => this.claimPickups()); // never lose an earned Energy Bar
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
@@ -294,6 +297,7 @@ export class Engine {
     this.topicPage = 0;
     this.scale.hide();
     this.shop.hide();
+    this.journal.hide();
     this.claimPickups();
     this.stopVoice();
     this.characterNodes = [];
@@ -1007,6 +1011,16 @@ export class Engine {
       return;
     }
     if (action.startsWith('turn:')) { this.sfx.click(); this.showView(action.slice(5)); return; }
+    if (action === 'journal') { this.openJournal(); return; }
+    if (action === 'kit') {
+      if (this.flags.has(KIT_FLAG)) { this.say('Dig tool kit', HUNT_LINES['hunt-kit-again']); this.narrator.play('hunt-kit-again'); return; }
+      this.learn(KIT_FLAG);
+      this.sfx.fanfare();
+      this.say('Dig tool kit', HUNT_LINES['hunt-kit']);
+      this.narrator.play('hunt-kit');
+      return;
+    }
+    if (action.startsWith('hunt:')) { this.digUp(action.slice(5)); return; }
     if (action.startsWith('shop:')) { // goods on a stall: the seller greets you and shows the shop
       const c = CHARACTERS.find((x) => x.id === action.slice(5));
       const ti = c?.topics.findIndex((t) => t.shop) ?? -1;
@@ -1174,6 +1188,7 @@ export class Engine {
           const met = people.filter((c) => c.topics.some((_, i) => this.asked.has(`${c.id}:${i}`))).length;
           return [{ icon: met === people.length ? '✅' : '⬜', label: `Talk to ${people.map((c) => c.name).join(' and ')} (${met}/${people.length})`, done: met === people.length }];
         })(),
+        ...(this.flags.has(HUNT_STARTED) ? [{ icon: this.flags.has('dig-hunt') ? '✅' : '⛏️', label: `Dig-site search for Dr. Hassan: ${HUNT_FINDS.filter((f) => this.flags.has(foundFlag(f.id))).length} of ${HUNT_FINDS.length} finds${this.flags.has(KIT_FLAG) ? '' : ' (get the dig tool kit first)'}`, done: this.flags.has('dig-hunt') }] : []),
         { icon: '🪙', label: `Help people to earn deben, then shop at the market (you have ${st.deben})`, done: false },
         { icon: st.energy > 0 ? '✅' : '⬜', label: `Keep your energy up (${st.energy}/5, 🍬×${st.energyBars})`, done: st.energy > 0 },
         { icon: st.discovered.length === ARTIFACTS.length ? '✅' : '⬜', label: `Fill the whole backpack (${st.discovered.length}/${ARTIFACTS.length})`, done: st.discovered.length === ARTIFACTS.length },
@@ -1500,8 +1515,8 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
-    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen) {
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen && !this.journal.isOpen) {
       t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible), ...this.mysteryNodes);
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
@@ -1518,7 +1533,7 @@ export class Engine {
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
-      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction || o.userData.journalAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.mystery) return { kind: 'mystery', step: o.userData.mystery, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
@@ -1557,6 +1572,11 @@ export class Engine {
     if (hit.kind === 'club') { this.clubAction(hit.action); return; }
     if (hit.kind === 'spot') { this.goToSpot(hit.index); return; }
     if (hit.kind === 'mystery') { this.levelDesktopView(); this.openStep(hit.step); return; }
+    if (hit.kind === 'panel' && hit.object.userData.journalAction) {
+      const r = this.journal.action(hit.object);
+      if (r === 'close') { this.sfx.click(); this.journal.hide(); this.setState({ inspecting: null }); } else if (r === 'turn') this.sfx.click();
+      return;
+    }
     if (hit.kind === 'panel' && hit.object.userData.scaleAction) { this.scaleAction(hit.object); return; }
     if (hit.kind === 'panel' && hit.object.userData.shopAction) { this.shopAction(hit.object); return; }
     if (hit.kind === 'panel' && hit.object.userData.pickupAction) { this.collectPickup(hit.object.userData.pickupAction as EnergyPickup); return; }
@@ -1604,7 +1624,7 @@ export class Engine {
       const found = this.state.discovered.includes(hit.artifact.id);
       this.panel.open(hit.artifact, found);
       this.narrator.play(found ? 'already' : `artifact-${hit.artifact.id}`);
-      this.panel.placeInFront(pos, dir, !!hit.artifact.inspectImage);
+      this.panel.placeInFront(pos, dir, !!(hit.artifact.inspectImage || hit.artifact.cutout));
       this.sfx.click();
       this.pulse(src, 0.4, 60);
       this.setState({ inspecting: hit.artifact.id });
@@ -1683,7 +1703,7 @@ export class Engine {
     const S = (px: number) => (px / 1920) * W;
 
     const mat = new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, depthWrite: false });
-    const tex = this.textureLoader.load(`${BASE}assets/${v.image}`, (t) => { this.view && (this.view.img = t.image as HTMLImageElement); this.viewImages.set(v.image, t.image as HTMLImageElement); });
+    const tex = this.textureLoader.load(`${BASE}assets/${v.image}`, (t) => { this.view && (this.view.img = t.image as HTMLImageElement); this.viewImages.set(v.image, t.image as HTMLImageElement); for (const f of this.huntRedraws) f(); });
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
     mat.map = tex;
@@ -1734,6 +1754,49 @@ export class Engine {
       this.hubTargets.push(m);
     };
     v.spots.forEach(addSpot);
+    // dig-site search: finds poke out of the sand until you dig them up
+    this.huntNodes.clear();
+    this.huntRedraws = [];
+    if (this.state.zone === 'camp' && viewId === 'outside') {
+      for (const f of HUNT_FINDS) {
+        if (this.flags.has(foundFlag(f.id))) continue;
+        const [cx, by, hgt] = f.at;
+        const plane = new CanvasPlane(320, 320, S(hgt * 1.4));
+        const img = new Image();
+        const paint = () => img.complete && img.width && plane.draw((ctx, w, h) => {
+          // the find, tilted and half sunk in a little mound of sand
+          const s = Math.min((w * 0.8) / img.width, (h * 0.8) / img.height);
+          ctx.save(); ctx.translate(w / 2, h * 0.62); ctx.rotate(((cx % 7) - 3) * 0.06);
+          ctx.drawImage(img, (-img.width * s) / 2, (-img.height * s) / 2, img.width * s, img.height * s); ctx.restore();
+          const [sr, sg, sb] = this.sandColor(v.image, cx, by);
+          const g2 = ctx.createRadialGradient(w / 2, h * 0.86, 4, w / 2, h * 0.86, w * 0.48);
+          g2.addColorStop(0, `rgba(${sr},${sg},${sb},1)`); g2.addColorStop(0.6, `rgba(${sr},${sg},${sb},0.92)`); g2.addColorStop(1, `rgba(${sr},${sg},${sb},0)`);
+          ctx.fillStyle = g2; ctx.beginPath(); ctx.ellipse(w / 2, h * 0.88, w * 0.48, h * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(120,70,30,0.35)'; for (let d = 0; d < 9; d++) { ctx.beginPath(); ctx.arc(w * (0.2 + d * 0.075), h * (0.84 + ((d * 37) % 7) * 0.012), 3, 0, Math.PI * 2); ctx.fill(); }
+        });
+        img.onload = paint;
+        this.huntRedraws.push(paint);
+        img.src = `${BASE}assets/props/camp/${f.img}`;
+        plane.mesh.position.copy(P(cx, by - hgt * 0.62)).setZ((z += 0.002));
+        plane.mesh.userData.clubAction = `hunt:${f.id}`;
+        plane.mesh.renderOrder = 3;
+        g.add(plane.mesh);
+        this.labels.push(plane);
+        this.hubTargets.push(plane.mesh);
+        this.huntNodes.set(f.id, plane.mesh);
+      }
+    }
+    if (this.state.zone === 'camp' && viewId === 'tent') {
+      const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTexture(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+      spark.position.copy(P(990, 720)).setZ(0.2);
+      spark.renderOrder = 6;
+      spark.userData.size = S(110);
+      g.add(spark);
+      this.artSparks.push({ id: '', flag: KIT_FLAG, node: spark });
+      const jspark = spark.clone(); jspark.material = spark.material.clone(); jspark.position.copy(P(640, 560)).setZ(0.2); jspark.userData.size = S(90);
+      g.add(jspark);
+      this.artSparks.push({ id: '', flag: 'journal-read', node: jspark });
+    }
 
     // turn arrows at the edges, like a point-and-click adventure
     for (const side of ['left', 'right'] as const) {
@@ -2348,6 +2411,56 @@ export class Engine {
     }
   }
 
+  /** Dr. Hassan's field journal, opened in front of you. */
+  private openJournal() {
+    const { pos, dir } = this.headPose();
+    const fwd = dir.clone().setY(0).normalize();
+    const at = pos.clone().addScaledVector(fwd, 1.2);
+    at.y = pos.y - 0.1;
+    const hassan = CHARACTERS.find((c) => c.id === 'hassan');
+    const found = new Set(HUNT_FINDS.filter((f) => this.flags.has(foundFlag(f.id))).map((f) => f.id));
+    this.closePanel();
+    this.journal.open({ owner: hassan?.name ?? 'Dr. Hassan', kit: this.flags.has(KIT_FLAG), started: this.flags.has(HUNT_STARTED), found }, at, fwd, 0);
+    this.setState({ inspecting: 'journal' });
+    this.learn('journal-read');
+    this.sfx.click();
+  }
+
+  /** Dig out one of the finds around the dig site (needs the tool kit). */
+  private digUp(id: string) {
+    const f = HUNT_FINDS.find((x) => x.id === id);
+    if (!f || this.flags.has(foundFlag(id))) return;
+    if (!this.flags.has(KIT_FLAG)) { this.sfx.wrong(); this.say('Something is buried here!', HUNT_LINES['hunt-need-kit']); this.narrator.play('hunt-need-kit'); return; }
+    this.learn(foundFlag(id));
+    this.sfx.correct();
+    const node = this.huntNodes.get(id);
+    if (node) { node.visible = false; this.hubTargets = this.hubTargets.filter((m) => m !== node); }
+    const left = HUNT_FINDS.filter((x) => !this.flags.has(foundFlag(x.id))).length;
+    this.say(`You found: ${f.name}!`, `${f.fact}\n\n${left ? `${left} more to find. Your list is in Dr. Hassan's field journal.` : HUNT_LINES['hunt-all']}`);
+    this.narrator.play(`hunt-${id}`);
+  }
+
+  private huntNodes = new Map<string, THREE.Object3D>();
+  private huntRedraws: (() => void)[] = [];
+  private sandPx = new Map<string, Uint8ClampedArray>();
+  /** The colour of the ground in a scene picture around a point (so buried finds sit in matching sand). */
+  private sandColor(image: string, x: number, y: number): [number, number, number] {
+    const im = this.viewImages.get(image);
+    if (!im) return [206, 140, 80];
+    let px = this.sandPx.get(image);
+    if (!px) {
+      const c = document.createElement('canvas'); c.width = 192; c.height = 108;
+      const cx = c.getContext('2d', { willReadFrequently: true })!; cx.drawImage(im, 0, 0, 192, 108);
+      px = cx.getImageData(0, 0, 192, 108).data; this.sandPx.set(image, px);
+    }
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let dx = -3; dx <= 3; dx++) for (const dy of [0, 1, 2]) {
+      const qx = Math.min(191, Math.max(0, Math.round(x / 10) + dx)), qy = Math.min(107, Math.max(0, Math.round(y / 10) + dy));
+      const i = (qy * 192 + qx) * 4; r += px[i]; g += px[i + 1]; b += px[i + 2]; n++;
+    }
+    return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+  }
+
   /** Energy Bars and deben float next to each other until clicked. */
   private offerReward(r: { energyBars?: number; deben?: number }) {
     if (r.energyBars) this.offerEnergyBars(r.energyBars);
@@ -2516,6 +2629,25 @@ export class Engine {
     this.asked.add(`${c.id}:${i}`);
     try { localStorage.setItem('time-explorers-asked', JSON.stringify([...this.asked])); } catch { /* storage unavailable */ }
     if (t.shop && SHOPS[t.shop]) { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openShop(c, t.shop); return; }
+    if (t.game === 'hunt' && !(t.sets && this.flags.has(t.sets))) {
+      const all = HUNT_FINDS.every((f) => this.flags.has(foundFlag(f.id)));
+      if (all) {
+        this.learn(t.sets);
+        if (t.reward) this.offerReward(t.reward);
+        this.sfx.fanfare();
+        this.showTopics(c, t.done ?? 'Thank you!');
+        this.speakAs(c, `t${i}-done`, t.done ?? '');
+      } else if (this.flags.has(HUNT_STARTED)) {
+        const n = HUNT_FINDS.filter((f) => this.flags.has(foundFlag(f.id))).length;
+        this.showTopics(c, `${t.progress} (Found ${n} of ${HUNT_FINDS.length}.)`);
+        this.speakAs(c, `t${i}-progress`, t.progress ?? '');
+      } else {
+        this.learn(HUNT_STARTED);
+        this.showTopics(c, t.say);
+        this.speakAs(c, `t${i}`, t.say);
+      }
+      return;
+    }
     if (t.game === 'scale' && !(t.sets && this.flags.has(t.sets))) { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openScale(c, t, i); return; }
     if (t.options && !(t.sets && this.flags.has(t.sets))) {
       this.pendingTask = i;
@@ -2686,6 +2818,7 @@ export class Engine {
     this.board.hide();
     this.scale.hide();
     this.shop.hide();
+    this.journal.hide();
     this.stopVoice();
     this.phone.hide();
     this.tablet.hide();
@@ -2806,6 +2939,7 @@ export class Engine {
     this.puzzle.setHovered(panelHovers[0] ?? null);
     this.board.setHovered(panelHovers[0] ?? null);
     this.scale.setHovered(panelHovers[0] ?? null);
+    this.journal.setHovered(panelHovers[0] ?? null);
     this.shop.setHovered(panelHovers[0] ?? null);
     for (const p of this.pickups) p.setHovered(p.plane.mesh === panelHovers[0]);
 
@@ -2913,6 +3047,7 @@ export class Engine {
     this.puzzle.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.board.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.scale.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.journal.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.shop.setHovered(hit?.kind === 'panel' ? hit.object : null);
     for (const p of this.pickups) p.setHovered(hit?.kind === 'panel' && p.plane.mesh === hit.object);
     // what glows: the thing pointed at (all of the Time Portal's pieces glow together)
@@ -2944,7 +3079,7 @@ export class Engine {
     for (const p of this.portalNodes) p.swirl.rotation.z = -t * 1.2;
     this.updateGlide(dt, t);
     for (const [i, sp] of this.artSparks.entries()) {
-      const done = this.state.discovered.includes(sp.id);
+      const done = sp.flag ? this.flags.has(sp.flag) : this.state.discovered.includes(sp.id);
       sp.node.visible = !done && !(this.state.zone === 'tomb' && this.tools.held !== 'lantern');
       const k = Math.max(0, Math.sin(t * 2.2 + i * 1.3));
       sp.node.scale.setScalar(sp.node.userData.size * (0.35 + k * 0.75));

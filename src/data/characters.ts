@@ -23,8 +23,10 @@ export interface Topic {
   /** Reward for asking (or for the correct answer). */
   reward?: { energyBars?: number; deben?: number };
   /** Opens a hands-on activity instead of answer buttons; `done` is what they say when you finish it. */
-  game?: 'scale';
+  game?: 'scale' | 'hunt';
   done?: string;
+  /** For a search: what they say while you are still looking. */
+  progress?: string;
   /** Opens this person's shop (see data/shop.ts) after they answer. */
   shop?: string;
   /** STEM tag shown in the tablet's clue list. */
@@ -196,6 +198,12 @@ export const CHARACTERS: Character[] = [
           { text: '12 days', correct: true, say: 'Exactly right! 3 rows of 4 squares is 12 squares, so 12 days of careful digging. Here are 3 deben, my friend.' },
           { text: '34 days', say: 'We would be here a long time! Count the squares: 3 rows with 4 in each.' },
         ],
+      },
+      {
+        ask: 'Can I help you search the dig?', subject: 'Science', game: 'hunt', sets: 'dig-hunt', reward: { deben: 4, energyBars: 1 },
+        say: 'I need sharp eyes! Six finds are peeking out of the sand around the dig: an ammonite, a fern fossil, a piece of fossil coral, a little clay ushabti, an ankh amulet and an Eye of Horus amulet. But first, go into the finds tent and take the dig tool kit from under my worktable. Never dig with bare hands! The list is in my field journal on the table.',
+        progress: 'Keep searching! Look closely at the sand, the pit and the rocks. My field journal in the tent shows which finds you still need.',
+        done: 'All six finds! Fossils from an ancient sea and treasures from ancient Egypt, side by side. You are a real field scientist. Here are 4 deben and an Energy Bar!',
       },
     ],
     giftThanks: 'A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!',

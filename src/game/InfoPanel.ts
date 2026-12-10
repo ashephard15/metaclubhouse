@@ -71,7 +71,7 @@ export class InfoPanel {
     this.feedback = alreadyFound ? 'already' : 'ask';
     this.buttons.forEach((b) => (b.mesh.visible = true));
     this.group.visible = true;
-    this.setImage(a.inspectImage);
+    this.setImage(a.inspectImage ?? (a.cutout ? `cutouts/${a.cutout}` : undefined)); // every treasure shows its picture
     this.redraw();
   }
 
