@@ -109,9 +109,9 @@ export class Engine {
   private hubItems = new Map<string, THREE.Object3D>();
   /** Twinkles on the things you can pick up in the Clubhouse, so they stand out. */
   private hubGlows = new Map<string, THREE.Sprite>();
-  private hubStatus: CanvasPlane | null = null;
-  private hubGo: CanvasPlane | null = null;
-  private hubBag: CanvasPlane | null = null;
+  private hubArt: HubArtPiece[] = [];
+  private hubSwirl: THREE.Mesh | null = null;
+  private bagPage = 0;
   private hubGroup: THREE.Group | null = null;
   private hubSize: { w: number; h: number; d: number } | null = null;
   private hubCalibrated = false;
@@ -306,7 +306,8 @@ export class Engine {
     this.glide = null;
     this.charViews.clear();
     this.speaking = null;
-    this.hubStatus = this.hubGo = this.hubBag = null;
+    this.hubArt = [];
+    this.hubSwirl = null;
     this.hubTargets = [];
     this.hubGroup = null;
     this.hubGlows.clear();
@@ -620,38 +621,34 @@ export class Engine {
   }
 
   /**
-   * Clubhouse hub: the concept picture fills the view when the game starts (eye level, looking ahead).
-   * Objects in it are clickable: Tools & Menu buttons, Mission Jar, How to Play, Time Portal, geocache chest,
-   * backpack, and the desk items, which are separate pictures so they can be picked up.
+   * Clubhouse hub, built from separate painted pieces on the empty treehouse room: logo, status panel,
+   * Tools & Menu board, Mission Jar, How to Play board, mission scroll, Time Portal, geocache chest,
+   * backpack and the Adventure Loop. The game writes all the words, so they stay sharp and editable.
+   * Everything is clickable and glows gold when you point at it. Laid out on a 1920 × 1080 picture.
    */
   private spawnHub() {
-    const IMG = { w: 1405, h: 767, ox: 12, oy: 20 }; // picture size and its offset in the original concept image
-    const D = 5;
+    const VW = 1920, VH = 1080, D = 5;
     const H = 2 * D * Math.tan(THREE.MathUtils.degToRad(35)); // fills the 70° desktop view vertically
-    const W = (H * IMG.w) / IMG.h;
+    const W = (H * VW) / VH;
     const hub = new THREE.Group();
     hub.position.set(SPAWN.x, 1.6, SPAWN.z - D);
     this.dynamicGroup.add(hub);
     this.hubGroup = hub;
     this.hubSize = { w: W, h: H, d: D };
     this.hubCalibrated = false;
-    // px (original concept coordinates) -> local position on the picture
-    const P = (x: number, y: number) => new THREE.Vector2(((x - IMG.ox) / IMG.w - 0.5) * W, (0.5 - (y - IMG.oy) / IMG.h) * H);
-    const S = (px: number) => (px / IMG.w) * W;
+    this.hubArt = [];
+    const P = (x: number, y: number) => new THREE.Vector2((x / VW - 0.5) * W, (0.5 - y / VH) * H);
+    const S = (px: number) => (px / VW) * W;
 
-    // Soft edges so the picture blends into the treehouse all around
+    // the empty room, with soft edges so it blends into the treehouse all around
     const fade = document.createElement('canvas');
     fade.width = fade.height = 256;
     const fc = fade.getContext('2d')!;
     fc.fillStyle = '#000'; fc.fillRect(0, 0, 256, 256);
-    const edge = 14;
-    for (let i = 0; i < edge; i++) {
-      const v = Math.round((i / edge) * 255);
-      fc.strokeStyle = `rgb(${v},${v},${v})`;
-      fc.strokeRect(i + 0.5, i + 0.5, 255 - i * 2, 255 - i * 2);
-    }
+    const edge = 10;
+    for (let i = 0; i < edge; i++) { const v = Math.round((i / edge) * 255); fc.strokeStyle = `rgb(${v},${v},${v})`; fc.strokeRect(i + 0.5, i + 0.5, 255 - i * 2, 255 - i * 2); }
     fc.fillStyle = '#fff'; fc.fillRect(edge, edge, 256 - edge * 2, 256 - edge * 2);
-    const tex = this.textureLoader.load(`${BASE}assets/props/clubhouse-hub.jpg`);
+    const tex = this.textureLoader.load(`${BASE}assets/gui/hub-room.jpg`);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
     const bg = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, alphaMap: new THREE.CanvasTexture(fade), transparent: true, toneMapped: false, fog: false, depthWrite: false }));
@@ -659,102 +656,248 @@ export class Engine {
     hub.add(bg);
 
     let z = 0.01;
-    const overlay = (x0: number, y0: number, x1: number, y1: number, plane: THREE.Mesh) => {
+    const place = (x0: number, y0: number, x1: number, y1: number, m: THREE.Object3D) => {
       const c = P((x0 + x1) / 2, (y0 + y1) / 2);
-      plane.position.set(c.x, c.y, (z += 0.002));
-      plane.renderOrder = 2;
-      hub.add(plane);
-      return plane;
+      m.position.set(c.x, c.y, (z += 0.003));
+      m.renderOrder = 2;
+      hub.add(m);
+      return m;
     };
-    const hit = (x0: number, y0: number, x1: number, y1: number, action: string) => {
+    const hit = (x0: number, y0: number, x1: number, y1: number, action: string, hoverDraw?: (h: boolean) => void) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(S(x1 - x0), S(y1 - y0)), new THREE.MeshBasicMaterial({ visible: false }));
-      if (action === 'portal') m.userData.portal = 'mission';
-      else m.userData.clubAction = action;
-      overlay(x0, y0, x1, y1, m);
+      m.userData.clubAction = action;
+      if (hoverDraw) m.userData.hoverDraw = hoverDraw;
+      place(x0, y0, x1, y1, m);
       this.hubTargets.push(m);
+      return m;
+    };
+    /** A painted piece: its picture is drawn into a canvas (with room for the hover glow) plus any words on it. */
+    const art = (x0: number, y0: number, x1: number, y1: number, paint: HubPaint, opts: { action?: string; portal?: boolean; px?: number } = {}) => {
+      const bw = x1 - x0, bh = y1 - y0, pad = Math.round(Math.min(bw, bh) * 0.08);
+      const pw = bw + pad * 2, ph = bh + pad * 2;
+      const cw = Math.min(opts.px ?? 1024, Math.round(pw * 1.6)), ch = Math.round((cw * ph) / pw);
+      const plane = new CanvasPlane(cw, ch, S(pw));
+      const a: HubArtPiece = { plane, paint, hov: false, row: -1, inner: { x: (pad / pw) * cw, y: (pad / ph) * ch, w: (bw / pw) * cw, h: (bh / ph) * ch } };
+      place(x0 - pad, y0 - pad, x1 + pad, y1 + pad, plane.mesh);
+      if (opts.action) plane.mesh.userData.clubAction = opts.action;
+      if (opts.portal) plane.mesh.userData.portal = 'mission';
+      if (opts.action || opts.portal) {
+        plane.mesh.userData.hoverDraw = (h: boolean) => { a.hov = h; this.paintHubArt(a); };
+        this.hubTargets.push(plane.mesh);
+      }
+      this.hubArt.push(a);
+      this.labels.push(plane);
+      return a;
     };
 
-    // Clickable spots in the picture
-    hit(30, 205, 180, 262, 'menu:backpack');
-    hit(30, 262, 180, 318, 'menu:magnifier');
-    hit(30, 318, 180, 376, 'menu:tablet');
-    hit(30, 376, 180, 433, 'menu:phone');
-    hit(30, 433, 180, 495, 'menu:energy');
-    hit(340, 160, 492, 290, 'clues');
-    hit(560, 188, 800, 545, 'jar');
-    hit(776, 158, 972, 415, 'howto');
-    hit(975, 150, 1218, 480, 'portal');
-    hit(1080, 360, 1250, 485, 'portal');
-    hit(1270, 360, 1405, 510, 'chest');
-    hit(12, 31, 188, 157, 'about');
-    hit(204, 25, 435, 91, 'status');
-    hit(599, 36, 841, 135, 'sign');
-    hit(1241, 36, 1417, 163, 'mission');
-    hit(945, 42, 1005, 119, 'item:oil-lantern');
-    hit(242, 245, 303, 305, 'globe');
-    hit(281, 355, 380, 404, 'item:explorer-tablet');
-    hit(237, 530, 330, 585, 'item:magnifying-glass');
-    hit(12, 662, 155, 767, 'book');
-    hit(325, 678, 978, 787, 'loop');
-    hit(1060, 495, 1405, 780, 'backpack');
+    // ---- top row: logo, hearts & energy, mission scroll ----
+    art(14, 6, 344, 227, (ctx, r, hov) => this.guiDraw(ctx, 'logo', r, hov), { action: 'about' });
+    art(356, 14, 886, 231, (ctx, r, hov) => {
+      const st = this.state;
+      const R = (fx: number, fy: number) => [r.x + fx * r.w, r.y + fy * r.h] as const;
+      // the explorer's portrait sits in the frame's round window
+      const [hx0, hy0] = R(0.086, 0.197), [hx1] = R(0.332, 0);
+      const rad = (hx1 - hx0) / 2, cx = hx0 + rad, cy = hy0 + (0.799 - 0.197) * r.h / 2;
+      const face = this.guiImg('portrait');
+      if (face?.complete && face.width) {
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, rad * 1.06, 0, Math.PI * 2); ctx.clip();
+        const fw = rad * 2.62, fh = (fw * face.height) / face.width;
+        ctx.drawImage(face, cx - fw / 2, cy - fh * 0.5, fw, fh);
+        ctx.restore();
+      }
+      this.guiDraw(ctx, 'status-panel', r, hov);
+      // hearts in their carved slots
+      const slots = [0.4118, 0.5193, 0.6253, 0.7313, 0.8373];
+      slots.forEach((fx, i) => {
+        const im = this.guiImg(i < st.hearts ? 'heart-full' : 'heart-empty');
+        if (!im?.complete || !im.width) return;
+        const sw = 0.078 * r.w, sh = 0.31 * r.h, s = Math.min(sw / im.width, sh / im.height) * 0.92;
+        const [x, y] = R(fx + 0.0405, 0.41);
+        ctx.drawImage(im, x - (im.width * s) / 2, y - (im.height * s) / 2, im.width * s, im.height * s);
+      });
+      // energy meter
+      const [ex0, ey0] = R(0.47, 0.66), [ex1, ey1] = R(0.925, 0.765);
+      const full = ((ex1 - ex0) * st.energy) / 5;
+      if (full > 0) {
+        const g = ctx.createLinearGradient(0, ey0, 0, ey1); g.addColorStop(0, '#b8f56a'); g.addColorStop(0.5, '#5ccf3a'); g.addColorStop(1, '#2f8f25');
+        ctx.fillStyle = g; roundRect(ctx, ex0, ey0, full, ey1 - ey0, (ey1 - ey0) / 2); ctx.fill();
+      }
+      hubText(ctx, `${st.energy} / 5`, (ex0 + ex1) / 2, (ey0 + ey1) / 2, ex1 - ex0, (ey1 - ey0) * 0.75, '#fff8e1', true);
+      const [rx, ry] = R(0.205, 0.875);
+      hubText(ctx, 'EXPLORER', rx, ry, 0.2 * r.w, 0.075 * r.h, '#fff3d0', true);
+    }, { action: 'status' });
+    art(600, 226, 886, 290, (ctx, r, hov) => {
+      this.guiDraw(ctx, 'dialogue-box', r, hov);
+      const st = this.state, cy = r.y + r.h / 2, ih = r.h * 0.62;
+      const bar = this.guiImg('icon-energy-bar');
+      if (bar?.complete && bar.width) ctx.drawImage(bar, r.x + r.w * 0.07, cy - ih / 2, (ih * bar.width) / bar.height, ih);
+      hubText(ctx, `× ${st.energyBars}`, r.x + r.w * 0.3, cy, r.w * 0.16, r.h * 0.48, '#fff8e1', true);
+      drawDeben(ctx, r.x + r.w * 0.5, cy, ih * 0.42);
+      hubText(ctx, `${st.deben} deben`, r.x + r.w * 0.72, cy, r.w * 0.34, r.h * 0.48, '#ffd36b', true);
+    }, { action: 'status' });
+    art(1560, 10, 1906, 261, (ctx, r, hov) => {
+      this.guiDraw(ctx, 'mission-scroll', r, hov);
+      const z = this.currentMission(), all = artifactsInZone(z), got = all.filter((x) => this.state.discovered.includes(x.id)).length;
+      const L = r.x + r.w * 0.17, M = r.w * 0.6;
+      hubText(ctx, 'Your Mission:', L, r.y + r.h * 0.2, M, r.h * 0.11, '#5a2e0c', true, 'left');
+      hubText(ctx, ZONES[z].name, L, r.y + r.h * 0.38, M, r.h * 0.12, '#7a2a10', true, 'left');
+      hubWrap(ctx, ZONES[z].subtitle, L, r.y + r.h * 0.53, M, r.h * 0.075, '#4a2a12', 2);
+      hubText(ctx, `Treasures found: ${got} of ${all.length}`, L, r.y + r.h * 0.8, M, r.h * 0.075, '#3a5a1a', true, 'left');
+    }, { action: 'mission' });
 
-    // Desk items you can pick up (their own pictures, so they disappear when collected)
+    // ---- Tools & Menu board ----
+    const MENU: [string, string, string, string][] = [
+      ['menu:backpack', 'icon-backpack', 'Backpack', 'Your treasures'],
+      ['menu:magnifier', 'icon-magnifier', 'Magnifying Glass', 'Inspect items'],
+      ['menu:tablet', 'icon-tablet', 'Tablet', 'Look up info'],
+      ['menu:phone', 'icon-phone', 'Phone', 'Call friends'],
+      ['menu:energy', 'icon-energy-bar', 'Energy Bar', 'Restores energy'],
+    ];
+    const rowsY = [0.328, 0.446, 0.566, 0.684, 0.802];
+    const BX0 = 14, BY0 = 248, BX1 = 284, BY1 = 671;
+    const board = art(BX0, BY0, BX1, BY1, (ctx, r, hov) => {
+      this.guiDraw(ctx, 'menu-board', r, hov);
+      hubText(ctx, 'Tools & Menu', r.x + r.w / 2, r.y + r.h * 0.14, r.w * 0.66, r.h * 0.055, '#5a2e0c', true);
+      MENU.forEach(([, icon, title, sub], i) => {
+        const cy = r.y + rowsY[i] * r.h, x0 = r.x + 0.158 * r.w, x1 = r.x + 0.824 * r.w, hh = 0.09 * r.h;
+        if (board.row === i) {
+          ctx.save(); ctx.shadowColor = 'rgba(255,215,90,1)'; ctx.shadowBlur = hh * 0.5;
+          ctx.strokeStyle = '#ffe28a'; ctx.lineWidth = hh * 0.09; roundRect(ctx, x0, cy - hh / 2, x1 - x0, hh, hh / 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,230,150,0.35)'; ctx.fill(); ctx.restore();
+        }
+        const im = this.guiImg(icon);
+        const isz = hh * 0.86;
+        if (im?.complete && im.width) { const s = isz / Math.max(im.width, im.height); ctx.drawImage(im, x0 + hh * 0.18, cy - (im.height * s) / 2, im.width * s, im.height * s); }
+        const tx = x0 + hh * 0.18 + isz + hh * 0.12, tw = x1 - tx - hh * 0.2;
+        const label = i === 4 ? `${title} ×${this.state.energyBars}` : title;
+        hubText(ctx, label, tx, cy - hh * 0.14, tw, hh * 0.34, '#3a1f0a', true, 'left');
+        hubText(ctx, sub, tx, cy + hh * 0.24, tw, hh * 0.24, '#6a4422', false, 'left');
+      });
+    });
+    MENU.forEach(([action], i) => {
+      const cy = BY0 + rowsY[i] * (BY1 - BY0), hh = 0.09 * (BY1 - BY0) * 1.15;
+      hit(BX0 + 0.15 * (BX1 - BX0), cy - hh / 2, BX0 + 0.83 * (BX1 - BX0), cy + hh / 2, action, (h) => { board.row = h ? i : board.row === i ? -1 : board.row; this.paintHubArt(board); });
+    });
+
+    // ---- Mission Jar on the pedestal ----
+    art(795, 268, 1125, 702, (ctx, r, hov) => {
+      this.guiDraw(ctx, 'mission-jar', r, hov);
+      hubText(ctx, 'Mission Jar', r.x + r.w / 2, r.y + r.h * 0.635, r.w * 0.7, r.h * 0.075, '#5a2e0c', true);
+      hubText(ctx, 'Choose a Mission!', r.x + r.w / 2, r.y + r.h * 0.71, r.w * 0.66, r.h * 0.045, '#8a4a1a', true);
+    }, { action: 'jar' });
+
+    // ---- How to Play ----
+    const HOW = ['Grab a mission from the jar.', 'Travel through the Time Portal.', 'Find clues & solve questions.', 'Collect treasures in your backpack!', 'Eat an Energy Bar when tired!'];
+    art(1150, 215, 1450, 576, (ctx, r, hov) => {
+      this.guiDraw(ctx, 'howto-board', r, hov);
+      hubText(ctx, 'How to Play', r.x + r.w * 0.5, r.y + r.h * 0.165, r.w * 0.6, r.h * 0.07, '#ffe7b0', true);
+      [0.345, 0.474, 0.6, 0.725, 0.855].forEach((fy, i) => {
+        const cy = r.y + fy * r.h;
+        hubText(ctx, `${i + 1}`, r.x + 0.177 * r.w, cy, r.w * 0.08, r.h * 0.06, '#7a3a10', true);
+        hubWrap(ctx, HOW[i], r.x + 0.265 * r.w, cy - r.h * 0.026, r.w * 0.58, r.h * 0.033, '#3a1f0a', 2, true);
+      });
+    }, { action: 'howto' });
+
+    // ---- Time Portal: a slowly turning swirl inside the stone arch, and the Go! button ----
+    const swirlTex = this.textureLoader.load(`${BASE}assets/gui/portal-swirl.webp`);
+    swirlTex.colorSpace = THREE.SRGBColorSpace;
+    const swirl = new THREE.Mesh(new THREE.CircleGeometry(S(150), 48), new THREE.MeshBasicMaterial({ map: swirlTex, transparent: true, toneMapped: false, fog: false, depthWrite: false }));
+    swirl.userData.portal = 'mission';
+    place(1520, 375, 1820, 675, swirl);
+    this.hubTargets.push(swirl);
+    this.hubSwirl = swirl;
+    art(1440, 290, 1910, 776, (ctx, r, hov) => this.guiDraw(ctx, 'portal-arch', r, hov), { portal: true });
+    art(1500, 770, 1830, 885, (ctx, r, hov) => {
+      this.guiDraw(ctx, hov ? 'btn-menu-hover' : 'btn-menu', r, false);
+      const sw = this.guiImg('portal-swirl'), isz = r.h * 0.5;
+      if (sw?.complete && sw.width) ctx.drawImage(sw, r.x + r.w * 0.19 - isz / 2, r.y + r.h * 0.5 - isz / 2, isz, isz);
+      hubText(ctx, 'Go!', r.x + r.w * 0.6, r.y + r.h * 0.36, r.w * 0.5, r.h * 0.22, '#fff3c4', true);
+      hubText(ctx, `➜ ${ZONES[this.currentMission()].name}`, r.x + r.w * 0.6, r.y + r.h * 0.62, r.w * 0.56, r.h * 0.17, '#ffe7b0', true);
+    }, { portal: true });
+
+    // ---- geocache chest ----
+    art(1310, 840, 1530, 1050, (ctx, r, hov) => {
+      const ready = this.chestReady;
+      const ch = { x: r.x, y: r.y + r.h * 0.22, w: r.w, h: r.h * 0.78 };
+      this.guiDraw(ctx, ready ? 'chest-open' : 'chest-closed', ch, hov);
+      ctx.fillStyle = 'rgba(40,24,12,0.88)'; roundRect(ctx, r.x + r.w * 0.12, r.y, r.w * 0.76, r.h * 0.17, r.h * 0.085); ctx.fill();
+      hubText(ctx, 'Geocache!', r.x + r.w / 2, r.y + r.h * 0.088, r.w * 0.7, r.h * 0.11, '#ffd36b', true);
+      if (ready) { const b = this.guiImg('alert-badge'), bs = r.w * 0.2; if (b?.complete && b.width) ctx.drawImage(b, r.x + r.w * 0.8, r.y + r.h * 0.2, bs, bs); }
+    }, { action: 'chest' });
+
+    // ---- backpack with the latest finds ----
+    art(14, 690, 314, 964, (ctx, r, hov) => {
+      const st = this.state;
+      this.guiDraw(ctx, 'backpack-panel', r, hov);
+      hubText(ctx, `Backpack (${st.discovered.length}/${ARTIFACTS.length})`, r.x + r.w / 2, r.y + r.h * 0.212, r.w * 0.44, r.h * 0.07, '#5a2e0c', true);
+      const found = st.discovered.map((id) => ARTIFACTS.find((x) => x.id === id)).filter((x): x is Artifact => !!x);
+      const pages = Math.max(1, Math.ceil(found.length / 9));
+      this.bagPage = ((this.bagPage % pages) + pages) % pages;
+      const page = found.slice(this.bagPage * 9, this.bagPage * 9 + 9);
+      [0.315, 0.5, 0.684].forEach((fx, c) => [0.388, 0.575, 0.755].forEach((fy, rr) => {
+        const a = page[rr * 3 + c];
+        const img = a && this.thumb(a);
+        if (!img || !img.complete || !img.width) return;
+        const sw = r.w * 0.14, sh = r.h * 0.15, s = Math.min(sw / img.width, sh / img.height);
+        ctx.drawImage(img, r.x + fx * r.w - (img.width * s) / 2, r.y + fy * r.h - (img.height * s) / 2, img.width * s, img.height * s);
+      }));
+      if (pages > 1) hubText(ctx, `${this.bagPage + 1}/${pages}`, r.x + r.w / 2, r.y + r.h * 0.9, r.w * 0.2, r.h * 0.06, '#fff3d0', true);
+    }, { action: 'backpack' });
+    art(70, 966, 128, 1018, (ctx, r, hov) => this.guiDraw(ctx, 'arrow-left', r, hov), { action: 'bag:prev', px: 256 });
+    art(200, 966, 258, 1018, (ctx, r, hov) => this.guiDraw(ctx, 'arrow-right', r, hov), { action: 'bag:next', px: 256 });
+
+    // ---- The Adventure Loop ----
+    const LOOP: [string, string][] = [['mission-jar', 'Choose'], ['portal-swirl', 'Travel'], ['icon-magnifier', 'Find Clues'], ['?', 'Answer'], ['icon-backpack', 'Collect'], ['icon-energy-bar', 'Energy'], ['★', 'Learn!']];
+    art(560, 836, 1280, 1075, (ctx, r, hov) => {
+      this.guiDraw(ctx, 'adventure-loop', r, hov);
+      hubText(ctx, 'The Adventure Loop', r.x + r.w * 0.502, r.y + r.h * 0.2, r.w * 0.36, r.h * 0.12, '#5a2e0c', true);
+      [0.1445, 0.263, 0.381, 0.499, 0.617, 0.734, 0.861].forEach((fx, i) => {
+        const [icon, cap] = LOOP[i];
+        const cx = r.x + fx * r.w, cy = r.y + 0.572 * r.h, rad = r.w * (i === 6 ? 0.05 : 0.04);
+        if (icon === '?' || icon === '★') hubText(ctx, icon, cx, icon === '★' ? cy - rad * 0.25 : cy, rad * 1.6, icon === '★' ? rad * 1.1 : rad * 1.4, icon === '?' ? '#b8741a' : '#e9a920', true);
+        else { const im = this.guiImg(icon); if (im?.complete && im.width) { const s = (rad * 1.5) / Math.max(im.width, im.height); ctx.drawImage(im, cx - (im.width * s) / 2, cy - (im.height * s) / 2, im.width * s, im.height * s); } }
+        hubText(ctx, cap, cx, i === 6 ? cy + rad * 0.5 : r.y + r.h * 0.78, r.w * (i === 6 ? 0.075 : 0.1), r.h * 0.065, '#4a2a12', true);
+      });
+    }, { action: 'loop' });
+
+    // books on the shelf
+    hit(544, 395, 738, 470, 'book');
+
+    // ---- things to pick up, placed around the room (they disappear when collected) ----
+    const SPOTS: Record<string, [number, number, number, number, string]> = {
+      'oil-lantern': [335, 515, 412, 650, 'gui/icon-lantern.webp'],
+      'explorer-compass': [425, 588, 498, 652, 'gui/icon-compass.webp'],
+      'explorer-tablet': [508, 590, 636, 652, 'gui/icon-tablet.webp'],
+      'hub-ammonite': [648, 596, 738, 652, 'props/hub/ammonite.png'],
+      'hub-figurine': [598, 472, 655, 556, 'props/hub/idol.png'],
+      'magnifying-glass': [400, 702, 500, 795, 'gui/icon-magnifier.webp'],
+      'hub-coin': [700, 655, 768, 715, 'props/hub/coin.png'],
+      'hub-key': [1146, 655, 1222, 712, 'props/hub/key.png'],
+      'time-map': [1212, 588, 1330, 652, 'props/hub/mapfrag.png'],
+    };
     for (const a of artifactsInZone('treehouse')) {
-      if (!a.hub || this.state.discovered.includes(a.id)) continue;
-      const [x0, y0, x1, y1] = a.hub.box;
-      const t = this.textureLoader.load(`${BASE}assets/props/hub/${a.hub.img}.png`);
+      const sp = SPOTS[a.id];
+      if (!sp || this.state.discovered.includes(a.id)) continue;
+      const [x0, y0, x1, y1, img] = sp;
+      const t = this.textureLoader.load(`${BASE}assets/${img}`, (tt) => {
+        // keep the picture's own shape inside its spot
+        const im = tt.image as HTMLImageElement, bw = x1 - x0, bh = y1 - y0;
+        const s = Math.min(bw / im.width, bh / im.height);
+        m.scale.set((im.width * s) / bw, (im.height * s) / bh, 1);
+        m.position.y = P(0, y1 - (im.height * s) / 2).y; // sits on the surface
+      });
       t.colorSpace = THREE.SRGBColorSpace;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(S(x1 - x0), S(y1 - y0)), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, fog: false, depthWrite: false }));
       m.userData.artifact = a;
-      overlay(x0, y0, x1, y1, m);
+      place(x0, y0, x1, y1, m);
       this.hubItems.set(a.id, m);
       const tw = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTexture(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
-      { const q = P(x1 - (x1 - x0) * 0.2, y0 + (y1 - y0) * 0.2); tw.position.set(q.x, q.y, 0.3); }
-      tw.userData.size = S(Math.max(60, Math.min(x1 - x0, y1 - y0) * 0.7));
+      { const q = P(x1 - (x1 - x0) * 0.2, y0 + (y1 - y0) * 0.25); tw.position.set(q.x, q.y, 0.3); }
+      tw.userData.size = S(Math.max(60, Math.min(x1 - x0, y1 - y0) * 0.8));
       tw.renderOrder = 8;
       hub.add(tw);
       this.hubGlows.set(a.id, tw);
     }
-
-    // Live overlays painted in the picture's style
-    this.hubStatus = new CanvasPlane(560, 236, S(144));
-    overlay(299, 32, 443, 93, this.hubStatus.mesh);
-    this.hubGo = new CanvasPlane(560, 110, S(150));
-    overlay(1150, 394, 1300, 424, this.hubGo.mesh);
-    this.hubGo.mesh.userData.portal = 'mission';
-    this.hubTargets.push(this.hubGo.mesh);
-    this.hubBag = new CanvasPlane(640, 680, S(200));
-    overlay(1108, 515, 1308, 728, this.hubBag.mesh);
-    this.hubBag.mesh.userData.clubAction = 'backpack';
-    this.hubTargets.push(this.hubBag.mesh);
-    // Repaint the jar's name plate and the end of the Adventure Loop (they were under the VR hands in the concept)
-    const plate = new CanvasPlane(640, 110, S(206));
-    plate.draw((ctx, w, h) => {
-      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f3dcaa'); g.addColorStop(1, '#d9b47a');
-      ctx.fillStyle = g; roundRect(ctx, 4, 4, w - 8, h - 8, 18); ctx.fill();
-      ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 8; roundRect(ctx, 6, 6, w - 12, h - 12, 16); ctx.stroke();
-      ctx.fillStyle = '#3a220e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold 68px system-ui, sans-serif'; ctx.fillText('Mission Jar', w / 2 + 16, h / 2 + 4);
-      ctx.fillStyle = '#e9a920'; ctx.font = '60px system-ui, sans-serif'; ctx.fillText('★', 60, h / 2 + 4);
-    });
-    overlay(574, 394, 780, 432, plate.mesh);
-    const loopEnd = new CanvasPlane(320, 300, S(104));
-    loopEnd.draw((ctx, w, h) => {
-      ctx.fillStyle = '#613e46'; roundRect(ctx, 0, 0, w - 30, h - 20, 40); ctx.fill();
-      ctx.textAlign = 'center';
-      ctx.font = '96px system-ui, sans-serif'; ctx.fillText('⭐', w / 2 - 14, 112);
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 40px system-ui, sans-serif';
-      ['Complete', 'Mission &', 'Learn!'].forEach((l, i) => ctx.fillText(l, w / 2 - 14, 180 + i * 42));
-    });
-    overlay(870, 690, 974, 787, loopEnd.mesh);
-    const ifNeeded = new CanvasPlane(240, 50, S(78));
-    ifNeeded.draw((ctx, w, h) => {
-      ctx.fillStyle = '#613e46'; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold 34px system-ui, sans-serif'; ctx.fillText('(if needed)', w / 2, h / 2 + 2);
-    });
-    overlay(786, 764, 864, 781, ifNeeded.mesh);
-    for (const p of [this.hubStatus, this.hubGo, this.hubBag, plate, loopEnd, ifNeeded]) this.labels.push(p);
     hub.traverse((o) => { o.userData.noBillboard = true; });
 
     try {
@@ -782,58 +925,34 @@ export class Engine {
     }
   }
 
-  /** Hearts and energy, the Go! sign's destination and the backpack's latest finds. */
-  private drawHub() {
-    const st = this.state;
-    this.hubStatus?.draw((ctx, w, h) => {
-      ctx.fillStyle = '#3b2c25'; roundRect(ctx, 0, 0, w, h, 30); ctx.fill();
-      for (let i = 0; i < 5; i++) {
-        const x = 50 + i * 82, y = 72;
-        ctx.save(); ctx.translate(x, y); ctx.scale(1.6, 1.6);
-        ctx.beginPath(); ctx.moveTo(0, 10); ctx.bezierCurveTo(-26, -8, -14, -30, 0, -16); ctx.bezierCurveTo(14, -30, 26, -8, 0, 10); ctx.closePath();
-        if (i < st.hearts) { ctx.fillStyle = '#ff4d79'; ctx.fill(); } else { ctx.strokeStyle = '#a89080'; ctx.lineWidth = 3; ctx.stroke(); }
-        ctx.restore();
-      }
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffd23f'; ctx.font = 'bold 56px system-ui, sans-serif'; ctx.fillText('⚡', 0, 180);
-      ctx.fillStyle = '#2f4a33'; roundRect(ctx, 64, 146, w - 70, 70, 35); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 38px system-ui, sans-serif'; ctx.fillText('Energy', 86, 182);
-      const bx = 240, bw = w - bx - 24;
-      ctx.fillStyle = '#4a4a4a'; roundRect(ctx, bx, 164, bw, 34, 17); ctx.fill();
-      ctx.fillStyle = '#5be35b';
-      if (st.energy > 0) { roundRect(ctx, bx, 164, (bw * st.energy) / 5, 34, 17); ctx.fill(); }
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 30px system-ui, sans-serif'; ctx.textAlign = 'right';
-      ctx.fillText(`🍬×${st.energyBars}`, w - 10, 26);
-      ctx.fillText(`${st.deben}`, w - 150, 26);
-      drawDeben(ctx, w - 180 - ctx.measureText(`${st.deben}`).width, 26, 16);
-    });
-    const z = this.currentMission();
-    this.hubGo?.draw((ctx, w, h) => {
-      ctx.fillStyle = 'rgba(40,30,40,0.92)'; roundRect(ctx, 0, 0, w, h, 50); ctx.fill();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; roundRect(ctx, 4, 4, w - 8, h - 8, 46); ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const t = `Go! ➜ ${ZONES[z].name}`;
-      let size = 52; do { ctx.font = `bold ${size}px system-ui, sans-serif`; size -= 2; } while (ctx.measureText(t).width > w - 50 && size > 24);
-      ctx.fillText(t, w / 2, h / 2 + 3);
-    });
-    const found = st.discovered.map((id) => ARTIFACTS.find((a) => a.id === id)).filter((a): a is Artifact => !!a).slice(-9);
-    this.hubBag?.draw((ctx, w, h) => {
-      ctx.fillStyle = '#3a2b22'; roundRect(ctx, 40, 0, w - 80, 126, 50); ctx.fill();
-      ctx.fillStyle = '#fff8e1'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold 56px system-ui, sans-serif';
-      ctx.fillText(`Backpack (${st.discovered.length}/${ARTIFACTS.length})`, w / 2, 62);
-      const gx = 20, gy = 140, cw = (w - 40) / 3, ch = (h - gy - 10) / 3;
-      for (let i = 0; i < 9; i++) {
-        const x = gx + (i % 3) * cw, y = gy + Math.floor(i / 3) * ch;
-        ctx.fillStyle = '#2c241f'; roundRect(ctx, x + 8, y + 8, cw - 16, ch - 16, 22); ctx.fill();
-        const a = found[i];
-        const img = a && this.thumb(a);
-        if (img && img.complete && img.width) {
-          const s = Math.min((cw - 40) / img.width, (ch - 40) / img.height);
-          ctx.drawImage(img, x + (cw - img.width * s) / 2, y + (ch - img.height * s) / 2, img.width * s, img.height * s);
-        }
-      }
-    });
+  /** Repaint every hub piece (hearts, energy, counts, mission, backpack...). */
+  private drawHub() { for (const a of this.hubArt) this.paintHubArt(a); }
+
+  private paintHubArt(a: HubArtPiece) {
+    a.plane.draw((ctx) => a.paint(ctx, a.inner, a.hov));
+  }
+
+  private guiImgs = new Map<string, HTMLImageElement>();
+  /** A GUI picture from assets/gui (loaded once; the hub repaints when it arrives). */
+  private guiImg(name: string): HTMLImageElement | null {
+    let img = this.guiImgs.get(name);
+    if (!img) {
+      img = new Image();
+      img.onload = () => this.drawHub();
+      img.src = `${BASE}assets/gui/${name}.webp`;
+      this.guiImgs.set(name, img);
+    }
+    return img;
+  }
+
+  /** Draw a GUI picture to fill a box, with a gold glow around its shape when pointed at. */
+  private guiDraw(ctx: CanvasRenderingContext2D, name: string, r: { x: number; y: number; w: number; h: number }, glow: boolean) {
+    const im = this.guiImg(name);
+    if (!im?.complete || !im.width) return;
+    ctx.save();
+    if (glow) { ctx.shadowColor = 'rgba(255,212,80,1)'; ctx.shadowBlur = Math.min(r.w, r.h) * 0.09; ctx.drawImage(im, r.x, r.y, r.w, r.h); }
+    ctx.drawImage(im, r.x, r.y, r.w, r.h);
+    ctx.restore();
   }
 
   private thumb(a: Artifact): HTMLImageElement {
@@ -946,6 +1065,8 @@ export class Engine {
           this.offerEnergyBars(2);
         } else this.say('The chest is empty', 'You already took the Energy Bars. Go on a mission and check again when you come back!');
         break;
+      case 'bag:prev': this.bagPage--; this.drawHub(); break;
+      case 'bag:next': this.bagPage++; this.drawHub(); break;
       case 'backpack':
       case 'menu:backpack':
         this.toggleBackpack();
@@ -2794,8 +2915,9 @@ export class Engine {
     this.scale.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.shop.setHovered(hit?.kind === 'panel' ? hit.object : null);
     for (const p of this.pickups) p.setHovered(hit?.kind === 'panel' && p.plane.mesh === hit.object);
-    const hov = hit?.kind === 'club' ? this.hubTargets.find((m) => m.userData.clubAction === (hit as { action: string }).action && m.userData.hoverDraw) : undefined;
-    for (const m of this.hubTargets) if (m.userData.hoverDraw && !!m.userData.hovered !== (m === hov)) { m.userData.hovered = m === hov; m.userData.hoverDraw(m === hov); }
+    // what glows: the thing pointed at (all of the Time Portal's pieces glow together)
+    const lit = (m: THREE.Object3D) => hit?.kind === 'club' ? m.userData.clubAction === hit.action : hit?.kind === 'portal' && hit.target === 'mission' && m.userData.portal === 'mission';
+    for (const m of this.hubTargets) if (m.userData.hoverDraw && !!m.userData.hovered !== lit(m)) { m.userData.hovered = lit(m); m.userData.hoverDraw(lit(m)); }
   }
 
   // ---------------- loop ----------------
@@ -2840,6 +2962,7 @@ export class Engine {
       sp.node.scale.setScalar((this.view ? 1.1 : 0.35) + Math.sin(t * 3 + sp.step.box[0]) * (this.view ? 0.25 : 0.08));
     }
     this.fitHub(head);
+    if (this.hubSwirl) this.hubSwirl.rotation.z -= dt * 0.35;
     this.animateCharacters(t);
     this.board.update(dt);
     this.scale.update(dt);
@@ -2901,4 +3024,30 @@ function emptyRowsBelow(img: HTMLImageElement): number {
     }
   } catch { /* unreadable picture: assume none */ }
   return 0;
+}
+
+type HubBox = { x: number; y: number; w: number; h: number };
+type HubPaint = (ctx: CanvasRenderingContext2D, r: HubBox, hovered: boolean) => void;
+interface HubArtPiece { plane: CanvasPlane; paint: HubPaint; hov: boolean; row: number; inner: HubBox }
+
+/** One line of text, shrunk to fit a width. */
+function hubText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, size: number, color: string, bold = false, align: CanvasTextAlign = 'center') {
+  let sz = size;
+  ctx.font = `${bold ? '800 ' : ''}${Math.round(sz)}px "Trebuchet MS", system-ui, sans-serif`;
+  while (ctx.measureText(text).width > maxW && sz > 8) { sz *= 0.94; ctx.font = `${bold ? '800 ' : ''}${Math.round(sz)}px "Trebuchet MS", system-ui, sans-serif`; }
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+
+/** Wrapped text (top-left at x, y unless align is 'center', then x is the centre). */
+function hubWrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, size: number, color: string, maxLines = 2, bold = false, align: CanvasTextAlign = 'left') {
+  let sz = size, lines: string[] = [];
+  for (let k = 0; k < 8; k++) {
+    ctx.font = `${bold ? '700 ' : ''}${Math.round(sz)}px "Trebuchet MS", system-ui, sans-serif`;
+    lines = wrapText(ctx, text, maxW);
+    if (lines.length <= maxLines) break;
+    sz *= 0.9;
+  }
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'top';
+  lines.slice(0, maxLines).forEach((l, i) => ctx.fillText(l, align === 'center' ? x + maxW / 2 : x, y + i * sz * 1.15));
 }

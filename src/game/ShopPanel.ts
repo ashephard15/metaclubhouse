@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drawCloseButton } from './guiArt';
 import { CanvasPlane, roundRect } from './canvasText';
 import { drawDeben } from './EnergyPickup';
 import type { ShopItem } from '../data/shop';
@@ -109,6 +110,7 @@ export class ShopPanel {
   private drawX() {
     const hov = this.hoverX;
     this.x.draw((ctx, w, h) => {
+      if (drawCloseButton(ctx, w, h, hov)) return;
       ctx.fillStyle = hov ? '#d0563a' : '#6b2f22';
       ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 - 4, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fff8e1'; ctx.lineWidth = 10; ctx.lineCap = 'round';

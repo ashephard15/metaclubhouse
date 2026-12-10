@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { drawCloseButton, gui } from './guiArt';
 import { CanvasPlane, roundRect, wrapText } from './canvasText';
 import type { MathVisual } from '../data/characters';
 
-const PX = 1000, PH = 470;
+const PX = 1000, PH = 520;
 export const BOARD_W = 1.15; // metres at the conversation's distance
 export const BOARD_H = (BOARD_W * PH) / PX;
 const k = BOARD_W / PX;
@@ -21,7 +22,7 @@ export class MathBoard {
   constructor() {
     this.board.mesh.userData.boardAction = 'none';
     this.x.mesh.userData.boardAction = 'close';
-    this.x.mesh.position.set((PX / 2 - 62) * k, (PH / 2 - 62) * k, 0.002);
+    this.x.mesh.position.set((PX / 2 - 30) * k, (PH / 2 - 30) * k, 0.002);
     this.group.add(this.board.mesh, this.x.mesh);
     this.group.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
@@ -59,6 +60,7 @@ export class MathBoard {
   private drawX() {
     const hov = this.hoverX;
     this.x.draw((ctx, w, h) => {
+      if (drawCloseButton(ctx, w, h, hov)) return;
       ctx.fillStyle = hov ? '#d0563a' : '#6b2f22';
       ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 - 4, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fff8e1'; ctx.lineWidth = 10; ctx.lineCap = 'round';
@@ -73,16 +75,20 @@ export class MathBoard {
     const p = Math.min(1, this.t / REVEAL); // 0..1 how much of the picture is shown
     this.board.draw((ctx, w, h) => {
       // chalkboard in a wooden frame
-      ctx.fillStyle = '#7a4f24'; roundRect(ctx, 0, 0, w, h, 36); ctx.fill();
-      ctx.fillStyle = '#1f3b2e'; roundRect(ctx, 18, 18, w - 36, h - 36, 24); ctx.fill();
+      const chalkboard = gui('chalkboard');
+      if (chalkboard) ctx.drawImage(chalkboard, 0, 0, w, h);
+      else {
+        ctx.fillStyle = '#7a4f24'; roundRect(ctx, 0, 0, w, h, 36); ctx.fill();
+        ctx.fillStyle = '#1f3b2e'; roundRect(ctx, 18, 18, w - 36, h - 36, 24); ctx.fill();
+      }
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 36px system-ui, sans-serif';
-      ctx.fillText('📐 Let’s see the math', 44, 66);
+      ctx.fillText('📐 Let’s see the math', 70, 92);
       ctx.fillStyle = '#e8f2ea';
-      let cs = 28; do { ctx.font = `${cs}px system-ui, sans-serif`; cs -= 1; } while (ctx.measureText(v.caption).width > w - 160 && cs > 20);
-      ctx.fillText(v.caption, 44, 106);
+      let cs = 28; do { ctx.font = `${cs}px system-ui, sans-serif`; cs -= 1; } while (ctx.measureText(v.caption).width > w - 190 && cs > 20);
+      ctx.fillText(v.caption, 70, 132);
       // the picture, in the middle area
-      const area = { x: 60, y: 128, w: w - 120, h: 250 };
+      const area = { x: 80, y: 150, w: w - 160, h: 250 };
       ctx.save();
       DRAW[v.kind](ctx, v as never, area, p);
       ctx.restore();
@@ -90,8 +96,8 @@ export class MathBoard {
       const eq = Math.max(0, Math.min(1, (p - 0.8) / 0.2));
       ctx.globalAlpha = eq;
       ctx.fillStyle = '#fff8e1'; ctx.textAlign = 'center';
-      let size = 56; do { ctx.font = `bold ${size}px system-ui, sans-serif`; size -= 2; } while (ctx.measureText(v.equation).width > w - 100 && size > 30);
-      ctx.fillText(v.equation, w / 2, h - 46);
+      let size = 56; do { ctx.font = `bold ${size}px system-ui, sans-serif`; size -= 2; } while (ctx.measureText(v.equation).width > w * 0.66 && size > 26);
+      ctx.fillText(v.equation, w * 0.46, h - 86);
       ctx.globalAlpha = 1;
     });
   }
