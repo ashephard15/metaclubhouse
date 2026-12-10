@@ -73,9 +73,9 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
         spots: [
           { box: [23, 264, 195, 551], action: 'artifact:bastet-statue' },
           { box: [1722, 57, 1895, 184], action: 'artifact:golden-scarab' },
-          { box: [344, 459, 769, 712], action: 'say:Sweet dates|Dates grow on palm trees beside the Nile. They were one of the sweetest foods in ancient Egypt, long before sugar!' },
-          { box: [1051, 482, 1257, 678], action: 'say:Jars of honey|Egyptians kept bees in clay pipes. Honey sweetened food and was even used on cuts, because germs cannot grow in it.' },
-          { box: [1361, 161, 1481, 505], action: 'say:Faience beads|Blue faience beads were made by heating crushed quartz with a little copper. The copper turns the glaze blue!' },
+          { box: [344, 459, 769, 712], action: 'shop:nefer' },
+          { box: [1051, 482, 1257, 678], action: 'shop:nefer' },
+          { box: [1361, 161, 1481, 505], action: 'shop:nefer' },
           { box: [827, 299, 1056, 528], action: 'say:The temple gate|A great temple stands at the end of the street. Its tall gate is called a pylon.' },
           { box: [1654, 195, 1920, 758], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
         ],

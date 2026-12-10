@@ -21,7 +21,12 @@ export interface Topic {
   /** Task: answer choices shown after `say`. */
   options?: AnswerOption[];
   /** Reward for asking (or for the correct answer). */
-  reward?: { energyBars?: number };
+  reward?: { energyBars?: number; deben?: number };
+  /** Opens a hands-on activity instead of answer buttons; `done` is what they say when you finish it. */
+  game?: 'scale';
+  done?: string;
+  /** Opens this person's shop (see data/shop.ts) after they answer. */
+  shop?: string;
   /** STEM tag shown in the tablet's clue list. */
   subject?: 'Math' | 'Science' | 'History';
   /** Picture of the calculation, drawn on a chalkboard when the character explains the right answer. */
@@ -29,7 +34,9 @@ export interface Topic {
 }
 /** Chalkboard pictures for math answers. `caption` sits under the title; `equation` appears once the picture is built. */
 export type MathVisual = { caption: string; equation: string } & (
-  | { kind: 'split'; total: number; part: number; unit: string; icon: string; totalLabel: string; partLabel: string }
+  | { kind: 'split'; total: number; part: number; unit: string; icon: string; totalLabel: string; partLabel: string; result?: string }
+  | { kind: 'grid'; rows: number; cols: number; icon: string; rowLabel: string; unit: string }
+  | { kind: 'tally'; tens: number; ones: number; unit: string }
   | { kind: 'groups'; groups: number; each: number; groupIcon: string; itemIcon: string; unit: string; groupLabel: string }
   | { kind: 'layers'; count: number; unit: string; per: string; icon: string; total: string }
   | { kind: 'steps'; steps: number; each: number; unit: string; stepLabel: string }
@@ -57,6 +64,8 @@ export interface Character {
   voice: string;
   voiceSpeed?: number;
   greeting: string;
+  /** What they say when you give them a gift. */
+  giftThanks?: string;
   topics: Topic[];
 }
 
@@ -76,6 +85,12 @@ export const CLUES: Record<string, { text: string; subject: 'Math' | 'Science' |
   'tomb-sym-ra': { text: 'Hieroglyphs are read toward the faces of the people and animals. Name sign found: Ra, the sun god.', subject: 'History', from: 'The Wall of the Gods' },
   'tomb-sym-mes': { text: 'Natron salt dried out the body: germs need water to grow. Name sign found: mes, "born of".', subject: 'Science', from: 'The Canopic Jars' },
   'tomb-sym-su': { text: '3 baskets × 4 loaves = 12. Name sign found: su, "him".', subject: 'Math', from: 'The Offering Table' },
+  'trilobite-shelves': { text: '4 shelves × 5 trilobites = 20 trilobites. Rows of equal groups can be multiplied.', subject: 'Math', from: 'Amira the Tour Guide' },
+  'date-orders': { text: 'A balance scale is level when both sides weigh the same. Egyptian merchants weighed goods against stone and copper weights.', subject: 'Math', from: 'Nefer the Merchant' },
+  'egypt-numbers': { text: 'Egyptian numerals: an arch means 10 and a stroke means 1. Two arches and three strokes = 23.', subject: 'Math', from: 'Ahmose the Scribe' },
+  'dig-grid': { text: 'A dig grid of 3 rows × 4 squares = 12 squares. Grids help scientists record exactly where each fossil was found.', subject: 'Math', from: 'Dr. Hassan' },
+  'sail-math': { text: '15 km ÷ 5 km each hour = 3 hours of sailing.', subject: 'Math', from: 'Captain Ramses' },
+  'sledge-math': { text: '8 blocks ÷ 2 blocks per sledge = 4 trips.', subject: 'Math', from: 'Senenmut the Builder' },
   'fire-air': { text: 'A flame needs oxygen from the air. Without air, a lamp goes out.', subject: 'Science', from: 'Meritamun the Priestess' },
 };
 
@@ -89,34 +104,52 @@ export const CHARACTERS: Character[] = [
       { ask: 'Why are the ammonite shells spirals?', say: 'An ammonite grew its shell by adding new chambers, each one a little bigger than the last. That makes a spiral that keeps the same shape as it grows. Mathematicians call it a logarithmic spiral, and you can find it in snail shells and even hurricanes!', subject: 'Math' },
       {
         ask: 'Can I try a fossil challenge?', say: 'Sure! The crocodile ancestor called Sarcosuchus grew to about 12 meters long. A big Nile crocodile today is about 4 meters long. How many times longer was Sarcosuchus?',
-        subject: 'Math', sets: 'croc-math', reward: { energyBars: 1 },
+        subject: 'Math', sets: 'croc-math', reward: { energyBars: 1, deben: 2 },
         visual: { kind: 'split', total: 12, part: 4, unit: 'm', icon: 'croc', totalLabel: 'Sarcosuchus', partLabel: 'Nile crocodiles', caption: 'How many 4-meter crocodiles fit along a 12-meter Sarcosuchus?', equation: '12 ÷ 4 = 3' },
         options: [
-          { text: '3 times longer', correct: true, say: 'That is right! 12 divided by 4 is 3. Sarcosuchus was as long as three crocodiles in a row. Here is an Energy Bar for you, explorer!' },
+          { text: '3 times longer', correct: true, say: 'That is right! 12 divided by 4 is 3. Sarcosuchus was as long as three crocodiles in a row. Here is an Energy Bar and 2 deben for you, explorer!' },
           { text: '8 times longer', say: 'Close thinking, but 12 minus 4 is 8. We want how many 4-meter crocodiles fit into 12 meters. Try dividing!' },
           { text: '16 times longer', say: 'That would be one giant crocodile! Try 12 divided by 4.' },
         ],
       },
+      {
+        ask: 'Can I help set up a display?', say: 'Yes please! A school group is coming. The new trilobite case has 4 shelves, and I want 5 trilobites on each shelf. How many trilobites do I need?',
+        subject: 'Math', sets: 'trilobite-shelves', reward: { deben: 3 },
+        visual: { kind: 'grid', rows: 4, cols: 5, icon: 'trilobite', rowLabel: 'Shelf', unit: 'trilobites', caption: '4 shelves with 5 trilobites on each shelf.', equation: '4 × 5 = 20 trilobites' },
+        options: [
+          { text: '9 trilobites', say: 'That is 4 plus 5. But every one of the 4 shelves needs 5. Try again!' },
+          { text: '20 trilobites', correct: true, say: 'Perfect! 4 rows of 5 makes 20. The students will love it. Here are 3 deben for your help!' },
+          { text: '45 trilobites', say: 'That is a lot of trilobites! Count 5 on each of the 4 shelves.' },
+        ],
+      },
     ],
+    giftThanks: 'For me? A faience necklace! The blue beads are the color of the Nile. Thank you, that is so kind!',
   },
   {
     id: 'nefer', voice: 'af_kore', voiceSpeed: 1.0, image: 'nefer.png', talkImage: 'nefer-talk.png', name: 'Nefer', role: 'Merchant', zone: 'egypt', polar: [-38, 3.0], emoji: '👩🏽', robe: '#2f8f83', voicePitch: 1.25,
     greeting: 'Welcome to my stall, young traveler! Sweet dates, honey, linen, beads... and stories, if you ask nicely.',
     topics: [
       { ask: 'What do you sell here?', say: 'Sweet dates from the palm trees, honey, linen from flax, and beads of blue faience. People pay me in copper weights called deben, not coins!', subject: 'History' },
+      { ask: 'May I buy something?', say: 'Of course! Bread, dates and honey for a hungry explorer, and pretty beads for a friend. Help people around Egypt to earn deben, then spend them here!', shop: 'nefer' },
+      {
+        ask: 'Can I fill an order for you?', say: 'You are a good helper! Customers order dates by weight. Put the right weight on one side of my balance scale, then add dates to the basket until both sides are level.',
+        subject: 'Math', game: 'scale', sets: 'date-orders', reward: { deben: 3 },
+        done: 'Wonderful! Both orders are packed and weighed just right. A balanced scale means the weights are equal. Here are 3 deben for your hard work!',
+      },
       { ask: 'Have you seen any treasures?', say: 'The temple cat statue of Bastet stands near the market. Egyptians loved cats. They kept mice away from the grain!' },
       {
         ask: 'Can I help you with anything?', say: 'Oh yes! A customer wants 3 baskets of dates. Each basket costs 2 deben. How many deben should I ask for?',
-        subject: 'Math', sets: 'honey-math', reward: { energyBars: 1 },
+        subject: 'Math', sets: 'honey-math', reward: { energyBars: 1, deben: 2 },
         visual: { kind: 'groups', groups: 3, each: 2, groupIcon: 'basket', itemIcon: 'coin', unit: 'deben', groupLabel: 'baskets', caption: '3 baskets of dates, and each basket costs 2 deben.', equation: '2 + 2 + 2 = 3 × 2 = 6 deben' },
         options: [
           { text: '5 deben', say: 'Hmm, that is 3 + 2. But it is 3 baskets at 2 deben EACH. Try again!' },
-          { text: '6 deben', correct: true, say: 'Exactly! 3 × 2 = 6. You are quick! Here, take an Energy Bar for your trip.' },
+          { text: '6 deben', correct: true, say: 'Exactly! 3 × 2 = 6. You are quick! Here, take an Energy Bar and 2 deben for your help.' },
           { text: '32 deben', say: 'Ha! That would make me rich! Count 2 deben for each of the 3 baskets.' },
         ],
       },
       { ask: 'Who else should I talk to?', say: 'Ahmose the scribe, over by the river side. He can read the old picture writing. You will need him for the stone tablet!' },
     ],
+    giftThanks: 'Ha! You are giving my own necklace back to me? Then I will wear it with pride, my friend. Thank you!',
   },
   {
     id: 'ahmose', voice: 'am_liam', voiceSpeed: 1.0, image: 'ahmose.png', talkImage: 'ahmose-talk.png', name: 'Ahmose', role: 'Scribe', zone: 'egypt', polar: [40, 3.0], emoji: '👨🏽‍🦱', robe: '#c9a227', voicePitch: 0.9,
@@ -125,7 +158,18 @@ export const CHARACTERS: Character[] = [
       { ask: 'What does a scribe do?', say: 'We write letters, count the harvest and record laws on papyrus. Very few people could read, so scribes were important.', subject: 'History' },
       { ask: 'How do I read hieroglyphs?', say: 'Look at which way the animals and people face. You read toward their faces! And an oval called a cartouche goes around a royal name. Now that tablet will make sense to you.', sets: 'read-cartouche', subject: 'History' },
       { ask: 'What is papyrus made from?', say: 'From a reed that grows by the Nile. We slice the stem into strips, lay them crisscross and press them flat. The plant\'s own sap glues them together!', subject: 'Science' },
+      {
+        ask: 'Can I help you count?', say: 'Please do! We write numbers with pictures. A sign shaped like an arch means 10, and a single stroke means 1. On my grain list I wrote two arches and three strokes. How many sacks of grain is that?',
+        subject: 'Math', sets: 'egypt-numbers', reward: { deben: 3 },
+        visual: { kind: 'tally', tens: 2, ones: 3, unit: 'sacks', caption: 'Each arch means 10. Each stroke means 1. Add them up.', equation: '10 + 10 + 1 + 1 + 1 = 23 sacks' },
+        options: [
+          { text: '5 sacks', say: 'You counted the signs, but each arch is worth 10, not 1. Try again!' },
+          { text: '23 sacks', correct: true, say: 'Correct! Two tens and three ones make 23. You could be a scribe! Here are 3 deben.' },
+          { text: '32 sacks', say: 'Careful! Two arches make 20, and three strokes make 3.' },
+        ],
+      },
     ],
+    giftThanks: 'A necklace for me? I will write about your kindness on my best papyrus. Thank you, friend!',
   },
   {
     id: 'hassan', voice: 'bm_george', voiceSpeed: 0.95, model: 'hassan', name: 'Dr. Hassan', role: 'Paleontologist', zone: 'camp', polar: [34, 2.4], emoji: '👨🏽‍🔬', robe: '#8a6a3e', voicePitch: 0.95,
@@ -134,16 +178,27 @@ export const CHARACTERS: Character[] = [
       { ask: 'How do you know how old a fossil is?', say: 'Rock forms in layers, like a stack of pancakes. New layers land on top, so the deepest layers are the oldest. That helps us date the fossils inside.', sets: 'rock-layers', subject: 'Science' },
       {
         ask: 'Can I try a fossil puzzle?', say: 'Here is one: this layer builds up 1 meter every million years. A fossil is 3 meters down. About how old is it?',
-        requires: 'rock-layers', subject: 'Math', sets: 'fossil-age', reward: { energyBars: 1 },
+        requires: 'rock-layers', subject: 'Math', sets: 'fossil-age', reward: { energyBars: 1, deben: 2 },
         visual: { kind: 'layers', count: 3, unit: 'm', per: '1 million years', icon: 'bone', total: 'Fossil 3 m down = 3 million years old', caption: 'Each meter of rock took 1 million years to form. Count down to the fossil.', equation: '3 × 1 million = 3 million years' },
         options: [
           { text: '1 million years', say: 'That is just the top meter. Keep counting down: 1 meter for each million years.' },
-          { text: '3 million years', correct: true, say: 'Correct! 3 meters × 1 million years per meter = 3 million years. Have an Energy Bar, Doctor!' },
+          { text: '3 million years', correct: true, say: 'Correct! 3 meters × 1 million years per meter = 3 million years. Have an Energy Bar and 2 deben, Doctor!' },
           { text: '300 years', say: 'Much older than that! Each meter is a whole million years.' },
         ],
       },
       { ask: 'Why are sea fossils here in the desert?', say: 'Millions of years ago this land was under a warm sea. When the sea dried up, the shells and bones were left in the rock.', subject: 'Science' },
+      {
+        ask: 'Can I help with the dig?', say: 'Splendid! We mark the dig into squares with string, so we always know where each fossil was found. Our grid has 3 rows of 4 squares, and each square takes one day to dig. How many days will the whole grid take?',
+        subject: 'Math', sets: 'dig-grid', reward: { deben: 3 },
+        visual: { kind: 'grid', rows: 3, cols: 4, icon: 'bone', rowLabel: 'Row', unit: 'days', caption: '3 rows of 4 squares. Each square takes 1 day.', equation: '3 × 4 = 12 days' },
+        options: [
+          { text: '7 days', say: 'That is 3 plus 4. Count every square in all 3 rows.' },
+          { text: '12 days', correct: true, say: 'Exactly right! 3 rows of 4 squares is 12 squares, so 12 days of careful digging. Here are 3 deben, my friend.' },
+          { text: '34 days', say: 'We would be here a long time! Count the squares: 3 rows with 4 in each.' },
+        ],
+      },
     ],
+    giftThanks: 'A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!',
   },
   {
     id: 'ramses', voice: 'am_onyx', voiceSpeed: 0.95, image: 'ramses.png', talkImage: 'ramses-talk.png', name: 'Captain Ramses', role: 'Boat Captain', zone: 'river', at: [0.9, 1.7], emoji: '🧔🏽', robe: '#3c6fb0', voicePitch: 0.8,
@@ -153,15 +208,27 @@ export const CHARACTERS: Character[] = [
       { ask: 'What is that measuring post?', say: 'A nilometer! Every summer the Nile floods. We measure how high the water climbs in cubits. Too low and crops fail; too high and villages flood.', sets: 'nile-flood', subject: 'Science' },
       {
         ask: 'Can I help measure the flood?', say: 'This week the river rose 2 cubits. If it rises 2 cubits every week for 4 weeks, how high will it be?',
-        requires: 'nile-flood', subject: 'Math', sets: 'flood-math', reward: { energyBars: 1 },
+        requires: 'nile-flood', subject: 'Math', sets: 'flood-math', reward: { energyBars: 1, deben: 2 },
         visual: { kind: 'steps', steps: 4, each: 2, unit: 'cubits', stepLabel: 'Week', caption: 'The river rises 2 cubits every week. Watch the water climb for 4 weeks.', equation: '2 × 4 = 8 cubits' },
         options: [
           { text: '6 cubits', say: 'Close, but count all 4 weeks: 2, 4, 6...' },
-          { text: '8 cubits', correct: true, say: 'Aye! 2 × 4 = 8 cubits. A fine flood and a fine harvest. Take this Energy Bar, sailor.' },
+          { text: '8 cubits', correct: true, say: 'Aye! 2 × 4 = 8 cubits. A fine flood and a fine harvest. Take this Energy Bar and 2 deben, sailor.' },
           { text: '24 cubits', say: 'That would flood the whole valley! Add 2 cubits for each of the 4 weeks.' },
         ],
       },
+      {
+        ask: 'Can I help sail to Thebes?', say: 'Grab a rope, sailor! The city of Thebes is 15 kilometers up the river. With this wind we sail 5 kilometers every hour. How many hours until we arrive?',
+        subject: 'Math', sets: 'sail-math', reward: { deben: 3 },
+        visual: { kind: 'split', total: 15, part: 5, unit: 'km', icon: 'boat', totalLabel: 'Trip to Thebes', partLabel: 'hours', result: '3 hours of sailing', caption: 'Each hour the boat sails 5 kilometers. How many hours for 15 kilometers?', equation: '15 ÷ 5 = 3 hours' },
+        options: [
+          { text: '3 hours', correct: true, say: 'Aye, 15 divided by 5 is 3! We will be in Thebes by lunch. Here are 3 deben for your work on deck.' },
+          { text: '10 hours', say: 'That is 15 minus 5. Think: how many 5 kilometer hops make 15?' },
+          { text: '20 hours', say: 'We would miss lunch and dinner! Divide 15 kilometers by 5 kilometers each hour.' },
+        ],
+      },
+      { ask: 'Do you have anything to eat?', say: 'Hungry, are you? I grill fish caught fresh from the Nile, and I have sweet figs from the riverbank. Pay me in deben!', shop: 'ramses' },
     ],
+    giftThanks: 'A necklace for an old sailor? Ha! I will wear it for good luck on the river. Thank you, friend!',
   },
   {
     id: 'senenmut', voice: 'am_fenrir', voiceSpeed: 1.0, image: 'senenmut.png', talkImage: 'senenmut-talk.png', name: 'Senenmut', role: 'Builder', zone: 'pyramid', polar: [36, 2.6], emoji: '👷🏽‍♂️', robe: '#b0703c', voicePitch: 0.85,
@@ -170,16 +237,27 @@ export const CHARACTERS: Character[] = [
       { ask: 'How did you move such heavy blocks?', say: 'We dragged them on sledges up long ramps. A ramp is a simple machine: the longer and gentler the slope, the less force you need. We also wet the sand so the sledges slide!', sets: 'ramp-science', subject: 'Science' },
       {
         ask: 'Can you teach me some pyramid math?', say: 'The base of the Great Pyramid is a square. Each side is about 230 meters. How far is it to walk all the way around?',
-        subject: 'Math', sets: 'pyramid-base', reward: { energyBars: 1 },
+        subject: 'Math', sets: 'pyramid-base', reward: { energyBars: 1, deben: 2 },
         visual: { kind: 'square', side: 230, unit: 'm', icon: 'pyramid', caption: 'The base is a square, so all 4 sides are 230 meters. Walk around it once.', equation: '4 × 230 = 920 meters' },
         options: [
           { text: '460 meters', say: 'That is only 2 sides. A square has 4 equal sides!' },
-          { text: '920 meters', correct: true, say: 'Perfect! 4 × 230 = 920 meters. That distance around is called the perimeter. An Energy Bar for my new apprentice!' },
+          { text: '920 meters', correct: true, say: 'Perfect! 4 × 230 = 920 meters. That distance around is called the perimeter. An Energy Bar and 2 deben for my new apprentice!' },
           { text: '230 meters', say: 'That is just one side. Walk all 4 sides of the square.' },
         ],
       },
       { ask: 'What is a cubit?', say: 'Our measure: the length from your elbow to the tip of your middle finger, about half a meter. The royal cubit rod keeps everyone measuring the same.', subject: 'Math' },
+      {
+        ask: 'Can I help move the blocks?', say: 'Strong arms are always welcome! Each sledge can carry 2 stone blocks. We need to move 8 blocks to the ramp today. How many sledge trips is that?',
+        subject: 'Math', sets: 'sledge-math', reward: { deben: 3 },
+        visual: { kind: 'split', total: 8, part: 2, unit: 'blocks', icon: 'block', totalLabel: 'Blocks to move', partLabel: 'trips', result: '4 sledge trips', caption: 'Each sledge carries 2 blocks. Group the 8 blocks into trips.', equation: '8 ÷ 2 = 4 trips' },
+        options: [
+          { text: '4 trips', correct: true, say: 'Right! 8 blocks divided by 2 on each sledge makes 4 trips. You are a true pyramid builder. Here are 3 deben!' },
+          { text: '6 trips', say: 'That is 8 minus 2. Put the blocks into groups of 2 and count the groups.' },
+          { text: '16 trips', say: 'That is far too many! Each trip carries 2 blocks, so divide 8 by 2.' },
+        ],
+      },
     ],
+    giftThanks: 'A gift for a builder? The beads are as neat as a well-laid wall. Thank you, my apprentice!',
   },
   {
     id: 'meritamun', voice: 'af_aoede', voiceSpeed: 0.92, image: 'meritamun.png', talkImage: 'meritamun-talk.png', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-23.5, 5.02], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
@@ -189,15 +267,16 @@ export const CHARACTERS: Character[] = [
       { ask: 'Which part of the name comes first?', requires: 'tomb-met', say: "A god's name always comes first, out of respect. So the sign of Ra, the sun god, goes at the start. Then comes mes, which means born of, and last su, which means him.", sets: 'tomb-order', subject: 'History' },
       {
         ask: 'Why is it so dark in here?', say: 'No sunlight reaches this deep. Workers carried oil lamps. Tell me, explorer: why would a lamp go out if we sealed the door tight?',
-        subject: 'Science', sets: 'fire-air', reward: { energyBars: 1 },
+        subject: 'Science', sets: 'fire-air', reward: { energyBars: 1, deben: 2 },
         options: [
-          { text: 'The flame runs out of oxygen', correct: true, say: 'Yes! Fire needs oxygen from the air. Clever explorer. Take this Energy Bar for the dark corridors.' },
+          { text: 'The flame runs out of oxygen', correct: true, say: 'Yes! Fire needs oxygen from the air. Clever explorer. Take this Energy Bar and 2 deben for the dark corridors.' },
           { text: 'The walls are too cold', say: 'Cold walls do not stop a flame. Think about what fire needs to breathe.' },
           { text: 'Ghosts blow it out', say: '(She smiles.) No ghosts here. What does a flame need from the air?' },
         ],
       },
       { ask: 'What are the canopic jars for?', say: 'They held the organs of the pharaoh, each guarded by one of the four sons of Horus. Egyptians believed the body was needed in the afterlife. Look closely at them. There is a secret beneath the last jar.', subject: 'Science' },
     ],
+    giftThanks: 'Blue faience, the color of new life. You have a generous heart, explorer. Thank you.',
   },
 ];
 

@@ -32,7 +32,21 @@ export function drawEnergyBar(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.restore();
 }
 
-/** An Energy Bar floating in the air: click it to put it in your backpack. */
+/** Draws a copper deben weight (a round coin-like disc) centred at x, y. */
+export function drawDeben(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+  g.addColorStop(0, '#ffd9a0'); g.addColorStop(0.5, '#d9893f'); g.addColorStop(1, '#8a4a1a');
+  ctx.fillStyle = g; ctx.strokeStyle = '#5e2e0c'; ctx.lineWidth = Math.max(3, r * 0.08);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(94,46,12,0.7)'; ctx.lineWidth = Math.max(2, r * 0.06);
+  ctx.beginPath(); ctx.arc(x, y, r * 0.68, 0, Math.PI * 2); ctx.stroke();
+  // ankh stamp
+  ctx.strokeStyle = '#6b3410'; ctx.lineWidth = Math.max(3, r * 0.1); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(x, y - r * 0.28, r * 0.16, r * 0.2, 0, 0, Math.PI * 2);
+  ctx.moveTo(x, y - r * 0.08); ctx.lineTo(x, y + r * 0.45); ctx.moveTo(x - r * 0.28, y + r * 0.08); ctx.lineTo(x + r * 0.28, y + r * 0.08); ctx.stroke();
+}
+
+/** Something earned, floating in the air: click it to put it in your backpack (Energy Bars) or pouch (deben). */
 export class EnergyPickup {
   plane = new CanvasPlane(PX, PH, W);
   private t = 0;
@@ -40,7 +54,7 @@ export class EnergyPickup {
   private baseY = 0;
   private hovered = false;
 
-  constructor(public count: number, position: THREE.Vector3, lookFrom: THREE.Vector3) {
+  constructor(public count: number, position: THREE.Vector3, lookFrom: THREE.Vector3, public kind: 'energy' | 'deben' = 'energy') {
     const m = this.plane.mesh;
     m.userData.pickupAction = this;
     (m.material as THREE.Material).depthTest = false;
@@ -78,11 +92,16 @@ export class EnergyPickup {
       const g = ctx.createRadialGradient(w / 2, h / 2 - 20, 10, w / 2, h / 2 - 20, w / 2);
       g.addColorStop(0, hov ? 'rgba(255,230,120,0.75)' : 'rgba(255,220,110,0.5)'); g.addColorStop(1, 'rgba(255,220,110,0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      if (n > 1) drawEnergyBar(ctx, w / 2 + 22, h / 2 - 48, 250, 96, 0.1);
-      drawEnergyBar(ctx, w / 2, h / 2 - 22, 260, 100);
+      if (this.kind === 'deben') {
+        const r = 62, shown = Math.min(n, 5);
+        for (let i = 0; i < shown; i++) drawDeben(ctx, w / 2 + (i - (shown - 1) / 2) * 58, h / 2 - 34 + (i % 2) * 10, r);
+      } else {
+        if (n > 1) drawEnergyBar(ctx, w / 2 + 22, h / 2 - 48, 250, 96, 0.1);
+        drawEnergyBar(ctx, w / 2, h / 2 - 22, 260, 100);
+      }
       ctx.fillStyle = 'rgba(40,26,14,0.92)'; roundRect(ctx, 30, h - 82, w - 60, 66, 33); ctx.fill();
       ctx.fillStyle = col ? '#9df0b5' : '#fff8e1'; ctx.font = 'bold 34px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(col ? `+${n} in your backpack!` : `Click to collect${n > 1 ? ` (×${n})` : ''}`, w / 2, h - 48);
+      ctx.fillText(col ? (this.kind === 'deben' ? `+${n} deben!` : `+${n} in your backpack!`) : this.kind === 'deben' ? `Click: ${n} deben` : `Click to collect${n > 1 ? ` (×${n})` : ''}`, w / 2, h - 48);
     });
   }
 }

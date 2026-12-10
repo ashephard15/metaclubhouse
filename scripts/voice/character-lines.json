@@ -33,7 +33,7 @@
   "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
-  "text": "That is right! 12 divided by 4 is 3. Sarcosuchus was as long as three crocodiles in a row. Here is an Energy Bar for you, explorer!"
+  "text": "That is right! 12 divided by 4 is 3. Sarcosuchus was as long as three crocodiles in a row. Here is an Energy Bar and 2 deben for you, explorer!"
  },
  "c-amira-t3-o1": {
   "voice": "af_heart",
@@ -46,6 +46,36 @@
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "That would be one giant crocodile! Try 12 divided by 4."
+ },
+ "c-amira-t4": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Yes please! A school group is coming. The new trilobite case has 4 shelves, and I want 5 trilobites on each shelf. How many trilobites do I need?"
+ },
+ "c-amira-t4-o0": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "That is 4 plus 5. But every one of the 4 shelves needs 5. Try again!"
+ },
+ "c-amira-t4-o1": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Perfect! 4 rows of 5 makes 20. The students will love it. Here are 3 deben for your help!"
+ },
+ "c-amira-t4-o2": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "That is a lot of trilobites! Count 5 on each of the 4 shelves."
+ },
+ "c-amira-gift": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "For me? A faience necklace! The blue beads are the color of the Nile. Thank you, that is so kind!"
  },
  "c-nefer-greet": {
   "voice": "af_kore",
@@ -63,37 +93,61 @@
   "voice": "af_kore",
   "speed": 1,
   "character": "Nefer (Merchant)",
-  "text": "The temple cat statue of Bastet stands near the market. Egyptians loved cats. They kept mice away from the grain!"
+  "text": "Of course! Bread, dates and honey for a hungry explorer, and pretty beads for a friend. Help people around Egypt to earn deben, then spend them here!"
  },
  "c-nefer-t2": {
   "voice": "af_kore",
   "speed": 1,
   "character": "Nefer (Merchant)",
-  "text": "Oh yes! A customer wants 3 baskets of dates. Each basket costs 2 deben. How many deben should I ask for?"
+  "text": "You are a good helper! Customers order dates by weight. Put the right weight on one side of my balance scale, then add dates to the basket until both sides are level."
  },
- "c-nefer-t2-o0": {
+ "c-nefer-t2-done": {
   "voice": "af_kore",
   "speed": 1,
   "character": "Nefer (Merchant)",
-  "text": "Hmm, that is 3 + 2. But it is 3 baskets at 2 deben EACH. Try again!"
- },
- "c-nefer-t2-o1": {
-  "voice": "af_kore",
-  "speed": 1,
-  "character": "Nefer (Merchant)",
-  "text": "Exactly! 3 × 2 = 6. You are quick! Here, take an Energy Bar for your trip."
- },
- "c-nefer-t2-o2": {
-  "voice": "af_kore",
-  "speed": 1,
-  "character": "Nefer (Merchant)",
-  "text": "Ha! That would make me rich! Count 2 deben for each of the 3 baskets."
+  "text": "Wonderful! Both orders are packed and weighed just right. A balanced scale means the weights are equal. Here are 3 deben for your hard work!"
  },
  "c-nefer-t3": {
   "voice": "af_kore",
   "speed": 1,
   "character": "Nefer (Merchant)",
+  "text": "The temple cat statue of Bastet stands near the market. Egyptians loved cats. They kept mice away from the grain!"
+ },
+ "c-nefer-t4": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Oh yes! A customer wants 3 baskets of dates. Each basket costs 2 deben. How many deben should I ask for?"
+ },
+ "c-nefer-t4-o0": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Hmm, that is 3 + 2. But it is 3 baskets at 2 deben EACH. Try again!"
+ },
+ "c-nefer-t4-o1": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Exactly! 3 × 2 = 6. You are quick! Here, take an Energy Bar and 2 deben for your help."
+ },
+ "c-nefer-t4-o2": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Ha! That would make me rich! Count 2 deben for each of the 3 baskets."
+ },
+ "c-nefer-t5": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
   "text": "Ahmose the scribe, over by the river side. He can read the old picture writing. You will need him for the stone tablet!"
+ },
+ "c-nefer-gift": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Ha! You are giving my own necklace back to me? Then I will wear it with pride, my friend. Thank you!"
  },
  "c-ahmose-greet": {
   "voice": "am_liam",
@@ -118,6 +172,36 @@
   "speed": 1,
   "character": "Ahmose (Scribe)",
   "text": "From a reed that grows by the Nile. We slice the stem into strips, lay them crisscross and press them flat. The plant's own sap glues them together!"
+ },
+ "c-ahmose-t3": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "Please do! We write numbers with pictures. A sign shaped like an arch means 10, and a single stroke means 1. On my grain list I wrote two arches and three strokes. How many sacks of grain is that?"
+ },
+ "c-ahmose-t3-o0": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "You counted the signs, but each arch is worth 10, not 1. Try again!"
+ },
+ "c-ahmose-t3-o1": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "Correct! Two tens and three ones make 23. You could be a scribe! Here are 3 deben."
+ },
+ "c-ahmose-t3-o2": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "Careful! Two arches make 20, and three strokes make 3."
+ },
+ "c-ahmose-gift": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "A necklace for me? I will write about your kindness on my best papyrus. Thank you, friend!"
  },
  "c-hassan-greet": {
   "voice": "bm_george",
@@ -147,7 +231,7 @@
   "voice": "bm_george",
   "speed": 0.95,
   "character": "Dr. Hassan (Paleontologist)",
-  "text": "Correct! 3 meters × 1 million years per meter = 3 million years. Have an Energy Bar, Doctor!"
+  "text": "Correct! 3 meters × 1 million years per meter = 3 million years. Have an Energy Bar and 2 deben, Doctor!"
  },
  "c-hassan-t1-o2": {
   "voice": "bm_george",
@@ -160,6 +244,36 @@
   "speed": 0.95,
   "character": "Dr. Hassan (Paleontologist)",
   "text": "Millions of years ago this land was under a warm sea. When the sea dried up, the shells and bones were left in the rock."
+ },
+ "c-hassan-t3": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Splendid! We mark the dig into squares with string, so we always know where each fossil was found. Our grid has 3 rows of 4 squares, and each square takes one day to dig. How many days will the whole grid take?"
+ },
+ "c-hassan-t3-o0": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "That is 3 plus 4. Count every square in all 3 rows."
+ },
+ "c-hassan-t3-o1": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Exactly right! 3 rows of 4 squares is 12 squares, so 12 days of careful digging. Here are 3 deben, my friend."
+ },
+ "c-hassan-t3-o2": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "We would be here a long time! Count the squares: 3 rows with 4 in each."
+ },
+ "c-hassan-gift": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!"
  },
  "c-ramses-greet": {
   "voice": "am_onyx",
@@ -195,13 +309,49 @@
   "voice": "am_onyx",
   "speed": 0.95,
   "character": "Captain Ramses (Boat Captain)",
-  "text": "Aye! 2 × 4 = 8 cubits. A fine flood and a fine harvest. Take this Energy Bar, sailor."
+  "text": "Aye! 2 × 4 = 8 cubits. A fine flood and a fine harvest. Take this Energy Bar and 2 deben, sailor."
  },
  "c-ramses-t2-o2": {
   "voice": "am_onyx",
   "speed": 0.95,
   "character": "Captain Ramses (Boat Captain)",
   "text": "That would flood the whole valley! Add 2 cubits for each of the 4 weeks."
+ },
+ "c-ramses-t3": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "Grab a rope, sailor! The city of Thebes is 15 kilometers up the river. With this wind we sail 5 kilometers every hour. How many hours until we arrive?"
+ },
+ "c-ramses-t3-o0": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "Aye, 15 divided by 5 is 3! We will be in Thebes by lunch. Here are 3 deben for your work on deck."
+ },
+ "c-ramses-t3-o1": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "That is 15 minus 5. Think: how many 5 kilometer hops make 15?"
+ },
+ "c-ramses-t3-o2": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "We would miss lunch and dinner! Divide 15 kilometers by 5 kilometers each hour."
+ },
+ "c-ramses-t4": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "Hungry, are you? I grill fish caught fresh from the Nile, and I have sweet figs from the riverbank. Pay me in deben!"
+ },
+ "c-ramses-gift": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "A necklace for an old sailor? Ha! I will wear it for good luck on the river. Thank you, friend!"
  },
  "c-senenmut-greet": {
   "voice": "am_fenrir",
@@ -231,7 +381,7 @@
   "voice": "am_fenrir",
   "speed": 1,
   "character": "Senenmut (Builder)",
-  "text": "Perfect! 4 × 230 = 920 meters. That distance around is called the perimeter. An Energy Bar for my new apprentice!"
+  "text": "Perfect! 4 × 230 = 920 meters. That distance around is called the perimeter. An Energy Bar and 2 deben for my new apprentice!"
  },
  "c-senenmut-t1-o2": {
   "voice": "am_fenrir",
@@ -244,6 +394,36 @@
   "speed": 1,
   "character": "Senenmut (Builder)",
   "text": "Our measure: the length from your elbow to the tip of your middle finger, about half a meter. The royal cubit rod keeps everyone measuring the same."
+ },
+ "c-senenmut-t3": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "Strong arms are always welcome! Each sledge can carry 2 stone blocks. We need to move 8 blocks to the ramp today. How many sledge trips is that?"
+ },
+ "c-senenmut-t3-o0": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "Right! 8 blocks divided by 2 on each sledge makes 4 trips. You are a true pyramid builder. Here are 3 deben!"
+ },
+ "c-senenmut-t3-o1": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "That is 8 minus 2. Put the blocks into groups of 2 and count the groups."
+ },
+ "c-senenmut-t3-o2": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "That is far too many! Each trip carries 2 blocks, so divide 8 by 2."
+ },
+ "c-senenmut-gift": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "A gift for a builder? The beads are as neat as a well-laid wall. Thank you, my apprentice!"
  },
  "c-meritamun-greet": {
   "voice": "af_aoede",
@@ -273,7 +453,7 @@
   "voice": "af_aoede",
   "speed": 0.92,
   "character": "Meritamun (Priestess)",
-  "text": "Yes! Fire needs oxygen from the air. Clever explorer. Take this Energy Bar for the dark corridors."
+  "text": "Yes! Fire needs oxygen from the air. Clever explorer. Take this Energy Bar and 2 deben for the dark corridors."
  },
  "c-meritamun-t2-o1": {
   "voice": "af_aoede",
@@ -292,5 +472,11 @@
   "speed": 0.92,
   "character": "Meritamun (Priestess)",
   "text": "They held the organs of the pharaoh, each guarded by one of the four sons of Horus. Egyptians believed the body was needed in the afterlife. Look closely at them. There is a secret beneath the last jar."
+ },
+ "c-meritamun-gift": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "Blue faience, the color of new life. You have a generous heart, explorer. Thank you."
  }
 }

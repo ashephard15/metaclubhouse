@@ -18,7 +18,9 @@ for (const c of CHARACTERS) {
   c.topics.forEach((t, i) => {
     add(`t${i}`, t.say);
     (t.options ?? []).forEach((o, j) => add(`t${i}-o${j}`, o.say));
+    if (t.done) add(`t${i}-done`, t.done);
   });
+  if (c.giftThanks) add('gift', c.giftThanks);
 }
 writeFileSync('scripts/voice/character-lines.json', JSON.stringify(lines, null, 1));
 console.log(Object.keys(lines).length, 'lines');

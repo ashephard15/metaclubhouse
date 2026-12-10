@@ -26,8 +26,11 @@ import { DevicePanel, type DeviceContent } from './DevicePanel';
 import { DialoguePanel } from './DialoguePanel';
 import { sayKey } from '../data/sayKey';
 import { MathBoard, BOARD_H } from './MathBoard';
-import { EnergyPickup } from './EnergyPickup';
-import { CHARACTERS, CLUES, LOCKS, charactersInZone, type Character, type MathVisual } from '../data/characters';
+import { EnergyPickup, drawDeben } from './EnergyPickup';
+import { ScalePanel } from './ScalePanel';
+import { ShopPanel } from './ShopPanel';
+import { SHOPS, type ShopItem } from '../data/shop';
+import { CHARACTERS, CLUES, LOCKS, charactersInZone, type Character, type MathVisual, type Topic } from '../data/characters';
 import { BackpackPanel } from './BackpackPanel';
 import { CanvasPlane, makeLabel, roundRect, wrapText } from './canvasText';
 import { Sfx } from './sfx';
@@ -47,6 +50,10 @@ export interface GameState {
   hearts: number;
   energy: number;
   energyBars: number;
+  /** Deben (copper weights Egyptians traded with), earned by helping people and spent at the market. */
+  deben: number;
+  /** Things bought to keep, such as gifts. */
+  pouch: Record<string, number>;
 }
 
 type Hit =
@@ -112,6 +119,11 @@ export class Engine {
   private thumbs = new Map<string, HTMLImageElement>();
   private dialogue = new DialoguePanel();
   private board = new MathBoard();
+  private scale = new ScalePanel();
+  private shop = new ShopPanel();
+  private topicPage = 0;
+  /** The buttons on screen right now: a topic, the gift, or 'more' (next page). */
+  private shownTopics: ({ t: Topic; i: number } | 'more' | 'gift')[] = [];
   private pickups: EnergyPickup[] = [];
   /** Where the open conversation sits, so the math board and rewards can go in the free space beside it. */
   private talkLayout: { pos: THREE.Vector3; fwd: THREE.Vector3; right: THREE.Vector3; charX: number; offset: number; halfW: number; gap: number; visHalf: number; side: number; S: number } | null = null;
@@ -190,7 +202,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group);
     window.addEventListener('pagehide', () => this.claimPickups()); // never lose an earned Energy Bar
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
@@ -279,6 +291,9 @@ export class Engine {
     this.tablet.hide();
     this.dialogue.hide();
     this.board.hide();
+    this.topicPage = 0;
+    this.scale.hide();
+    this.shop.hide();
     this.claimPickups();
     this.stopVoice();
     this.characterNodes = [];
@@ -789,6 +804,8 @@ export class Engine {
       if (st.energy > 0) { roundRect(ctx, bx, 164, (bw * st.energy) / 5, 34, 17); ctx.fill(); }
       ctx.fillStyle = '#fff'; ctx.font = 'bold 30px system-ui, sans-serif'; ctx.textAlign = 'right';
       ctx.fillText(`🍬×${st.energyBars}`, w - 10, 26);
+      ctx.fillText(`${st.deben}`, w - 150, 26);
+      drawDeben(ctx, w - 180 - ctx.measureText(`${st.deben}`).width, 26, 16);
     });
     const z = this.currentMission();
     this.hubGo?.draw((ctx, w, h) => {
@@ -834,14 +851,14 @@ export class Engine {
   private loadVitals() {
     try {
       const v = JSON.parse(localStorage.getItem('time-explorers-vitals') ?? '');
-      return { hearts: v.hearts ?? 5, energy: v.energy ?? 5, energyBars: v.energyBars ?? 3 };
-    } catch { return { hearts: 5, energy: 5, energyBars: 3 }; }
+      return { hearts: v.hearts ?? 5, energy: v.energy ?? 5, energyBars: v.energyBars ?? 3, deben: v.deben ?? 0, pouch: (v.pouch ?? {}) as Record<string, number> };
+    } catch { return { hearts: 5, energy: 5, energyBars: 3, deben: 0, pouch: {} as Record<string, number> }; }
   }
 
-  private setVitals(v: Partial<Pick<GameState, 'hearts' | 'energy' | 'energyBars'>>) {
+  private setVitals(v: Partial<Pick<GameState, 'hearts' | 'energy' | 'energyBars' | 'deben' | 'pouch'>>) {
     this.setState(v);
-    const { hearts, energy, energyBars } = this.state;
-    try { localStorage.setItem('time-explorers-vitals', JSON.stringify({ hearts, energy, energyBars })); } catch { /* storage unavailable */ }
+    const { hearts, energy, energyBars, deben, pouch } = this.state;
+    try { localStorage.setItem('time-explorers-vitals', JSON.stringify({ hearts, energy, energyBars, deben, pouch })); } catch { /* storage unavailable */ }
     this.drawHub();
   }
 
@@ -871,6 +888,12 @@ export class Engine {
       return;
     }
     if (action.startsWith('turn:')) { this.sfx.click(); this.showView(action.slice(5)); return; }
+    if (action.startsWith('shop:')) { // goods on a stall: the seller greets you and shows the shop
+      const c = CHARACTERS.find((x) => x.id === action.slice(5));
+      const ti = c?.topics.findIndex((t) => t.shop) ?? -1;
+      if (c && ti >= 0) { this.talkTo(c); this.openShop(c, c.topics[ti].shop!); }
+      return;
+    }
     if (action.startsWith('say:')) { const [t, b] = action.slice(4).split('|'); this.say(t, b); this.sfx.click(); this.narrator.play(sayKey(t, b)); return; }
     if (action.startsWith('item:')) {
       const a = ARTIFACTS.find((x) => x.id === action.slice(5));
@@ -1030,6 +1053,7 @@ export class Engine {
           const met = people.filter((c) => c.topics.some((_, i) => this.asked.has(`${c.id}:${i}`))).length;
           return [{ icon: met === people.length ? '✅' : '⬜', label: `Talk to ${people.map((c) => c.name).join(' and ')} (${met}/${people.length})`, done: met === people.length }];
         })(),
+        { icon: '🪙', label: `Help people to earn deben, then shop at the market (you have ${st.deben})`, done: false },
         { icon: st.energy > 0 ? '✅' : '⬜', label: `Keep your energy up (${st.energy}/5, 🍬×${st.energyBars})`, done: st.energy > 0 },
         { icon: st.discovered.length === ARTIFACTS.length ? '✅' : '⬜', label: `Fill the whole backpack (${st.discovered.length}/${ARTIFACTS.length})`, done: st.discovered.length === ARTIFACTS.length },
       ];
@@ -1355,8 +1379,8 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
-    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen) {
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen) {
       t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible), ...this.mysteryNodes);
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
@@ -1373,7 +1397,7 @@ export class Engine {
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
-      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.mystery) return { kind: 'mystery', step: o.userData.mystery, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
@@ -1412,6 +1436,8 @@ export class Engine {
     if (hit.kind === 'club') { this.clubAction(hit.action); return; }
     if (hit.kind === 'spot') { this.goToSpot(hit.index); return; }
     if (hit.kind === 'mystery') { this.levelDesktopView(); this.openStep(hit.step); return; }
+    if (hit.kind === 'panel' && hit.object.userData.scaleAction) { this.scaleAction(hit.object); return; }
+    if (hit.kind === 'panel' && hit.object.userData.shopAction) { this.shopAction(hit.object); return; }
     if (hit.kind === 'panel' && hit.object.userData.pickupAction) { this.collectPickup(hit.object.userData.pickupAction as EnergyPickup); return; }
     if (hit.kind === 'panel' && hit.object.userData.boardAction) { if (hit.object.userData.boardAction === 'close') { this.sfx.click(); this.board.hide(); } return; }
     if (hit.kind === 'panel' && hit.object.userData.puzzleAction) { this.puzzleAction(hit.object); return; }
@@ -2109,13 +2135,27 @@ export class Engine {
 
   private showTopics(c: Character, line: string) {
     this.pendingTask = null;
-    const list = this.visibleTopics(c);
-    this.dialogue.show(line, list.map(({ t, i }) => {
+    const list: ({ t: Topic; i: number } | 'gift')[] = [...this.visibleTopics(c)];
+    if ((this.state.pouch.necklace ?? 0) > 0 && c.giftThanks) list.unshift('gift');
+    // 5 buttons fit: with more topics, show 4 at a time plus "More questions"
+    const per = list.length > 5 ? 4 : 5;
+    const pages = Math.ceil(list.length / per);
+    this.topicPage %= Math.max(1, pages);
+    const shown: ({ t: Topic; i: number } | 'more' | 'gift')[] = list.slice(this.topicPage * per, this.topicPage * per + per);
+    if (pages > 1) shown.push('more');
+    this.shownTopics = shown;
+    this.dialogue.show(line, shown.map((e) => {
+      if (e === 'more') return { text: `More questions (${this.topicPage + 1}/${pages}) ▸`, tag: '' };
+      if (e === 'gift') return { text: '🎁 Give the faience necklace', tag: 'Gift' };
+      const { t, i } = e;
       const key = `${c.id}:${i}`;
-      const done = t.options ? !!t.sets && this.flags.has(t.sets) : this.asked.has(key);
-      return { text: t.ask, asked: done, tag: t.options ? (done ? 'Solved' : `Task · ${t.subject ?? ''}`) : t.sets && !done ? 'Clue' : t.subject };
+      const task = !!t.options || !!t.game;
+      const done = task ? !!t.sets && this.flags.has(t.sets) : this.asked.has(key);
+      const reward = t.reward?.deben ? ` · ${t.reward.deben} deben` : '';
+      return { text: t.ask, asked: done && !t.shop, tag: t.shop ? '🛍 Shop' : task ? (done ? 'Solved' : `Task · ${t.subject ?? ''}${reward}`) : t.sets && !done ? 'Clue' : t.subject };
     }));
   }
+
 
   /** Free slot beside the conversation (the side away from it, else beyond it), at the panel distance. */
   private freeSlot(width: number) {
@@ -2143,20 +2183,20 @@ export class Engine {
   }
 
   /** Energy Bars earned: they float in the air until clicked, then go into the backpack. */
-  private offerEnergyBars(n: number) {
+  private offerEnergyBars(n: number, kind: 'energy' | 'deben' = 'energy', slotIndex = 0) {
     const { pos, dir } = this.headPose();
     let at: THREE.Vector3;
     const L = this.talkLayout;
     if (L && this.dialogue.isOpen) {
       const slot = this.freeSlot(0.34)!;
       at = L.pos.clone().addScaledVector(L.fwd, 1.2).addScaledVector(L.right, slot.c);
-      at.y = L.pos.y - 0.12;
+      at.y = L.pos.y - 0.12 - slotIndex * 0.26;
     } else {
       const fwd = dir.clone().setY(0).normalize(), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
       at = pos.clone().addScaledVector(fwd, 1.15).addScaledVector(right, 0.68);
-      at.y = pos.y - 0.22;
+      at.y = pos.y - 0.22 - slotIndex * 0.26;
     }
-    const p = new EnergyPickup(n, at, pos);
+    const p = new EnergyPickup(n, at, pos, kind);
     this.pickups.push(p);
     this.scene.add(p.plane.mesh);
   }
@@ -2165,13 +2205,14 @@ export class Engine {
     if (p.collected) return;
     p.collect();
     this.sfx.correct();
-    this.setVitals({ energyBars: this.state.energyBars + p.count });
+    if (p.kind === 'deben') this.setVitals({ deben: this.state.deben + p.count });
+    else this.setVitals({ energyBars: this.state.energyBars + p.count });
   }
 
   /** Leaving the scene: anything not clicked yet still goes into the backpack. */
   private claimPickups() {
     for (const p of this.pickups) {
-      if (!p.collected) this.setVitals({ energyBars: this.state.energyBars + p.count });
+      if (!p.collected) this.setVitals(p.kind === 'deben' ? { deben: this.state.deben + p.count } : { energyBars: this.state.energyBars + p.count });
       this.scene.remove(p.plane.mesh); p.plane.dispose();
     }
     this.pickups = [];
@@ -2184,6 +2225,99 @@ export class Engine {
       for (const p of gone) { this.scene.remove(p.plane.mesh); p.plane.dispose(); }
       this.pickups = this.pickups.filter((p) => !p.done);
     }
+  }
+
+  /** Energy Bars and deben float next to each other until clicked. */
+  private offerReward(r: { energyBars?: number; deben?: number }) {
+    if (r.energyBars) this.offerEnergyBars(r.energyBars);
+    if (r.deben) this.offerEnergyBars(r.deben, 'deben', r.energyBars ? 1 : 0);
+  }
+
+  /** The shop window opens where the conversation is (the conversation comes back when you close it). */
+  private openShop(c: Character, id: string) {
+    const L = this.talkLayout, shop = SHOPS[id];
+    if (!L || !shop) return;
+    this.dialogue.group.visible = false;
+    const at = L.pos.clone().addScaledVector(L.fwd, 1.25).addScaledVector(L.right, L.offset);
+    at.y = L.pos.y - 0.12;
+    this.shop.open(shop.title, shop.items, this.state.deben, this.state.pouch, at, L.fwd);
+  }
+
+  private shopAction(obj: THREE.Object3D) {
+    const a = this.shop.action(obj);
+    if (!a) return;
+    if (a === 'close') { this.sfx.click(); this.shop.hide(); this.backToTalk(); return; }
+    this.buy(a);
+  }
+
+  private buy(item: ShopItem) {
+    const st = this.state;
+    if (st.deben < item.price) {
+      this.sfx.wrong();
+      this.shop.update(st.deben, st.pouch, `You need ${item.price - st.deben} more deben. Help people to earn some!`, false);
+      return;
+    }
+    if (item.kind === 'food' && st.energy >= 5) {
+      this.sfx.click();
+      this.shop.update(st.deben, st.pouch, "You're full of energy! Save your deben until you're hungry.", false);
+      return;
+    }
+    this.sfx.correct();
+    if (item.kind === 'food') {
+      const energy = Math.min(5, st.energy + (item.energy ?? 1));
+      this.setVitals({ deben: st.deben - item.price, energy });
+      this.shop.update(this.state.deben, this.state.pouch, `Yum! ${item.name} eaten. Energy ${energy} of 5.`, true);
+    } else {
+      const pouch = { ...st.pouch, [item.id]: (st.pouch[item.id] ?? 0) + 1 };
+      this.setVitals({ deben: st.deben - item.price, pouch });
+      this.shop.update(this.state.deben, pouch, `You bought the ${item.name}! Give it to a friend: talk to them and choose the gift.`, true);
+    }
+  }
+
+  private giveGift(c: Character) {
+    const n = this.state.pouch.necklace ?? 0;
+    if (n <= 0 || !c.giftThanks) return;
+    this.setVitals({ pouch: { ...this.state.pouch, necklace: n - 1 } });
+    this.learn(`gift-${c.id}`);
+    this.sfx.correct();
+    this.showTopics(c, c.giftThanks);
+    this.speakAs(c, 'gift', c.giftThanks);
+  }
+
+  private scaleTopic: { c: Character; t: Topic; i: number } | null = null;
+
+  private openScale(c: Character, t: Topic, i: number) {
+    const L = this.talkLayout;
+    if (!L) return;
+    this.scaleTopic = { c, t, i };
+    this.dialogue.group.visible = false;
+    const at = L.pos.clone().addScaledVector(L.fwd, 1.25).addScaledVector(L.right, L.offset);
+    at.y = L.pos.y - 0.08;
+    this.scale.onSound = (snd) => { if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else this.sfx.click(); };
+    this.scale.onDone = () => {
+      const st = this.scaleTopic;
+      this.scaleTopic = null;
+      if (!st) return;
+      const fresh = this.learn(st.t.sets);
+      this.dialogue.group.visible = true;
+      if (fresh && st.t.reward) this.offerReward(st.t.reward);
+      const line = st.t.done ?? 'Thank you!';
+      this.showTopics(st.c, line + (fresh && st.t.sets && CLUES[st.t.sets] ? ' (Clue saved in your tablet.)' : ''));
+      this.speakAs(st.c, `t${st.i}-done`, line);
+    };
+    this.scale.open(at, L.fwd);
+  }
+
+  private scaleAction(obj: THREE.Object3D) {
+    if (this.scale.action(obj) === 'close') { this.sfx.click(); this.scale.hide(); this.scaleTopic = null; this.backToTalk(); }
+  }
+
+  /** Close a shop or activity and return to the conversation. */
+  private backToTalk() {
+    const c = this.dialogue.character;
+    if (!c || !this.state.inspecting?.startsWith('talk:')) return;
+    this.dialogue.group.visible = true;
+    this.showTopics(c, 'Anything else I can help you with?');
   }
 
   talkTo(c: Character) {
@@ -2209,6 +2343,7 @@ export class Engine {
       this.talkLayout = { pos: pos.clone(), fwd, right, charX, offset, halfW, gap, visHalf, side, S };
     } else this.talkLayout = null;
     this.board.hide();
+    this.topicPage = 0;
     this.dialogue.open(c, pos, fwd, offset);
     this.showTopics(c, c.greeting);
     this.speakAs(c, 'greet', c.greeting);
@@ -2240,7 +2375,7 @@ export class Engine {
         const fresh = this.learn(t.sets);
         this.sfx.correct();
         if (t.visual) this.showMathBoard(t.visual);
-        if (fresh && t.reward?.energyBars) this.offerEnergyBars(t.reward.energyBars);
+        if (fresh && t.reward) this.offerReward(t.reward);
         const note = fresh && t.sets && CLUES[t.sets] ? ' (Clue saved in your tablet.)' : '';
         this.showTopics(c, opt.say + note);
         this.speakAs(c, `t${ti}-o${act.index}`, opt.say);
@@ -2251,20 +2386,24 @@ export class Engine {
       }
       return;
     }
-    const entry = this.visibleTopics(c)[act.index];
+    const entry = this.shownTopics[act.index];
     if (!entry) return;
     this.board.hide();
+    if (entry === 'more') { this.topicPage++; this.showTopics(c, this.dialogue.line); return; }
+    if (entry === 'gift') { this.giveGift(c); return; }
     const { t, i } = entry;
     this.asked.add(`${c.id}:${i}`);
     try { localStorage.setItem('time-explorers-asked', JSON.stringify([...this.asked])); } catch { /* storage unavailable */ }
+    if (t.shop && SHOPS[t.shop]) { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openShop(c, t.shop); return; }
+    if (t.game === 'scale' && !(t.sets && this.flags.has(t.sets))) { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openScale(c, t, i); return; }
     if (t.options && !(t.sets && this.flags.has(t.sets))) {
       this.pendingTask = i;
       this.dialogue.show(t.say, t.options.map((o) => ({ text: o.text })));
       this.speakAs(c, `t${i}`, t.say);
       return;
     }
-    const fresh = !t.options && this.learn(t.sets);
-    if (fresh && t.reward?.energyBars) this.offerEnergyBars(t.reward.energyBars);
+    const fresh = !t.options && !t.game && this.learn(t.sets);
+    if (fresh && t.reward) this.offerReward(t.reward);
     if (fresh) this.sfx.correct();
     const unlocked = fresh ? Object.entries(LOCKS).filter(([, l]) => l.flag === t.sets).map(([id]) => ARTIFACTS.find((a) => a.id === id)?.name).filter(Boolean) : [];
     const note = fresh ? ` (Clue saved in your tablet.${unlocked.length ? ` The ${unlocked.join(', ')} is no longer sealed!` : ''})` : '';
@@ -2424,6 +2563,8 @@ export class Engine {
     this.puzzleState = null;
     this.dialogue.hide();
     this.board.hide();
+    this.scale.hide();
+    this.shop.hide();
     this.stopVoice();
     this.phone.hide();
     this.tablet.hide();
@@ -2543,6 +2684,8 @@ export class Engine {
     this.dialogue.setHovered(panelHovers[0] ?? null);
     this.puzzle.setHovered(panelHovers[0] ?? null);
     this.board.setHovered(panelHovers[0] ?? null);
+    this.scale.setHovered(panelHovers[0] ?? null);
+    this.shop.setHovered(panelHovers[0] ?? null);
     for (const p of this.pickups) p.setHovered(p.plane.mesh === panelHovers[0]);
 
     // thumbsticks
@@ -2648,6 +2791,8 @@ export class Engine {
     this.dialogue.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.puzzle.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.board.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.scale.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.shop.setHovered(hit?.kind === 'panel' ? hit.object : null);
     for (const p of this.pickups) p.setHovered(hit?.kind === 'panel' && p.plane.mesh === hit.object);
     const hov = hit?.kind === 'club' ? this.hubTargets.find((m) => m.userData.clubAction === (hit as { action: string }).action && m.userData.hoverDraw) : undefined;
     for (const m of this.hubTargets) if (m.userData.hoverDraw && !!m.userData.hovered !== (m === hov)) { m.userData.hovered = m === hov; m.userData.hoverDraw(m === hov); }
@@ -2697,6 +2842,7 @@ export class Engine {
     this.fitHub(head);
     this.animateCharacters(t);
     this.board.update(dt);
+    this.scale.update(dt);
     this.updatePickups(dt);
     this.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.12, 1));
     this.dynamicGroup.traverse((o) => {

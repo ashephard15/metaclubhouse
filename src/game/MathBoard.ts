@@ -130,6 +130,22 @@ function emoji(ctx: CanvasRenderingContext2D, name: string, x: number, y: number
     ctx.beginPath(); ctx.rect(-30, -8, 60, 16); ctx.fill(); ctx.stroke();
     for (const [bx, by] of [[-32, -10], [-32, 10], [32, -10], [32, 10]]) { ctx.beginPath(); ctx.arc(bx, by, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     ctx.fillRect(-28, -6, 56, 12);
+  } else if (name === 'trilobite') {
+    ctx.fillStyle = '#b08a5a'; ctx.strokeStyle = '#5e4426'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, 4, 30, 38, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -26, 30, 14, 0, Math.PI, 0); ctx.fill(); ctx.stroke(); // head shield
+    ctx.beginPath(); ctx.moveTo(-10, -30); ctx.lineTo(-10, 38); ctx.moveTo(10, -30); ctx.lineTo(10, 38); ctx.stroke(); // three lobes
+    for (let y = -12; y < 36; y += 9) { ctx.beginPath(); ctx.moveTo(-28, y); ctx.lineTo(28, y); ctx.stroke(); }
+  } else if (name === 'boat') {
+    ctx.fillStyle = '#8a5a2b'; ctx.strokeStyle = '#4a2c10'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-52, 6); ctx.quadraticCurveTo(0, 34, 52, 6); ctx.lineTo(40, 0); ctx.lineTo(-40, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -46); ctx.stroke(); // mast
+    ctx.fillStyle = '#f2e6c8'; ctx.beginPath(); ctx.moveTo(-28, -40); ctx.lineTo(28, -40); ctx.lineTo(24, -6); ctx.lineTo(-24, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (name === 'block') {
+    ctx.fillStyle = '#e2c38a'; ctx.strokeStyle = '#8a6a36'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.rect(-34, -18, 60, 40); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c9a46a'; ctx.beginPath(); ctx.moveTo(-34, -18); ctx.lineTo(-22, -30); ctx.lineTo(38, -30); ctx.lineTo(26, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#b08a52'; ctx.beginPath(); ctx.moveTo(26, -18); ctx.lineTo(38, -30); ctx.lineTo(38, 10); ctx.lineTo(26, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
   } else if (name === 'pyramid') {
     ctx.fillStyle = '#e0b56a'; ctx.strokeStyle = '#8a6026'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(0, -36); ctx.lineTo(42, 30); ctx.lineTo(-42, 30); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -162,7 +178,7 @@ const DRAW: { [K in MathVisual['kind']]: (ctx: CanvasRenderingContext2D, v: Extr
       label(ctx, `${i + 1}:  ${v.part} ${v.unit}`, a.x + i * sw + sw / 2, y + bh + 28, 30, mint);
       ctx.globalAlpha = 1;
     }
-    if (step(p, n - 1, n) >= 1) label(ctx, `${n} ${v.partLabel} fit`, a.x + a.w / 2, y + bh + 76, 32, gold);
+    if (step(p, n - 1, n) >= 1) label(ctx, v.result ?? `${n} ${v.partLabel} fit`, a.x + a.w / 2, y + bh + 76, 32, gold);
   },
   /** Equal groups: n groups with the same number of things in each. */
   groups(ctx, v, a, p) {
@@ -174,7 +190,8 @@ const DRAW: { [K in MathVisual['kind']]: (ctx: CanvasRenderingContext2D, v: Extr
       const cx = a.x + g * gw + gw / 2;
       ctx.fillStyle = 'rgba(255,255,255,0.07)'; roundRect(ctx, cx - gw / 2 + 12, a.y, gw - 24, 196, 22); ctx.fill();
       emoji(ctx, v.groupIcon, cx, a.y + 56, 110);
-      for (let i = 0; i < v.each; i++) emoji(ctx, v.itemIcon, cx + (i - (v.each - 1) / 2) * 62, a.y + 126, 70);
+      const sp = Math.min(62, (gw - 50) / v.each);
+      for (let i = 0; i < v.each; i++) emoji(ctx, v.itemIcon, cx + (i - (v.each - 1) / 2) * sp, a.y + 126, Math.min(70, sp * 1.1));
       label(ctx, `${v.each} ${v.unit}`, cx, a.y + 172, 30, gold);
       if (g < v.groups - 1) label(ctx, '+', a.x + (g + 1) * gw, a.y + 124, 48, mint);
       ctx.globalAlpha = 1;
@@ -218,6 +235,51 @@ const DRAW: { [K in MathVisual['kind']]: (ctx: CanvasRenderingContext2D, v: Extr
       label(ctx, `${v.stepLabel} ${i + 1}`, x + (bw - 60) / 2, base + 26, 28);
     }
     ctx.strokeStyle = chalk; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a.x + 10, base); ctx.lineTo(a.x + a.w - 10, base); ctx.stroke();
+  },
+  /** Rows of equal groups (an array): rows × columns. */
+  grid(ctx, v, a, p) {
+    const lw = 130, cell = Math.min((a.w - lw - 120) / v.cols, (a.h - 40) / v.rows);
+    const x0 = a.x + lw, y0 = a.y + 6;
+    for (let r = 0; r < v.rows; r++) {
+      const s = step(p, r, v.rows);
+      if (s <= 0) continue;
+      ctx.globalAlpha = s;
+      const y = y0 + r * cell;
+      label(ctx, `${v.rowLabel} ${r + 1}`, a.x + lw / 2, y + cell / 2, 26);
+      for (let c = 0; c < v.cols; c++) {
+        ctx.fillStyle = (r + c) % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.12)';
+        ctx.fillRect(x0 + c * cell + 2, y + 2, cell - 4, cell - 4);
+        emoji(ctx, v.icon, x0 + c * cell + cell / 2, y + cell / 2, cell * 0.95);
+      }
+      label(ctx, `${v.cols}`, x0 + v.cols * cell + 50, y + cell / 2, 32, gold);
+      ctx.globalAlpha = 1;
+    }
+    if (step(p, v.rows - 1, v.rows) >= 1) label(ctx, `${v.rows} rows of ${v.cols}`, x0 + (v.cols * cell) / 2, y0 + v.rows * cell + 20, 28, mint);
+  },
+  /** Egyptian numerals: an arch (heel bone) is 10, a stroke is 1. */
+  tally(ctx, v, a, p) {
+    const signs = [...Array(v.tens).fill(10), ...Array(v.ones).fill(1)] as number[];
+    const n = signs.length, gap = 26;
+    const widths = signs.map((x) => (x === 10 ? 110 : 40));
+    let x = a.x + (a.w - (widths.reduce((s2, w2) => s2 + w2, 0) + gap * (n - 1))) / 2;
+    const base = a.y + 150;
+    signs.forEach((val, i) => {
+      const s = step(p, i, n);
+      const w2 = widths[i];
+      if (s > 0) {
+        ctx.globalAlpha = s;
+        ctx.strokeStyle = '#fff8e1'; ctx.lineWidth = 16; ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (val === 10) { ctx.moveTo(x + 10, base); ctx.lineTo(x + 10, base - 70); ctx.arc(x + w2 / 2, base - 70, w2 / 2 - 10, Math.PI, 0); ctx.lineTo(x + w2 - 10, base); }
+        else { ctx.moveTo(x + w2 / 2, base); ctx.lineTo(x + w2 / 2, base - 120); }
+        ctx.stroke();
+        label(ctx, `${val}`, x + w2 / 2, base + 40, 36, val === 10 ? gold : mint);
+        if (i < n - 1) label(ctx, '+', x + w2 + gap / 2, base + 40, 30, chalk);
+        ctx.globalAlpha = 1;
+      }
+      x += w2 + gap;
+    });
+    if (step(p, n - 1, n) >= 1) label(ctx, `${v.tens} tens and ${v.ones} ones`, a.x + a.w / 2, base + 88, 28, chalk);
   },
   /** A square: walk all four equal sides to get the perimeter. */
   square(ctx, v, a, p) {

@@ -26,7 +26,7 @@ function Thumb({ a }: { a: Artifact }) {
 export default function App() {
   const engineRef = useRef<Engine | null>(null);
   const [maybeState, setState] = useState<GameState | null>(null);
-  const state: GameState = maybeState ?? { zone: 'treehouse', discovered: [], inXR: false, inspecting: null, backpackOpen: false, voiceOn: true, tool: null, hint: null, hearts: 5, energy: 5, energyBars: 3 };
+  const state: GameState = maybeState ?? { zone: 'treehouse', discovered: [], inXR: false, inspecting: null, backpackOpen: false, voiceOn: true, tool: null, hint: null, hearts: 5, energy: 5, energyBars: 3, deben: 0, pouch: {} };
   const [showHelp, setShowHelp] = useState(false);
 
   const found = state.discovered.length;
@@ -52,6 +52,8 @@ export default function App() {
                 <span className="tracking-tight">{[0, 1, 2, 3, 4].map((i) => <span key={i} className={i < state.hearts ? 'text-pink-500' : 'text-stone-600'}>♥</span>)}</span>
                 <span className="flex items-center gap-1 text-amber-300">⚡<span className="inline-block h-2 w-20 overflow-hidden rounded-full bg-stone-700"><span className="block h-full bg-green-500" style={{ width: `${state.energy * 20}%` }} /></span></span>
                 <span>🍬×{state.energyBars}</span>
+                <span title="Deben: earn them by helping people, spend them at the market" className="font-bold text-amber-300">🪙 {state.deben} deben</span>
+                {(state.pouch.necklace ?? 0) > 0 && <span title="A gift for a friend">📿×{state.pouch.necklace}</span>}
               </div>
             </div>
 

@@ -16,7 +16,7 @@ export class DialoguePanel {
   private x = new CanvasPlane(110, 110, 110 * k);
   private hovered: THREE.Object3D | null = null;
   private who: Character | null = null;
-  private line = '';
+  line = '';
   private choices: DialogueChoice[] = [];
   private portrait: HTMLImageElement | null = null;
   private talkPortrait: HTMLImageElement | null = null;
