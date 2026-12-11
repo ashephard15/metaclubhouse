@@ -145,7 +145,7 @@ export class Engine {
   /** Animated stand-ups: redraw with the open or closed mouth, gentle breathing. */
   private charViews = new Map<string, { card: CanvasPlane; draw: (open: boolean) => void; open: boolean; phase: number }>();
   /** 3D characters: face shapes for talking and blinking, plus bones for idle motion. */
-  private char3d = new Map<string, { root: THREE.Object3D; face: THREE.Mesh[]; jaw?: THREE.Bone; head?: THREE.Bone; spine?: THREE.Bone; jawRest?: THREE.Quaternion; headRest?: THREE.Quaternion; mixer?: THREE.AnimationMixer; acts?: Record<string, THREE.AnimationAction>; cur?: string; greetLen?: number; greetUntil?: number; talkCount?: number; talkIdx?: number; prop?: THREE.Object3D; propScale?: THREE.Vector3; propShow?: number; talking?: boolean; hips?: THREE.Bone; hipsRest?: THREE.Vector3; hipsRestQ?: THREE.Quaternion; facing?: { bone: THREE.Bone; rest: THREE.Quaternion }[]; nextBlink: number; mouth: number; shape: number; nextShape: number }>();
+  private char3d = new Map<string, { root: THREE.Object3D; face: THREE.Mesh[]; jaw?: THREE.Bone; head?: THREE.Bone; spine?: THREE.Bone; jawRest?: THREE.Quaternion; headRest?: THREE.Quaternion; mixer?: THREE.AnimationMixer; acts?: Record<string, THREE.AnimationAction>; cur?: string; greetLen?: number; greetUntil?: number; talkCount?: number; talkIdx?: number; prop?: THREE.Object3D; propScale?: THREE.Vector3; propShow?: number; holdsProp?: boolean; talking?: boolean; hips?: THREE.Bone; hipsRest?: THREE.Vector3; hipsRestQ?: THREE.Quaternion; facing?: { bone: THREE.Bone; rest: THREE.Quaternion }[]; nextBlink: number; mouth: number; shape: number; nextShape: number }>();
   private speaking: { id: string; until: number; mouthUntil: number; boundaries: boolean; audio?: boolean } | null = null;
   private flags = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-flags') ?? '[]'; } catch { return '[]'; } })()) as string[]);
   private asked = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-asked') ?? '[]'; } catch { return '[]'; } })()) as string[]);
@@ -2157,9 +2157,19 @@ export class Engine {
         entry.mixer = new THREE.AnimationMixer(m);
         const clip = (...keys: string[]) => keys.map((k) => res.animations.find((a) => a.name.toLowerCase().includes(k))).find((a) => a);
         // idle: holding a clipboard if the model has it; greeting when you start talking; a few talking clips to vary
-        const idle = clip('clip_board', 'idle'), greet = clip('welcom');
+        // a "hold" clip keeps one arm holding a prop (the clipboard) through every other animation
+        const hold = res.animations.find((a) => /^hold_/i.test(a.name));
+        if (hold) {
+          // only that arm (e.g. Hold_Clipboard_Left: the left arm, forearm and hand)
+          const side = /right$/i.test(hold.name) ? 'Right' : 'Left';
+          hold.tracks = hold.tracks.filter((t) => new RegExp(`${side}(Arm|ForeArm|Hand)\\.quaternion$`).test(t.name));
+          const held = new Set(hold.tracks.map((t) => t.name));
+          for (const a of res.animations) if (a !== hold) a.tracks = a.tracks.filter((t) => !held.has(t.name));
+        }
+        const idle = clip('clip_board', 'idle'), greet = clip('welcom', 'wave');
         const talks = res.animations.filter((a) => /explain|chat|talk/i.test(a.name));
         entry.acts = {};
+        if (hold) { entry.holdsProp = true; entry.mixer.clipAction(hold).play(); }
         if (idle) entry.acts.idle = entry.mixer.clipAction(idle);
         if (greet) { const g = entry.mixer.clipAction(greet); g.setLoop(THREE.LoopOnce, 1); g.clampWhenFinished = true; entry.acts.greet = g; entry.greetLen = greet.duration; }
         talks.forEach((c2, i) => { entry.acts![`talk${i}`] = entry.mixer!.clipAction(c2); });
@@ -2235,7 +2245,7 @@ export class Engine {
         e.cur = want;
       }
       if (e.prop && e.propScale) {
-        e.propShow = THREE.MathUtils.clamp((e.propShow ?? 1) + (e.cur === 'idle' ? dt : -dt) * 3, 0, 1);
+        e.propShow = THREE.MathUtils.clamp((e.propShow ?? 1) + (e.cur === 'idle' || e.holdsProp ? dt : -dt) * 3, 0, 1);
         e.prop.visible = e.propShow > 0.02;
         e.prop.scale.copy(e.propScale).multiplyScalar(e.propShow);
       }
