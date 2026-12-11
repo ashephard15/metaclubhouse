@@ -110,7 +110,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [551, 103, 1585, 322], action: 'say:The ancient sea mural|Millions of years ago, a warm sea covered much of Egypt. Ammonites and huge sea creatures swam there!' },
           { box: [1631, 207, 1837, 379], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
         ],
-        characters: [{ id: 'amira', x: 494, feet: 827, height: 379, light: 1 }],
+        characters: [{ id: 'amira', x: 494, feet: 827, height: 430, light: 1 }],
       },
       // The rock layers wall with its measuring scale
       layers: {
