@@ -145,7 +145,7 @@ export class Engine {
   /** Animated stand-ups: redraw with the open or closed mouth, gentle breathing. */
   private charViews = new Map<string, { card: CanvasPlane; draw: (open: boolean) => void; open: boolean; phase: number }>();
   /** 3D characters: face shapes for talking and blinking, plus bones for idle motion. */
-  private char3d = new Map<string, { root: THREE.Object3D; face: THREE.Mesh[]; jaw?: THREE.Bone; head?: THREE.Bone; spine?: THREE.Bone; jawRest?: THREE.Quaternion; headRest?: THREE.Quaternion; mixer?: THREE.AnimationMixer; idle?: THREE.AnimationAction; talk?: THREE.AnimationAction; talking?: boolean; hips?: THREE.Bone; hipsRest?: THREE.Vector3; hipsRestQ?: THREE.Quaternion; facing?: { bone: THREE.Bone; rest: THREE.Quaternion }[]; nextBlink: number; mouth: number; shape: number; nextShape: number }>();
+  private char3d = new Map<string, { root: THREE.Object3D; face: THREE.Mesh[]; jaw?: THREE.Bone; head?: THREE.Bone; spine?: THREE.Bone; jawRest?: THREE.Quaternion; headRest?: THREE.Quaternion; mixer?: THREE.AnimationMixer; acts?: Record<string, THREE.AnimationAction>; cur?: string; greetLen?: number; greetUntil?: number; talkCount?: number; talkIdx?: number; prop?: THREE.Object3D; propScale?: THREE.Vector3; propShow?: number; talking?: boolean; hips?: THREE.Bone; hipsRest?: THREE.Vector3; hipsRestQ?: THREE.Quaternion; facing?: { bone: THREE.Bone; rest: THREE.Quaternion }[]; nextBlink: number; mouth: number; shape: number; nextShape: number }>();
   private speaking: { id: string; until: number; mouthUntil: number; boundaries: boolean; audio?: boolean } | null = null;
   private flags = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-flags') ?? '[]'; } catch { return '[]'; } })()) as string[]);
   private asked = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-asked') ?? '[]'; } catch { return '[]'; } })()) as string[]);
@@ -2155,10 +2155,20 @@ export class Engine {
       // body animations from the model (idle standing, talking with hands)
       if (res.animations.length) {
         entry.mixer = new THREE.AnimationMixer(m);
-        const clip = (k: string) => res.animations.find((a) => a.name.toLowerCase().includes(k));
-        const idle = clip('idle'), talk = clip('talk');
-        if (idle) { entry.idle = entry.mixer.clipAction(idle); entry.idle.play(); }
-        if (talk) { entry.talk = entry.mixer.clipAction(talk); entry.talk.setEffectiveWeight(0); entry.talk.play(); }
+        const clip = (...keys: string[]) => keys.map((k) => res.animations.find((a) => a.name.toLowerCase().includes(k))).find((a) => a);
+        // idle: holding a clipboard if the model has it; greeting when you start talking; a few talking clips to vary
+        const idle = clip('clip_board', 'idle'), greet = clip('welcom');
+        const talks = res.animations.filter((a) => /explain|chat|talk/i.test(a.name));
+        entry.acts = {};
+        if (idle) entry.acts.idle = entry.mixer.clipAction(idle);
+        if (greet) { const g = entry.mixer.clipAction(greet); g.setLoop(THREE.LoopOnce, 1); g.clampWhenFinished = true; entry.acts.greet = g; entry.greetLen = greet.duration; }
+        talks.forEach((c2, i) => { entry.acts![`talk${i}`] = entry.mixer!.clipAction(c2); });
+        entry.talkCount = talks.length;
+        entry.cur = 'idle';
+        entry.acts.idle?.play();
+        // a prop in the hand (clipboard) is put away while they talk with their hands
+        const prop = m.getObjectByName('Clipboard');
+        if (prop) { entry.prop = prop; entry.propScale = prop.scale.clone(); entry.propShow = 1; }
         // keep them on their spot: some clips drift the hips around the floor
         const hips = Object.values(bones).find((b) => /hips$/i.test(b.name));
         if (hips) { entry.hips = hips; entry.hipsRest = hips.position.clone(); entry.hipsRestQ = hips.quaternion.clone(); }
@@ -2214,10 +2224,20 @@ export class Engine {
     if (e.spine) e.spine.scale.setScalar(1 + Math.sin(t * 1.6) * 0.006);
     // switch between the idle and talking body animations
     if (e.mixer) {
-      if (talking !== e.talking && e.idle && e.talk) {
-        e.talking = talking;
-        const from = talking ? e.idle : e.talk, to = talking ? e.talk : e.idle;
-        to.reset().setEffectiveWeight(1).play(); from.crossFadeTo(to, 0.4, false);
+      if (talking && !e.talking) e.talkIdx = (e.talkIdx ?? -1) + 1; // a different talking clip each time they speak
+      e.talking = talking;
+      const now = performance.now() / 1000;
+      const want = (e.greetUntil ?? 0) > now && e.acts?.greet ? 'greet' : talking && e.talkCount ? `talk${(e.talkIdx ?? 0) % e.talkCount}` : 'idle';
+      if (e.acts && want !== e.cur && e.acts[want]) {
+        const from = e.cur ? e.acts[e.cur] : undefined, to = e.acts[want];
+        to.reset().setEffectiveWeight(1).fadeIn(0.35).play();
+        from?.fadeOut(0.35);
+        e.cur = want;
+      }
+      if (e.prop && e.propScale) {
+        e.propShow = THREE.MathUtils.clamp((e.propShow ?? 1) + (e.cur === 'idle' ? dt : -dt) * 3, 0, 1);
+        e.prop.visible = e.propShow > 0.02;
+        e.prop.scale.copy(e.propScale).multiplyScalar(e.propShow);
       }
       e.mixer.update(dt);
       if (e.hips && e.hipsRest) { e.hips.position.x = e.hipsRest.x; e.hips.position.z = e.hipsRest.z; }
@@ -2555,6 +2575,8 @@ export class Engine {
   }
 
   talkTo(c: Character) {
+    const e3 = this.char3d.get(c.id);
+    if (e3?.greetLen) e3.greetUntil = performance.now() / 1000 + e3.greetLen;
     const { pos, dir } = this.headPose();
     this.panel.hide(); this.backpack.hide(); this.missions.hide(); this.phone.hide(); this.tablet.hide();
     // Put the conversation next to the person, flat to your view, never covering them
