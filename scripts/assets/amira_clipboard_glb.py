@@ -46,6 +46,7 @@ if mode=='preview':
     sys.exit()
 arm.animation_data.action=None
 for pb in arm.pose.bones: pb.rotation_quaternion=(1,0,0,0); pb.location=(0,0,0)
+for p in body.data.polygons: p.use_smooth = True
 for im in bpy.data.images:
     if im.size[0]>2048: im.scale(2048,2048)
-bpy.ops.export_scene.gltf(filepath='/home/claude/guide2/amira.glb', export_format='GLB', export_image_format='WEBP', export_image_quality=82, export_morph=True, export_animations=True, export_animation_mode='ACTIONS')
+bpy.ops.export_scene.gltf(filepath='/home/claude/guide2/amira.glb', export_format='GLB', export_image_format='WEBP', export_image_quality=92, export_morph=True, export_animations=True, export_animation_mode='ACTIONS')
