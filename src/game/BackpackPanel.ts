@@ -93,6 +93,22 @@ export class BackpackPanel {
 
   refresh(discovered: string[]) { this.discovered = discovered; this.redraw(); }
 
+  /** Treasure held in your hand (outlined in green). */
+  heldItem: string | null = null;
+  setHeldItem(id: string | null) { this.heldItem = id; if (this.group.visible) this.redraw(); }
+
+  /** The collected treasure under a point on the board (to hold it), or null. */
+  treasureAt(point: THREE.Vector3): Artifact | null {
+    const p = this.board.mesh.worldToLocal(point.clone());
+    const x = (p.x / W_M + 0.5) * W_PX, y = (0.5 - p.y / ((W_M * H_PX) / W_PX)) * H_PX;
+    const gx = 60, gy = TOOL_Y + TOOL_H + 60, cellW = (W_PX - 120) / COLS, rows = Math.ceil(TREASURES.length / COLS);
+    const cellH = (H_PX - gy - 50) / rows;
+    const c = Math.floor((x - gx) / cellW), r = Math.floor((y - gy) / cellH);
+    if (c < 0 || c >= COLS || r < 0 || r >= rows) return null;
+    const a = TREASURES[r * COLS + c];
+    return a && this.discovered.includes(a.id) ? a : null;
+  }
+
   setHeld(t: ToolKind | null) { this.held = t; if (this.group.visible) this.drawTools(); }
 
   setHovered(obj: THREE.Object3D | null) {
@@ -119,7 +135,7 @@ export class BackpackPanel {
       ctx.fillStyle = '#d4a64a';
       ctx.font = 'bold 30px system-ui, sans-serif';
       ctx.fillText(this.close.mesh.visible ? 'EXPLORER TOOLS · tap one to use it' : 'EXPLORER TOOLS', 60, 140);
-      ctx.fillText('TREASURES', 60, TOOL_Y + TOOL_H + 46);
+      ctx.fillText(this.close.mesh.visible ? 'TREASURES · tap one to hold it in your hand' : 'TREASURES', 60, TOOL_Y + TOOL_H + 46);
       const gx = 60, gy = TOOL_Y + TOOL_H + 60, cellW = (w - 120) / COLS, rows = Math.ceil(TREASURES.length / COLS);
       const cellH = (h - gy - 50) / rows;
       TREASURES.forEach((a, i) => {
@@ -127,9 +143,10 @@ export class BackpackPanel {
         const y = gy + Math.floor(i / COLS) * cellH + 8;
         const cw = cellW - 16, ch = cellH - 16;
         const has = found.has(a.id);
-        ctx.fillStyle = has ? '#5a3d20' : '#2e1f12';
+        ctx.fillStyle = this.heldItem === a.id ? '#2f7a4a' : has ? '#5a3d20' : '#2e1f12';
         roundRect(ctx, x, y, cw, ch, 22);
         ctx.fill();
+        if (this.heldItem === a.id) { ctx.strokeStyle = '#9df0b5'; ctx.lineWidth = 6; roundRect(ctx, x + 3, y + 3, cw - 6, ch - 6, 20); ctx.stroke(); }
         const imgH = ch - 56;
         if (has) this.drawThumb(ctx, a, x + 10, y + 10, cw - 20, imgH);
         else {
@@ -142,7 +159,7 @@ export class BackpackPanel {
         ctx.fillStyle = has ? '#fff8e1' : '#8a7356';
         ctx.font = 'bold 19px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        const label = has ? a.name : ZONES[a.zone].name;
+        const label = has ? (this.heldItem === a.id ? 'In hand ✓' : a.name) : ZONES[a.zone].name;
         wrapText(ctx, label, cw - 12).slice(0, 2).forEach((l, li) => ctx.fillText(l, x + cw / 2, y + imgH + 30 + li * 20));
         ctx.textAlign = 'left';
       });

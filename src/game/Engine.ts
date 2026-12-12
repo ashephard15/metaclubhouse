@@ -50,6 +50,8 @@ export interface GameState {
   voiceOn: boolean;
   /** Explorer tool in your hand. */
   tool: ToolKind | null;
+  /** Treasure held in your hand. */
+  item?: string | null;
   /** Short tip shown on screen (e.g. it's too dark). */
   hint: string | null;
   hearts: number;
@@ -1206,7 +1208,7 @@ export class Engine {
       window.speechSynthesis?.cancel();
       content = { title: '📱 Contacts', rows: cs.map((c) => ({ icon: c.icon, label: c.name, sub: `${c.role} · tap to call` })), footer: 'Call a friend for a hint' };
     }
-    if (this.phone.isOpen) this.phone.set(content); else this.phone.open(content, pos, dir);
+    if (this.phone.isOpen) this.phone.set(content); else { this.releaseDevice(this.phone); this.phone.open(content, pos, dir); this.holdDevice(this.phone); }
     this.setState({ inspecting: 'phone', backpackOpen: false });
   }
 
@@ -1285,7 +1287,7 @@ export class Engine {
     this.phone.hide();
     this.levelDesktopView();
     const c = this.tabletContent();
-    if (this.tablet.isOpen) this.tablet.set(c); else this.tablet.open(c, pos, dir);
+    if (this.tablet.isOpen) this.tablet.set(c); else { this.releaseDevice(this.tablet); this.tablet.open(c, pos, dir); this.holdDevice(this.tablet); }
     this.setState({ inspecting: 'tablet', backpackOpen: false });
   }
 
@@ -1672,6 +1674,7 @@ export class Engine {
       else if (act.startsWith('tool:')) this.useTool(act.slice(5) as ToolKind);
       else if (act === 'phone') this.openPhone();
       else if (act === 'energy') { this.backpack.hide(); this.eatEnergyBar(); }
+      else if (act === 'none') { const a = this.backpack.treasureAt(hit.point); if (a) this.holdItem(a); }
     } else if (hit.kind === 'panel') {
       const r = this.panel.activate(hit.object);
       if (r === 'correct') { this.discover(this.panel.artifact!); this.narrator.correct(); }
@@ -3056,6 +3059,68 @@ export class Engine {
     }
   }
 
+  // ---------------- things in your hands ----------------
+  /** The live controllers: [left (or the only one), right]. */
+  private hands() {
+    const live = this.controllers.filter((c) => c.source && c.source.targetRayMode === 'tracked-pointer');
+    const left = live.find((c) => c.source!.handedness === 'left') ?? live[0];
+    const right = live.find((c) => c.source!.handedness === 'right' && c !== left) ?? live.find((c) => c !== left) ?? left;
+    return { left, right };
+  }
+
+  /** In the headset the phone and tablet open in your left hand, like the real thing; tap them with the right pointer. */
+  private holdDevice(dev: DevicePanel) {
+    if (!this.renderer.xr.isPresenting) return;
+    const hand = this.hands().left;
+    if (!hand) return;
+    hand.grip.add(dev.group);
+    const size = dev.kind === 'phone' ? 0.19 : 0.36; // metres across
+    dev.group.scale.setScalar(size / (dev.kind === 'phone' ? 0.56 : 1.06));
+    dev.group.position.set(0, 0.06, -0.06);
+    dev.group.rotation.set(-0.9, 0, 0); // screen tilted up toward your face
+  }
+  private releaseDevice(dev: DevicePanel) {
+    if (dev.group.parent === this.scene) return;
+    this.scene.add(dev.group);
+    dev.group.scale.setScalar(1);
+  }
+
+  /** For the backpack drawer on screen. */
+  holdItemById(id: string) { const a = ARTIFACTS.find((x) => x.id === id); if (a && this.state.discovered.includes(a.id)) this.holdItem(a); }
+
+  /** Take a treasure out of the backpack to hold (again to put it back). Hold the magnifier in the other hand to study it. */
+  private holdItem(a: Artifact) {
+    if (this.tools.item === a.id) { this.tools.setItem(null, null); this.backpack.setHeldItem(null); this.setState({ item: null }); this.sfx.click(); return; }
+    const g = new THREE.Group();
+    if (a.model) {
+      const m = this.model3d(a.model, 0.12, false);
+      m.position.y = -0.06;
+      g.add(m);
+    } else {
+      const tex = this.textureLoader.load(`${BASE}assets/cutouts/${a.cutout}`, (t) => {
+        const im = t.image as HTMLImageElement;
+        if (im?.width) plane.scale.set(im.width / im.height, 1, 1);
+      });
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.15), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, toneMapped: false, alphaTest: 0.05 }));
+      g.add(plane);
+    }
+    const label = makeLabel(a.name, 0.16);
+    label.mesh.position.set(0, -0.11, 0);
+    g.add(label.mesh);
+    g.traverse((o) => { o.renderOrder = 29; });
+    this.tools.setItem(a.id, g);
+    this.backpack.setHeldItem(a.id);
+    this.backpack.hide();
+    this.setState({ backpackOpen: false, item: a.id });
+    this.sfx.correct();
+    if (!this.tools.held && this.state.discovered.includes('magnifying-glass')) {
+      this.say(`Holding: ${a.name}`, this.renderer.xr.isPresenting
+        ? 'It is in your right hand. Turn your hand to see all sides. Take out the Magnifying Glass from the backpack: it goes in your left hand, so you can look at the treasure through it. Tap the treasure in the backpack again to put it away.'
+        : 'It is at the bottom right of your view, turning slowly. Take out the Magnifying Glass from the backpack and move the mouse over the treasure to see it up close. Tap the treasure in the backpack again to put it away.');
+    }
+  }
+
   // ---------------- explorer tools ----------------
   /** Take a tool out of the backpack (or put it away). Map and journal open right away. */
   useTool(kind: ToolKind) {
@@ -3315,6 +3380,8 @@ export class Engine {
       c.target.getWorldQuaternion(quat);
       const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
       if (c.grab) { this.grabMove(c, origin, dir); continue; }
+      // the hand holding the phone or tablet doesn't point; tap them with the other hand
+      if (c.grip.children.some((ch) => (ch === this.phone.group || ch === this.tablet.group) && ch.visible)) { c.line.visible = false; c.reticle.visible = false; c.hovered = null; continue; }
       const hit = this.castRay(origin, dir);
       if (hit?.kind !== c.hovered?.kind || (hit?.kind === 'artifact' && c.hovered?.kind === 'artifact' && hit.artifact !== c.hovered.artifact)) {
         if (hit && hit.kind !== 'floor') this.pulse(c.source, 0.15, 20);
@@ -3526,6 +3593,14 @@ export class Engine {
       // keep the held tool out of the way while a text box or close-up is open (its light stays on)
       const panelOpen = this.panel.isOpen || this.puzzle.isOpen || this.dialogue.isOpen || this.missions.isOpen || this.phone.isOpen || this.tablet.isOpen || this.backpack.isOpen;
       for (const c of this.tools.holder.children) c.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.visible = !panelOpen; });
+    }
+
+    if (this.tools.item) {
+      const inXR = this.renderer.xr.isPresenting;
+      const anchor: THREE.Object3D = inXR ? (this.hands().right?.grip ?? this.camera) : this.camera;
+      this.tools.updateItem(t, anchor, inXR);
+      const panelOpen = this.panel.isOpen || this.puzzle.isOpen || this.dialogue.isOpen || this.missions.isOpen || this.phone.isOpen || this.tablet.isOpen || this.backpack.isOpen || this.exp.isOpen;
+      this.tools.itemHolder.visible = inXR || !panelOpen;
     }
 
     this.renderer.render(this.scene, this.camera);

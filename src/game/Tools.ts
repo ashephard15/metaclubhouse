@@ -13,6 +13,9 @@ import { CanvasPlane, roundRect } from './canvasText';
 export class ToolKit {
   held: ToolKind | null = null;
   readonly holder = new THREE.Group();
+  /** A treasure from the backpack held in the other hand (so you can look at it through the magnifier). */
+  readonly itemHolder = new THREE.Group();
+  item: string | null = null;
   readonly lanternLight = new THREE.PointLight(0xffc27a, 0, 9, 1.4);
 
   private lantern = new THREE.Group();
@@ -109,6 +112,27 @@ export class ToolKit {
   }
 
   putAway() { if (this.held) this.toggle(this.held); }
+
+  /** Hold a treasure (its model or picture, about hand size), or put it back with null. */
+  setItem(id: string | null, obj: THREE.Object3D | null) {
+    for (const c of [...this.itemHolder.children]) this.itemHolder.remove(c);
+    this.item = id;
+    if (obj) this.itemHolder.add(obj);
+    this.itemHolder.visible = !!obj;
+  }
+
+  /** Place the held treasure: in the hand (headset) or low on the right, slowly turning (screen). */
+  updateItem(t: number, anchor: THREE.Object3D, inXR: boolean) {
+    if (!this.item) return;
+    if (this.itemHolder.parent !== anchor) anchor.add(this.itemHolder);
+    if (inXR) {
+      this.itemHolder.position.set(0, 0.04, -0.07);
+      this.itemHolder.rotation.set(-0.5, 0, 0);
+    } else {
+      this.itemHolder.position.set(0.24, -0.17, -0.62);
+      this.itemHolder.rotation.set(0.15, t * 0.6, 0);
+    }
+  }
 
   /**
    * Position the held tool. `anchor` is the hand (VR) or the camera (desktop);

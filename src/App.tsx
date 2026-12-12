@@ -139,17 +139,19 @@ export default function App() {
                   );
                 })}
               </div>
-              <div className="mb-1 text-xs font-bold uppercase tracking-widest text-amber-400">Treasures</div>
+              <div className="mb-1 text-xs font-bold uppercase tracking-widest text-amber-400">Treasures · tap one to hold it</div>
               <div className="grid flex-1 auto-rows-min grid-cols-3 gap-2 overflow-y-auto">
                 {TREASURES.map((a) => {
                   const has = state.discovered.includes(a.id);
+                  const held = state.item === a.id;
                   return (
-                    <div key={a.id} className={`rounded-xl p-2 text-center ${has ? 'bg-amber-900/50' : 'bg-stone-800/60'}`}>
+                    <button key={a.id} disabled={!has} onClick={() => engineRef.current?.holdItemById(a.id)} title={has ? (held ? 'Put it back' : 'Hold it in your hand') : ''}
+                      className={`rounded-xl p-2 text-center ${held ? 'bg-emerald-700 ring-2 ring-emerald-300' : has ? 'bg-amber-900/50 hover:bg-amber-800' : 'cursor-default bg-stone-800/60'}`}>
                       <div className="mb-1 h-16 overflow-hidden rounded-lg bg-stone-900">
                         {has ? <Thumb a={a} /> : <div className="flex h-full items-center justify-center text-3xl font-bold text-stone-600">?</div>}
                       </div>
-                      <div className={`text-[11px] font-semibold leading-tight ${has ? 'text-amber-50' : 'text-stone-500'}`}>{has ? a.name : ZONES[a.zone].name}</div>
-                    </div>
+                      <div className={`text-[11px] font-semibold leading-tight ${has ? 'text-amber-50' : 'text-stone-500'}`}>{has ? (held ? 'In hand ✓' : a.name) : ZONES[a.zone].name}</div>
+                    </button>
                   );
                 })}
               </div>
