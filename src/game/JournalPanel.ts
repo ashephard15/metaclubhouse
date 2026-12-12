@@ -342,7 +342,7 @@ const PAGES: Page[] = [
   // 10 — the buried finds, by measurement
   (ctx, x, y, w, _h, st) => {
     title(ctx, 'Buried deeper — not dug yet!', x, y, w);
-    let yy = note(ctx, 'I found these with the metal detector but ran out of time. Take my tape measure from the worktable and dig at these spots:', x, y + 76, w, 26);
+    let yy = note(ctx, 'I found these with the metal detector but ran out of time. Take my tape measure from the collection table and dig at these spots:', x, y + 76, w, 26);
     yy += 20;
     for (const b of BURIED) {
       const got = st.found.has(b.id);

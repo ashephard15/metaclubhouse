@@ -70,7 +70,7 @@ export const MEASURE_TOLERANCE = 0.3;
 /** Narration keys and words for the hunt (recorded by scripts/voice/export.mjs). */
 export const HUNT_LINES: Record<string, string> = {
   'hunt-need-kit': 'Something is buried here! But you need the dig tool kit first. Find it in the finds tent, on the rug. Never dig with bare hands!',
-  'hunt-kit': 'You took the dig tool kit: brushes, a trowel and picks. Now you can dig out the finds around the dig site! Some finds are buried deeper. Dr. Hassan measured where they are, so take the tape measure from the worktable too.',
+  'hunt-kit': 'You took the dig tool kit: brushes, a trowel and picks. Now you can dig out the finds around the dig site! Some finds are buried deeper. Dr. Hassan measured where they are, so take the tape measure from the collection table too.',
   'hunt-kit-again': 'You already have the dig tool kit. Go and search the dig site!',
   'hunt-all': 'That is all six finds! Go and tell Dr. Hassan.',
   ...Object.fromEntries([...HUNT_FINDS, ...BURIED].map((f) => [`hunt-${f.id}`, f.fact])),

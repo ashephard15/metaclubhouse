@@ -159,7 +159,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
         props: [
           { image: 'props/camp/collection-table.png', box: [1300, 681, 1900, 1012], action: 'finds-table' },
           { image: 'props/camp/kit-prop.png', box: [760, 790, 1060, 1062], action: 'kit', hideWhen: 'dig-kit' },
-          { image: 'props/camp/tape-prop.png', box: [1010, 532, 1240, 598], walk: [900, 420, 1350, 700], action: 'artifact:tape-measure', hideFound: 'tape-measure' },
+          { image: 'props/camp/tape-prop.png', box: [1330, 682, 1380, 742], walk: [1290, 560, 1910, 1020], action: 'artifact:tape-measure', hideFound: 'tape-measure' },
         ],
       },
     },
