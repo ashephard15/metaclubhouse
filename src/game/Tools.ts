@@ -128,10 +128,13 @@ export class ToolKit {
   putAway() { if (this.held) this.toggle(this.held); }
 
   /** Hold a treasure (its model or picture, about hand size), or put it back with null. */
+  /** A little light that travels with a held treasure, so it is always well lit. */
+  private itemLight = (() => { const l = new THREE.PointLight(0xfff1d6, 1.6, 0.8, 1.2); l.position.set(0.12, 0.15, 0.25); return l; })();
+  private itemFill = new THREE.HemisphereLight(0xfff4e0, 0x5a4030, 0);
   setItem(id: string | null, obj: THREE.Object3D | null) {
     for (const c of [...this.itemHolder.children]) this.itemHolder.remove(c);
     this.item = id;
-    if (obj) this.itemHolder.add(obj);
+    if (obj) this.itemHolder.add(obj, this.itemLight);
     this.itemHolder.visible = !!obj;
   }
 
@@ -144,7 +147,10 @@ export class ToolKit {
       this.itemHolder.rotation.set(-0.5, 0, 0);
     } else {
       this.itemHolder.position.set(0.24, -0.17, -0.62);
-      this.itemHolder.rotation.set(0.15, t * 0.6, 0);
+      this.itemHolder.rotation.set(0.15, 0, 0);
+      // the treasure turns slowly; its name label stays facing you
+      const obj = this.itemHolder.children[0]?.children[0];
+      if (obj) obj.rotation.y = t * 0.6;
     }
   }
 

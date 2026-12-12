@@ -40,6 +40,7 @@ import { Narrator } from './narrator';
 import { KioskScreen } from './KioskScreen';
 import { ExpeditionPanel, type ExpMode } from './ExpeditionPanel';
 import { DigPanel } from './DigPanel';
+import { buildHandProc, thickCutout } from './handModels';
 import { EXP, HINTS, SPECIMENS, BADGES } from '../data/expedition';
 
 export interface GameState {
@@ -3244,19 +3245,31 @@ export class Engine {
   /** Take a treasure out of the backpack to hold (again to put it back). Hold the magnifier in the other hand to study it. */
   private holdItem(a: Artifact) {
     if (this.tools.item === a.id) { this.tools.setItem(null, null); this.backpack.setHeldItem(null); this.setState({ item: null }); this.sfx.click(); return; }
+    // a real 3D object in your hand: a model, one built in code, or the picture as a thick shaped piece
     const g = new THREE.Group();
-    if (a.model) {
-      const m = this.model3d(a.model, 0.12, false);
-      m.position.y = -0.06;
-      g.add(m);
+    const body = new THREE.Group(); // turns; the label beside it doesn't
+    g.add(body);
+    const size = 0.14;
+    const slug = a.handModel ?? a.model;
+    if (slug) {
+      void this.gltf.loadAsync(`${BASE}assets/models/${slug}.glb`).then((res) => {
+        const m = res.scene.clone(true);
+        const box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3());
+        m.scale.setScalar(size / Math.max(sz.x, sz.y, sz.z, 1e-3));
+        const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
+        m.position.sub(c);
+        m.traverse((o) => { o.renderOrder = 29; });
+        body.add(m);
+      }).catch(() => { /* missing model: the label still shows */ });
+    } else if (a.handProc) {
+      body.add(buildHandProc(a.handProc, size));
     } else {
-      const tex = this.textureLoader.load(`${BASE}assets/cutouts/${a.cutout}`, (t) => {
-        const im = t.image as HTMLImageElement;
-        if (im?.width) plane.scale.set(im.width / im.height, 1, 1);
+      this.textureLoader.load(`${BASE}assets/${a.inspectImage ?? `cutouts/${a.cutout}`}`, (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        const piece = thickCutout(t, size);
+        piece.traverse((o) => { o.renderOrder = 29; });
+        body.add(piece);
       });
-      tex.colorSpace = THREE.SRGBColorSpace;
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.15), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, toneMapped: false, alphaTest: 0.05 }));
-      g.add(plane);
     }
     const label = makeLabel(a.name, 0.16);
     label.mesh.position.set(0, -0.11, 0);

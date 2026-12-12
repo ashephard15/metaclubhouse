@@ -41,6 +41,9 @@ export interface Artifact {
   color: number;
   /** Optional image in public/assets/ shown beside the field note, aspect ratio preserved. */
   inspectImage?: string;
+  /** 3D model to hold in your hand (models/<slug>.glb), or a model built in code. Without either, a thick shaped cut-out is used. */
+  handModel?: string;
+  handProc?: 'coin' | 'key';
   /** Pedestal/table height under the artifact (default 0.75). Use 0 for objects that stand on the ground. */
   standHeight?: number;
   /** 3D museum model (public/assets/models/<slug>.glb). Used instead of the cutout picture when set. */
@@ -175,54 +178,63 @@ const ALL_ARTIFACTS: Artifact[] = [
   // ---------- Tree House Hub (objects sit exactly where they are in the hub picture) ----------
   {
     id: 'magnifying-glass', name: 'Magnifying Glass', zone: 'treehouse', shape: 'compass', tool: 'magnifier',
+    inspectImage: 'inspection/hub-magnifier.png',
     cutout: 'hub-magnifier.png', position: [0, 0, 0], color: 0xc9a227, hub: { box: [162, 446, 288, 594], img: 'magnifier' },
     fieldNote: 'A magnifying glass is a curved (convex) lens. It bends light rays so small things look bigger, helping explorers spot tiny details.',
     quiz: { question: 'What does a magnifying glass do?', options: ['Makes things look bigger', 'Makes things hotter', 'Makes things disappear'], answerIndex: 0 },
   },
   {
     id: 'explorer-tablet', name: 'Explorer Tablet', zone: 'treehouse', shape: 'journal', tool: 'tablet',
+    inspectImage: 'inspection/hub-tablet.png',
     cutout: 'hub-tablet.png', position: [0, 0, 0], color: 0x3a8fd8, hub: { box: [244, 384, 454, 510], img: 'tablet' },
     fieldNote: 'Your tablet keeps your task list and a Look Up library with facts about every treasure you find.',
     quiz: { question: 'What can you do with the tablet?', options: ['Look up facts and check tasks', 'Bake cookies', 'Fly'], answerIndex: 0 },
   },
   {
     id: 'explorer-compass', name: "Explorer's Compass", zone: 'treehouse', shape: 'compass', tool: 'compass',
+    inspectImage: 'inspection/hub-compass.png',
     cutout: 'hub-compass.png', position: [0, 0, 0], color: 0xc9a227, hub: { box: [20, 586, 140, 700], img: 'compass' },
     fieldNote: 'A compass needle is a tiny magnet. It lines up with Earth\'s magnetic field and points toward magnetic north, helping explorers find their way.',
     quiz: { question: 'Why does a compass needle point north?', options: ['It is pulled by the Sun', 'It is a magnet lining up with Earth\'s magnetic field', 'Wind pushes it'], answerIndex: 1 },
   },
   {
     id: 'time-map', name: 'Time Map', zone: 'treehouse', shape: 'map', tool: 'map',
+    inspectImage: 'inspection/hub-time-map.png',
     cutout: 'hub-mapfrag.png', position: [0, 0, 0], color: 0xe8d5a3, hub: { box: [713, 538, 882, 634], img: 'mapfrag' },
     fieldNote: 'Maps use a scale, a legend and a compass rose. Our Time Map adds one more thing: when each place existed in history.',
     quiz: { question: 'What part of a map explains its symbols?', options: ['The legend', 'The border', 'The title'], answerIndex: 0 },
   },
   {
     id: 'oil-lantern', name: 'Oil Lantern', zone: 'treehouse', shape: 'lantern', tool: 'lantern',
+    inspectImage: 'inspection/hub-lantern.png',
     cutout: 'oil-lantern.png', position: [0, 0, 0], color: 0xff9f43, hub: { box: [436, 36, 519, 154], img: 'lantern' },
     fieldNote: 'Before electric lights, lanterns burned oil through a cloth wick. Glass sides kept the flame safe from wind.',
     quiz: { question: 'What did old lanterns burn to make light?', options: ['Batteries', 'Oil soaked into a wick', 'Ice'], answerIndex: 1 },
   },
   {
     id: 'hub-ammonite', name: 'Ammonite Fossil', zone: 'treehouse', shape: 'ammonite',
+    inspectImage: 'inspection/hub-ammonite.png', handModel: 'hoplites',
     cutout: 'hub-ammonite.png', position: [0, 0, 0], color: 0xc9a26b, hub: { box: [333, 468, 492, 582], img: 'ammonite' },
     fieldNote: 'Ammonites were sea animals with spiral shells. They lived from about 400 million to 66 million years ago. Their shell grows in a spiral where each turn is bigger than the last by about the same amount, a pattern mathematicians call a logarithmic spiral.',
     quiz: { question: 'Ammonite fossils are found high on a mountain. What does that tell scientists?', options: ['The rock there was once under the sea', 'Ammonites could climb', 'It rained fossils'], answerIndex: 0 },
   },
   {
     id: 'hub-figurine', name: 'Carved Figurine', zone: 'treehouse', shape: 'canopic',
+    inspectImage: 'inspection/hub-figurine.png', handModel: 'stauette-of-a-jackal',
     cutout: 'hub-idol.png', position: [0, 0, 0], color: 0x9a6b3e, hub: { box: [463, 508, 572, 637], img: 'idol' },
     fieldNote: 'Ancient people shaped little figures from soft stone or clay. Clay figures were fired in a hot kiln: the heat changes the clay into a hard, ceramic material that can last thousands of years.',
     quiz: { question: 'What makes a clay figure hard enough to last thousands of years?', options: ['Firing it in a hot kiln', 'Painting it', 'Keeping it in the fridge'], answerIndex: 0 },
   },
   {
     id: 'hub-coin', name: 'Ancient Gold Coin', zone: 'treehouse', shape: 'compass',
+    inspectImage: 'inspection/hub-coin.png', handProc: 'coin',
     cutout: 'hub-coin.png', position: [0, 0, 0], color: 0xd4a640, hub: { box: [558, 543, 662, 637], img: 'coin' },
     fieldNote: 'Long ago, coins were used to trade. In ancient Rome, 1 silver denarius was worth 4 bronze sestertii. Traders had to multiply and divide to make change!',
     quiz: { question: '1 denarius = 4 sestertii. How many sestertii are 5 denarii worth?', options: ['9', '20', '45'], answerIndex: 1 },
   },
   {
     id: 'hub-key', name: 'Golden Key', zone: 'treehouse', shape: 'ankh',
+    inspectImage: 'inspection/hub-key.png', handProc: 'key',
     cutout: 'hub-key.png', position: [0, 0, 0], color: 0xd4a640, hub: { box: [618, 563, 722, 657], img: 'key' },
     fieldNote: 'When you turn a key in a lock it works like a wheel and axle, a simple machine: a small push on the bow (handle) turns the shaft with more force inside the lock.',
     quiz: { question: 'Turning a key in a lock works like which simple machine?', options: ['A wheel and axle', 'A pulley', 'A ramp'], answerIndex: 0 },
@@ -437,6 +449,7 @@ const ALL_ARTIFACTS: Artifact[] = [
   },
   {
     id: 'treasure-chest', name: 'Treasure Chest', zone: 'tomb', shape: 'chest',
+    handModel: 'treasure-chest-3d',
     cutout: 'treasure-chest.png', position: [-2.6, 0.45, 4.6], color: 0xd4af37, standHeight: 0, cutoutHeight: 0.9, static: true,
     fieldNote: 'Pharaohs were buried with everything they might need in the afterlife: furniture, clothes, jewellery, games and chariots. Sadly, almost every pyramid was robbed in ancient times, which is why later pharaohs were buried in hidden tombs in the Valley of the Kings.',
     quiz: { question: 'Why did later pharaohs stop building pyramids for their tombs?', options: ['They ran out of stone', 'Pyramids were easy targets for tomb robbers', 'Pyramids were too small'], answerIndex: 1 },
