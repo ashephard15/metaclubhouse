@@ -83,6 +83,8 @@ interface ControllerRig {
   source: XRInputSource | null;
   hovered: Hit | null;
   grip: THREE.Group;
+  /** A panel held with the grip button: it follows the pointer at this distance. */
+  grab?: { group: THREE.Object3D; dist: number; offset: THREE.Vector3 } | null;
 }
 
 export class Engine {
@@ -1123,7 +1125,7 @@ export class Engine {
         this.setState({ inspecting: 'mission-jar' });
         break;
       case 'howto':
-        this.say('How to Play', '1) Grab a mission from the jar.\n2) Travel through the Time Portal.\n3) Find clues and solve questions. Some are science, some are math!\n4) Collect objects and save them in your backpack.\n5) Restore energy if you need it: each trip through time uses 1 energy, and an Energy Bar fills it back up.\n\nWrong answers cost a heart. Hearts refill when you come home to the Clubhouse.');
+        this.say('How to Play', '1) Grab a mission from the jar.\n2) Travel through the Time Portal.\n3) Find clues and solve questions. Some are science, some are math!\n4) Collect objects and save them in your backpack.\n5) Restore energy if you need it: each trip through time uses 1 energy, and an Energy Bar fills it back up.\n\nWrong answers cost a heart. Hearts refill when you come home to the Clubhouse.\n\nIn the headset: point at any panel and squeeze the grip button to pick it up and move it. Push the thumbstick forward or back to move it farther or closer.');
         break;
       case 'clues':
         this.say('Clues & Map Fragments', 'Pick up the glowing Time Map fragment on the desk. Then open your tablet to see your tasks and look up facts about every clue you find.');
@@ -1772,6 +1774,7 @@ export class Engine {
 
     const D = 5, H = 2 * D * Math.tan(THREE.MathUtils.degToRad(35)), W = (H * 1920) / 1080;
     this.zoomGoal = { s: 1, cx: 0, cy: 0 }; this.zoomT0 = -1;
+    this.talkSpot = null;
     this.hudNodes = [];
     const g = new THREE.Group();
     g.position.set(SPAWN.x, 1.6, SPAWN.z - D);
@@ -2861,6 +2864,12 @@ export class Engine {
     this.board.hide();
     this.topicPage = 0;
     this.dialogue.open(c, pos, fwd, offset);
+    if (this.talkSpot && this.renderer.xr.isPresenting) {
+      const right = new THREE.Vector3(-fwd.z, 0, fwd.x), sp = this.talkSpot;
+      const at = pos.clone().addScaledVector(fwd, sp.f).addScaledVector(right, sp.r); at.y += sp.y;
+      this.dialogue.group.position.copy(at);
+      this.dialogue.group.lookAt(pos.x, at.y, pos.z);
+    }
     const firstVisit = c.id === 'amira' && !this.flags.has(EXP.start);
     const finished = c.id === 'amira' && this.flags.has(EXP.open) && !this.flags.has('exp-thanked');
     const hello = firstVisit ? c.lines!.mission : finished ? c.lines!['mission-done'] : c.greeting;
@@ -3193,7 +3202,20 @@ export class Engine {
       const rig: ControllerRig = { target, line, reticle, source: null, hovered: null, grip };
       target.addEventListener('connected', (e) => { rig.source = (e as unknown as { data: XRInputSource }).data; });
       target.addEventListener('disconnected', () => { rig.source = null; reticle.visible = false; });
-      target.addEventListener('select', () => this.activate(rig.hovered, rig.source));
+      target.addEventListener('select', () => { if (!rig.grab) this.activate(rig.hovered, rig.source); });
+      // squeeze the grip while pointing at a panel to pick it up and move it out of the way
+      target.addEventListener('squeezestart', () => this.grabStart(rig));
+      target.addEventListener('squeezeend', () => {
+        if (!rig.grab) return;
+        // where you put the conversation is kept for the next one in this room (as seen from your head)
+        if (rig.grab.group === this.dialogue.group) {
+          const { pos, dir } = this.headPose();
+          const fwd = dir.setY(0).normalize(), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+          const d = this.dialogue.group.position.clone().sub(pos);
+          this.talkSpot = { f: d.dot(fwd), r: d.dot(right), y: d.y };
+        }
+        rig.grab = null; this.pulse(rig.source, 0.3, 40);
+      });
       this.rig.add(target);
 
       grip.add(modelFactory.createControllerModel(grip));
@@ -3207,7 +3229,66 @@ export class Engine {
     }
   }
 
+  /** The whole panel (top-level group) that a pointed-at piece belongs to. */
+  private panelRoot(o: THREE.Object3D): THREE.Object3D | null {
+    let q: THREE.Object3D | null = o;
+    while (q && q.parent && q.parent !== this.scene) q = q.parent;
+    return q && q.parent === this.scene && q !== this.rig && q !== this.dynamicGroup && q !== this.zoneGroup ? q : null;
+  }
+
+  private grabStart(rig: ControllerRig) {
+    const hit = rig.hovered;
+    if (hit?.kind !== 'panel') return;
+    const group = this.panelRoot(hit.object);
+    if (!group) return;
+    const origin = rig.target.getWorldPosition(new THREE.Vector3());
+    rig.grab = { group, dist: origin.distanceTo(hit.point), offset: group.position.clone().sub(hit.point) };
+    this.grabHintDone = true;
+    try { localStorage.setItem('time-explorers-grab-hint', '1'); } catch { /* storage unavailable */ }
+    this.pulse(rig.source, 0.5, 60);
+  }
+
+  /** Move a held panel with the pointer; the thumbstick pushes it away or pulls it closer. It always faces you. */
+  private grabMove(c: ControllerRig, origin: THREE.Vector3, dir: THREE.Vector3) {
+    const g = c.grab!;
+    const ax = c.source?.gamepad?.axes;
+    if (ax && ax.length >= 4 && Math.abs(ax[3]) > 0.2) g.dist = THREE.MathUtils.clamp(g.dist - ax[3] * 0.03, 0.4, 4);
+    const at = origin.clone().addScaledVector(dir, g.dist).add(g.offset);
+    g.group.position.copy(at);
+    const head = this.headPose().pos;
+    g.group.lookAt(head.x, at.y, head.z);
+    c.line.scale.z = g.dist;
+    (c.line.material as THREE.LineBasicMaterial).color.set(0x5ab0ff);
+    c.reticle.visible = false;
+  }
+
+  /** In the headset, the first panel you see shows how to move it (until you have moved one). */
+  /** Where you moved the conversation to (ahead, right and up from your head), kept while you stay in this room. */
+  private talkSpot: { f: number; r: number; y: number } | null = null;
+  private grabHintDone = (() => { try { return localStorage.getItem('time-explorers-grab-hint') === '1'; } catch { return false; } })();
+  private grabHint: ReturnType<typeof makeLabel> | null = null;
+  private grabHintUntil = 0;
+  private updateGrabHint(t: number) {
+    if (this.grabHintDone || !this.renderer.xr.isPresenting) { if (this.grabHint) this.grabHint.mesh.visible = false; return; }
+    const open = [this.dialogue.group, this.exp.group, this.journal.group, this.panel.group, this.puzzle.group, this.scale.group, this.shop.group].find((gr) => gr.visible);
+    if (!open) { if (this.grabHint) this.grabHint.mesh.visible = false; return; }
+    if (!this.grabHint) {
+      this.grabHint = makeLabel('✋ Squeeze the grip to move this panel', 0.75, '#fff8e1', 'rgba(30,60,110,0.85)');
+      this.grabHint.mesh.renderOrder = 30;
+      (this.grabHint.mesh.material as THREE.Material).depthTest = false;
+      this.scene.add(this.grabHint.mesh);
+      this.grabHintUntil = t + 12;
+    }
+    if (t > this.grabHintUntil) { this.grabHintDone = true; return; }
+    const box = new THREE.Box3().setFromObject(open);
+    const m = this.grabHint.mesh;
+    m.visible = true;
+    m.position.set((box.min.x + box.max.x) / 2, box.max.y + 0.07, (box.min.z + box.max.z) / 2);
+    m.quaternion.copy(open.quaternion);
+  }
+
   private updateControllers(dt: number) {
+    this.updateGrabHint(this.clock.elapsedTime);
     const panelHovers: THREE.Object3D[] = [];
     let expHover: Hit | null = null;
     for (const c of this.controllers) {
@@ -3218,6 +3299,7 @@ export class Engine {
       c.target.getWorldPosition(origin);
       c.target.getWorldQuaternion(quat);
       const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
+      if (c.grab) { this.grabMove(c, origin, dir); continue; }
       const hit = this.castRay(origin, dir);
       if (hit?.kind !== c.hovered?.kind || (hit?.kind === 'artifact' && c.hovered?.kind === 'artifact' && hit.artifact !== c.hovered.artifact)) {
         if (hit && hit.kind !== 'floor') this.pulse(c.source, 0.15, 20);
