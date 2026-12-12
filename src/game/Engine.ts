@@ -39,6 +39,7 @@ import { Sfx } from './sfx';
 import { Narrator } from './narrator';
 import { KioskScreen } from './KioskScreen';
 import { ExpeditionPanel, type ExpMode } from './ExpeditionPanel';
+import { DigPanel } from './DigPanel';
 import { EXP, HINTS, SPECIMENS, BADGES } from '../data/expedition';
 
 export interface GameState {
@@ -87,6 +88,8 @@ interface ControllerRig {
   grip: THREE.Group;
   /** A panel held with the grip button: it follows the pointer at this distance. */
   grab?: { group: THREE.Object3D; dist: number; offset: THREE.Vector3 } | null;
+  /** Trigger held down (for brushing at the dig). */
+  held?: boolean;
 }
 
 export class Engine {
@@ -169,6 +172,7 @@ export class Engine {
   private scale = new ScalePanel();
   private journal = new JournalPanel();
   private exp = new ExpeditionPanel();
+  private dig = new DigPanel();
   private shop = new ShopPanel();
   private topicPage = 0;
   /** The buttons on screen right now: a topic, the gift, or 'more' (next page). */
@@ -251,7 +255,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group, this.exp.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group, this.exp.group, this.dig.group);
     window.addEventListener('pagehide', () => this.claimPickups()); // never lose an earned Energy Bar
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
@@ -1576,8 +1580,8 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.exp.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
-    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen && !this.journal.isOpen && !this.exp.isOpen) {
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.exp.interactiveMeshes, ...this.dig.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen && !this.journal.isOpen && !this.exp.isOpen && !this.dig.isOpen) {
       t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible), ...this.mysteryNodes);
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
@@ -1594,7 +1598,7 @@ export class Engine {
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
-      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction || o.userData.journalAction || o.userData.expAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction || o.userData.journalAction || o.userData.expAction || o.userData.digAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.mystery) return { kind: 'mystery', step: o.userData.mystery, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point, box: o.userData.walkBox };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
@@ -1650,6 +1654,10 @@ export class Engine {
     if (hit.kind === 'panel' && hit.object.userData.journalAction) {
       const r = this.journal.action(hit.object);
       if (r === 'close') { this.sfx.click(); this.journal.hide(); this.setState({ inspecting: null }); } else if (r === 'turn') this.sfx.click();
+      return;
+    }
+    if (hit.kind === 'panel' && hit.object.userData.digAction) {
+      if (this.dig.click(hit.object, hit.point) === 'close') { this.sfx.click(); this.dig.hide(); this.setState({ inspecting: null }); }
       return;
     }
     if (hit.kind === 'panel' && hit.object.userData.expAction) {
@@ -1868,6 +1876,7 @@ export class Engine {
         img.src = `${BASE}assets/props/camp/${f.img}`;
         plane.mesh.position.copy(P(cx, by - hgt * 0.62)).setZ((z += 0.002));
         plane.mesh.userData.clubAction = `hunt:${f.id}`;
+        plane.mesh.userData.walkBox = [cx - hgt * 2.2, by - hgt * 1.8, cx + hgt * 2.2, by + hgt * 0.5];
         plane.mesh.renderOrder = 3;
         g.add(plane.mesh);
         this.labels.push(plane);
@@ -2701,7 +2710,23 @@ export class Engine {
     const f = HUNT_FINDS.find((x) => x.id === id);
     if (!f || this.flags.has(foundFlag(id))) return;
     if (!this.flags.has(KIT_FLAG)) { this.sfx.wrong(); this.say('Something is buried here!', HUNT_LINES['hunt-need-kit']); this.narrator.play('hunt-need-kit'); return; }
+    // dig it out carefully: brush, pick and magnifying glass
+    const { pos, dir } = this.headPose();
+    const fwd = dir.clone().setY(0).normalize();
+    const at = pos.clone().addScaledVector(fwd, 1.25); at.y = pos.y - 0.08;
+    this.closePanel();
+    this.dig.onSound = (snd) => { if (snd === 'scratch') this.sfx.wrong(); else if (snd === 'good') this.sfx.correct(); else if (snd === 'click' || snd === 'chip') this.sfx.click(); };
+    this.dig.onCollect = (scratches) => { this.dig.hide(); this.setState({ inspecting: null }); this.collectFind(id, scratches); };
+    this.dig.open(f.name, f.id === 'ammonite' ? 'cutouts/ammonite.png' : `props/camp/${f.img}`, HUNT_FINDS.indexOf(f) + 3, this.state.discovered.includes('magnifying-glass'), at, fwd);
+    this.setState({ inspecting: 'dig' });
+  }
+
+  /** The find is clean: into the finds tray. A careful dig (2 scratches or fewer) earns a deben. */
+  private collectFind(id: string, scratches: number) {
+    const f = HUNT_FINDS.find((x) => x.id === id);
+    if (!f || this.flags.has(foundFlag(id))) return;
     this.learn(foundFlag(id));
+    if (scratches <= 2) this.offerReward({ deben: 1 });
     this.sfx.correct();
     const node = this.huntNodes.get(id);
     if (node) { node.visible = false; this.hubTargets = this.hubTargets.filter((m) => m !== node); }
@@ -3207,6 +3232,7 @@ export class Engine {
     this.shop.hide();
     this.journal.hide();
     this.exp.hide();
+    this.dig.hide();
     this.stopVoice();
     this.phone.hide();
     this.tablet.hide();
@@ -3283,6 +3309,8 @@ export class Engine {
       target.addEventListener('connected', (e) => { rig.source = (e as unknown as { data: XRInputSource }).data; });
       target.addEventListener('disconnected', () => { rig.source = null; reticle.visible = false; });
       target.addEventListener('select', () => { if (!rig.grab) this.activate(rig.hovered, rig.source); });
+      target.addEventListener('selectstart', () => { rig.held = true; });
+      target.addEventListener('selectend', () => { rig.held = false; });
       // squeeze the grip while pointing at a panel to pick it up and move it out of the way
       target.addEventListener('squeezestart', () => this.grabStart(rig));
       target.addEventListener('squeezeend', () => {
@@ -3392,9 +3420,10 @@ export class Engine {
       lm.color.set(hit && hit.kind !== 'floor' ? 0x7ee08a : 0xf7c95c);
       c.reticle.visible = hit?.kind === 'floor' && !this.panel.isOpen && !this.backpack.isOpen;
       if (hit?.kind === 'floor') c.reticle.position.copy(hit.point).setY(0.01);
-      if (hit?.kind === 'panel') { panelHovers.push(hit.object); if (!expHover && hit.object.userData.expAction) expHover = hit; }
+      if (hit?.kind === 'panel') { panelHovers.push(hit.object); if (!expHover && (hit.object.userData.expAction || hit.object.userData.digAction)) expHover = hit; }
     }
     this.exp.setHover(expHover?.object ?? null, expHover?.point ?? null);
+    this.dig.setHover(expHover?.object ?? null, expHover?.point ?? null);
     this.panel.setHovered(panelHovers[0] ?? null);
     this.backpack.setHovered(panelHovers[0] ?? null);
     this.missions.setHovered(panelHovers[0] ?? null);
@@ -3514,6 +3543,7 @@ export class Engine {
     this.scale.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.journal.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.exp.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
+    this.dig.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
     this.shop.setHovered(hit?.kind === 'panel' ? hit.object : null);
     for (const p of this.pickups) p.setHovered(hit?.kind === 'panel' && p.plane.mesh === hit.object);
     // what glows: the thing pointed at (all of the Time Portal's pieces glow together)
@@ -3569,6 +3599,12 @@ export class Engine {
     this.board.update(dt);
     this.scale.update(dt);
     this.exp.update(dt);
+    this.dig.update(dt);
+    // excavating: work the spot under the pointer while the button is held
+    if (this.dig.isOpen) {
+      if (!this.renderer.xr.isPresenting && this.dragging && this.desktopHover?.kind === 'panel' && this.desktopHover.object === this.dig.canvasMesh) this.dig.scrub(this.desktopHover.point, dt);
+      for (const c of this.controllers) if (c.held && c.hovered?.kind === 'panel' && c.hovered.object === this.dig.canvasMesh) this.dig.scrub(c.hovered.point, dt);
+    }
     this.updatePickups(dt);
     this.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.12, 1));
     this.dynamicGroup.traverse((o) => {
