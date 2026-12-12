@@ -10,7 +10,7 @@ export interface ViewSpot { box: [number, number, number, number]; action: strin
 export interface ViewCharacter { id: string; x: number; feet: number; height: number; /** where the scene's light comes from: -1 left, 1 right (the long shadow falls the other way) */ light?: number }
 /** A picture standing in the scene (in front of the background, and of people when drawn after them).
  *  `screen` marks a lit screen on it (corners top-left, top-right, bottom-right, bottom-left) that a guide uses to show things. */
-export interface ViewProp { image: string; /** Picture used once `openFlag` is known (e.g. an opened cabinet). */ openImage?: string; openFlag?: string; /** Area to walk up to when clicked (default: box). */ walk?: [number, number, number, number]; box: [number, number, number, number]; action?: string; screen?: { for: string; corners: [number, number][] } }
+export interface ViewProp { image: string; /** Picture used once `openFlag` is known (e.g. an opened cabinet). */ /** Later pictures, each shown once its flag is known (the last known one wins), e.g. an opened cabinet. */ stages?: { flag: string; image: string }[]; /** Area to walk up to when clicked (default: box). */ walk?: [number, number, number, number]; box: [number, number, number, number]; action?: string; screen?: { for: string; corners: [number, number][] } }
 export interface SceneView {
   id: string;
   image: string;
@@ -116,7 +116,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
         ],
         characters: [{ id: 'amira', x: 494, feet: 827, height: 430, light: 1 }],
         // Amira's tablet stand beside her: its screen shows what she is explaining
-        props: [{ image: 'props/curator-cabinet.png', openImage: 'props/curator-cabinet-open.png', openFlag: 'exp-open', box: [1218, 621, 1571, 1030], action: 'exp:cabinet' }, { image: 'props/guide-kiosk.png', box: [525, 552, 805, 896], walk: [300, 380, 810, 900], action: 'talk:amira', screen: { for: 'amira', corners: [[607.2, 565.2], [781.2, 568.3], [774, 677], [597, 670.7]] } }],
+        props: [{ image: 'props/curator-cabinet.png', stages: [{ flag: 'exp-open', image: 'props/curator-cabinet-open.png' }, { flag: 'exp-key-taken', image: 'props/curator-cabinet-empty.png' }], box: [1218, 621, 1571, 1030], action: 'exp:cabinet' }, { image: 'props/guide-kiosk.png', box: [525, 552, 805, 896], walk: [300, 380, 810, 900], action: 'talk:amira', screen: { for: 'amira', corners: [[607.2, 565.2], [781.2, 568.3], [774, 677], [597, 670.7]] } }],
       },
       // The rock layers wall with its measuring scale
       layers: {

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { VRButton } from 'three/examples/jsm/webxr/VRButton.js';
 import { PanoramaBackdrop, roomPoint, type RoomShape } from './panorama';
 import { PuzzlePanel, type PuzzleView } from './PuzzlePanel';
-import { ZONE_VIEWS, type SceneView, type ViewSpot } from '../data/views';
+import { ZONE_VIEWS, type SceneView, type ViewSpot, type ViewProp } from '../data/views';
 import { MYSTERY, NAME_ORDER, NAME_REVEAL, TOMB_MET, TOMB_OPEN, type MysteryStep, type SymbolId } from '../data/mystery';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import MODEL_ASPECTS from '../data/modelAspects.json';
@@ -1775,6 +1775,8 @@ export class Engine {
     const D = 5, H = 2 * D * Math.tan(THREE.MathUtils.degToRad(35)), W = (H * 1920) / 1080;
     this.zoomGoal = { s: 1, cx: 0, cy: 0 }; this.zoomT0 = -1;
     this.talkSpot = null;
+    // saved games from before the key had to be taken: it is already in the backpack
+    if (this.state.discovered.includes(BADGES.key) && !this.flags.has(EXP.key)) this.learn(EXP.key);
     this.hudNodes = [];
     const g = new THREE.Group();
     g.position.set(SPAWN.x, 1.6, SPAWN.z - D);
@@ -1960,7 +1962,7 @@ export class Engine {
     // things standing in front of the people (a guide's kiosk), with any lit screen on them
     for (const pr of v.props ?? []) {
       const [x0, y0, x1, y1] = pr.box;
-      const ptex = this.textureLoader.load(`${BASE}assets/${pr.openImage && pr.openFlag && this.flags.has(pr.openFlag) ? pr.openImage : pr.image}`);
+      const ptex = this.textureLoader.load(`${BASE}assets/${this.propImage(pr)}`);
       ptex.colorSpace = THREE.SRGBColorSpace;
       ptex.anisotropy = 8;
       const pm = new THREE.Mesh(new THREE.PlaneGeometry(S(x1 - x0), S(y1 - y0)), new THREE.MeshBasicMaterial({ map: ptex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
@@ -1968,7 +1970,7 @@ export class Engine {
       pm.renderOrder = 3;
       if (pr.action) pm.userData.clubAction = pr.action;
       pm.userData.walkBox = pr.walk ?? pr.box;
-      if (pr.openImage && pr.openFlag) this.openables.push({ mesh: pm, img: pr.openImage, flag: pr.openFlag });
+      if (pr.stages) this.openables.push({ mesh: pm, prop: pr, shown: this.propImage(pr) });
       g.add(pm);
       this.hubTargets.push(pm);
       if (pr.screen) {
@@ -2572,7 +2574,7 @@ export class Engine {
   // ---------- The Mystery of the Missing Expedition Key (Nile Fossil Exhibit) ----------
   private expState() {
     const readable = new Set(SPECIMENS.filter((sp) => (sp.seen.artifact && this.state.discovered.includes(sp.seen.artifact)) || (sp.seen.flag && this.flags.has(sp.seen.flag))).map((sp) => sp.id));
-    const solved = new Set((['labels', 'layers', 'note', 'journal', 'open'] as const).filter((p) => this.flags.has(EXP[p])));
+    const solved = new Set((['labels', 'layers', 'note', 'journal', 'open', 'key'] as const).filter((p) => this.flags.has(EXP[p])));
     return { readable, solved };
   }
 
@@ -2599,7 +2601,7 @@ export class Engine {
     if (due.length) setTimeout(() => { for (const r of due) this.offerReward(r); }, 300);
     if (this.dialogue.character && this.state.inspecting?.startsWith('talk:')) { this.backToTalk(); return; }
     this.setState({ inspecting: null });
-    if (mode === 'cabinet' && this.flags.has(EXP.open) && !this.flags.has('exp-celebrated')) {
+    if (mode === 'cabinet' && this.flags.has(EXP.key) && !this.flags.has('exp-celebrated')) {
       this.learn('exp-celebrated');
       this.say('Junior Paleontologist!', 'You solved the Mystery of the Missing Expedition Key! The golden key, your three badges and the expedition permit are in your backpack. Your next adventure is ready: the Desert Dig Camp. Go back through the portal and grab it from the mission jar!');
       this.narrator.play('exp-celebrate');
@@ -2614,13 +2616,11 @@ export class Engine {
     if (part === 'labels') { give(BADGES.detective); this.expRewards.push({ deben: 2 }); }
     if (part === 'layers') { give(BADGES.time); this.expRewards.push({ deben: 2 }); }
     if (part === 'open') {
-      give(BADGES.key); give(BADGES.paleo);
+      give(BADGES.paleo);
       this.expRewards.push({ deben: 5, energyBars: 1 });
-      for (const o of this.openables) if (this.flags.has(o.flag)) { // the cabinet stands open now
-        const tex = this.textureLoader.load(`${BASE}assets/${o.img}`); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-        const m = o.mesh.material as THREE.MeshBasicMaterial; m.map?.dispose(); m.map = tex; m.needsUpdate = true;
-      }
     }
+    if (part === 'key') { give(BADGES.key); this.sfx.fanfare(); }
+    this.refreshProps();
   }
 
   /** Scene clicks for the mystery. */
@@ -2712,7 +2712,22 @@ export class Engine {
   /** Lit kiosk tablets in the current view, one per guide. */
   private kiosks: KioskScreen[] = [];
   /** Props with a second picture (an opened cabinet) shown once their flag is known. */
-  private openables: { mesh: THREE.Mesh; img: string; flag: string }[] = [];
+  private openables: { mesh: THREE.Mesh; prop: ViewProp; shown: string }[] = [];
+  private propImage(pr: ViewProp) {
+    let img = pr.image;
+    for (const st of pr.stages ?? []) if (this.flags.has(st.flag)) img = st.image;
+    return img;
+  }
+  /** Swap a prop's picture when its flag changes (the cabinet opens, the key is taken). */
+  private refreshProps() {
+    for (const o of this.openables) {
+      const img = this.propImage(o.prop);
+      if (img === o.shown) continue;
+      o.shown = img;
+      const tex = this.textureLoader.load(`${BASE}assets/${img}`); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      const m = o.mesh.material as THREE.MeshBasicMaterial; m.map?.dispose(); m.map = tex; m.needsUpdate = true;
+    }
+  }
   private kioskFor(id: string) { return this.kiosks.find((k) => k.owner === id); }
   private sandPx = new Map<string, Uint8ClampedArray>();
   /** The colour of the ground in a scene picture around a point (so buried finds sit in matching sand). */

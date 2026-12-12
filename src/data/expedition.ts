@@ -18,6 +18,8 @@ export const EXP = {
   note: 'exp-note',
   journal: 'exp-journal',
   open: 'exp-open',
+  /** Took the golden key out of the opened cabinet. */
+  key: 'exp-key-taken',
   /** Examined the fossil fish case (the other fossils use the treasures in the backpack). */
   fish: 'exp-seen-fish',
 } as const;
