@@ -168,7 +168,8 @@ export const ZONES: Record<ZoneId, Zone> = {
 };
 
 /** Treasures that have no place in the scene pictures (kept for later scenes). */
-const RETIRED = new Set(['ankh', 'canopic-jar', 'nile-discovery', 'nefertiti', 'eye-of-ra', 'thoth']);
+// the dig camp's brushes and fossil fish stay in the finds tent (finds stay with the dig): see views.ts
+const RETIRED = new Set(['ankh', 'canopic-jar', 'nile-discovery', 'nefertiti', 'eye-of-ra', 'thoth', 'dig-brush', 'fossil-fish']);
 
 const ALL_ARTIFACTS: Artifact[] = [
   // ---------- Tree House Hub (objects sit exactly where they are in the hub picture) ----------

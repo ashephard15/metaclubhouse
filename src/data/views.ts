@@ -149,8 +149,8 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
       tent: {
         id: 'tent', image: 'views/camp/2.jpg', left: 'outside', right: 'outside',
         spots: [
-          { box: [379, 379, 505, 563], action: 'artifact:dig-brush' },
-          { box: [1487, 167, 1694, 276], action: 'artifact:fossil-fish' },
+          { box: [379, 379, 505, 563], action: 'say:Excavation brushes|Paleontologists dig with small tools and soft brushes, not shovels. Brushing away sand grain by grain keeps fragile fossils from breaking. Your own brushes are in the dig kit.' },
+          { box: [1487, 167, 1694, 276], action: 'say:Find number 47: fossil fish|This fish lived in a sea that covered Egypt about 40 million years ago. Fine mud buried it so gently that you can still count its bones! It stays here on the shelf with the team\'s other finds, labeled for study.' },
           { box: [517, 390, 1160, 540], action: 'say:The fossil tray|Ammonites, a trilobite and a crocodile skull, brushed clean and waiting to be studied.' },
           { box: [442, 534, 678, 672], action: 'journal' },
           { box: [69, 103, 270, 735], action: 'turn:outside', label: 'Back outside' },
