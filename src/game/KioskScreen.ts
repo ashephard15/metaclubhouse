@@ -36,6 +36,7 @@ export class KioskScreen {
   private pics = new Map<string, HTMLImageElement>();
   private showing: Show = { kind: 'idle' };
   private t = 0;
+  private mission: { text: string; done: boolean }[] | null = null;
   private lastPulse = -1;
 
   /** `corners` are world points: top-left, top-right, bottom-right, bottom-left. */
@@ -69,6 +70,12 @@ export class KioskScreen {
   idle() { if (this.showing.kind !== 'idle') { this.showing = { kind: 'idle' }; this.redraw(); } }
   welcome() { this.showing = { kind: 'welcome', name: this.ownerName }; this.redraw(); }
   topic(topic: Topic, solved: boolean) { this.showing = { kind: 'topic', topic, solved }; this.redraw(); }
+  /** A checklist shown on the waiting page while a mystery is under way (null: the normal welcome). */
+  setMission(list: { text: string; done: boolean }[] | null) {
+    const same = JSON.stringify(list) === JSON.stringify(this.mission);
+    this.mission = list;
+    if (!same && this.showing.kind === 'idle') this.redraw();
+  }
   get isIdle() { return this.showing.kind === 'idle'; }
 
   /** Gentle pulse on the waiting page. */
@@ -108,7 +115,18 @@ export class KioskScreen {
     ctx.fillStyle = '#3a2408'; ctx.font = 'bold 26px system-ui, sans-serif'; ctx.textBaseline = 'middle';
     ctx.fillText(`🦴 Nile Fossil Exhibit · Guide: ${this.ownerName}`, 16, 23);
     
-    if (s.kind === 'idle' || s.kind === 'welcome') {
+    if (s.kind === 'idle' && this.mission) {
+      ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 40px system-ui, sans-serif';
+      ctx.fillText('🗝 Expedition Key', 22, 82);
+      this.mission.forEach((m, i) => {
+        const y = 134 + i * 46;
+        ctx.fillStyle = m.done ? '#9fe3b0' : '#ffffff'; ctx.font = 'bold 34px system-ui, sans-serif';
+        ctx.fillText(`${m.done ? '✓' : '☐'}  ${m.text}`, 30, y);
+      });
+      const a = 0.55 + 0.45 * Math.sin(this.t * 3);
+      ctx.fillStyle = `rgba(217,164,65,${a})`; ctx.font = 'bold 26px system-ui, sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('👆 Tap for help', CW - 18, CH - 24); ctx.textAlign = 'left';
+    } else if (s.kind === 'idle' || s.kind === 'welcome') {
       const am = this.pic('cutouts/ammonite.png');
       if (am) this.fit(am, 24, 66, 230, 230);
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 50px system-ui, sans-serif';

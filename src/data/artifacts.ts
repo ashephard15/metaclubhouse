@@ -60,6 +60,8 @@ export interface Artifact {
   static?: boolean;
   fieldNote: string;
   quiz: QuizQuestion;
+  /** Earned by solving a puzzle instead of found in the scene. */
+  earned?: boolean;
 }
 
 export interface Zone {
@@ -309,6 +311,32 @@ const ALL_ARTIFACTS: Artifact[] = [
     cutout: 'whale-tooth.png', position: [2.42, 1.35, 2.89], color: 0xecf0f1, standHeight: 1.0, cutoutHeight: 0.6,
     fieldNote: 'Egypt\'s Wadi Al-Hitan ("Valley of the Whales") holds fossils of early whales like Basilosaurus that still had tiny back legs.',
     quiz: { question: 'What surprising feature did early whale Basilosaurus have?', options: ['Wings', 'Tiny back legs', 'A shell'], answerIndex: 1 },
+  },
+
+  // earned by solving "The Mystery of the Missing Expedition Key" (data/expedition.ts)
+  {
+    id: 'badge-fossil-detective', name: 'Fossil Detective Badge', zone: 'nile', shape: 'compass', earned: true,
+    cutout: 'badge-fossil-detective.png', position: [0, 0, 0], color: 0x2f6f8f,
+    fieldNote: 'Earned for matching every lost label to its fossil. Paleontologists identify fossils by their features: coiled shells, body lobes, teeth, fins and bones.',
+    quiz: { question: 'Which fossil had a body divided into three long lobes?', options: ['Ammonite', 'Trilobite', 'Fossil fish'], answerIndex: 1 },
+  },
+  {
+    id: 'badge-master-of-time', name: 'Master of Time Badge', zone: 'nile', shape: 'compass', earned: true,
+    cutout: 'badge-master-of-time.png', position: [0, 0, 0], color: 0x7a3e8f,
+    fieldNote: 'Earned for putting the rock layers in order. Layers of sand and mud pile up over time, so in undisturbed rock the deepest layers are the oldest. Geologists call this the law of superposition.',
+    quiz: { question: 'In undisturbed rock layers, where are the oldest fossils?', options: ['In the bottom layers', 'In the top layer', 'Anywhere at all'], answerIndex: 0 },
+  },
+  {
+    id: 'badge-junior-paleontologist', name: 'Junior Paleontologist Badge', zone: 'nile', shape: 'compass', earned: true,
+    cutout: 'badge-junior-paleontologist.png', position: [0, 0, 0], color: 0x2f7a46,
+    fieldNote: 'Earned for solving the Mystery of the Missing Expedition Key. A paleontologist is a scientist who studies the history of life on Earth through fossils.',
+    quiz: { question: 'What does a paleontologist study?', options: ['Ancient life through fossils', 'Stars and planets', 'Volcanoes only'], answerIndex: 0 },
+  },
+  {
+    id: 'expedition-key', name: 'Expedition Key', zone: 'nile', shape: 'ankh', earned: true,
+    cutout: 'expedition-key.png', position: [0, 0, 0], color: 0xf0c050,
+    fieldNote: 'The golden key from the curator\'s cabinet, with an ammonite spiral in its handle. It opens the expedition supplies at the desert dig camp.',
+    quiz: { question: 'The curator\'s lock used four dials, each 0 to 9. How many different combinations is that?', options: ['40', '10,000', '400'], answerIndex: 1 },
   },
 
   // ---------- Nile River Voyage ----------

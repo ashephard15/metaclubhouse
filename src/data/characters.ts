@@ -18,12 +18,14 @@ export interface Topic {
   sets?: string;
   /** Shown only after this flag is known. */
   requires?: string;
+  /** Hidden once this flag is known. */
+  hideWhen?: string;
   /** Task: answer choices shown after `say`. */
   options?: AnswerOption[];
   /** Reward for asking (or for the correct answer). */
   reward?: { energyBars?: number; deben?: number };
   /** Opens a hands-on activity instead of answer buttons; `done` is what they say when you finish it. */
-  game?: 'scale' | 'hunt';
+  game?: 'scale' | 'hunt' | 'labels' | 'hint';
   done?: string;
   /** For a search: what they say while you are still looking. */
   progress?: string;
@@ -48,6 +50,8 @@ export type MathVisual = { caption: string; equation: string } & (
 );
 export interface Character {
   id: string;
+  /** Extra recorded lines, by key (played with speakAs). */
+  lines?: Record<string, string>;
   name: string;
   role: string;
   zone: ZoneId;
@@ -102,7 +106,15 @@ export const CHARACTERS: Character[] = [
   {
     id: 'amira', image: 'amira.png', talkImage: 'amira-talk.png', voice: 'af_heart', voiceSpeed: 1.0, name: 'Amira', role: 'Museum Tour Guide', zone: 'nile', polar: [-32, 2.4], emoji: '👩🏻', robe: '#2f2f3a', voicePitch: 1.1,
     greeting: 'Hi there, and welcome to the Nile Fossil Exhibit! I am Amira, your tour guide. Every bone and shell in this room has a story millions of years old. What would you like to know?',
+    // the first time you meet her, she asks for help (see data/expedition.ts)
+    lines: {
+      mission: 'Explorer! Thank goodness you are here. We are getting ready for an important expedition along the Nile, but Dr. Selim, our curator, locked his research cabinet and lost the combination! The expedition key is inside. He hid the clues around this exhibit. Examine the fossils, study the rock layers and find his notes. Think you have what it takes to become a Junior Paleontologist?',
+      'mission-done': 'You opened the curator\'s cabinet! You are officially a Junior Paleontologist. Take the Expedition Key to the dig camp. Dr. Hassan is expecting you!',
+    },
     topics: [
+      { ask: 'What do I need to do?', say: 'Find the four numbers for the curator\'s cabinet. The symbol on each dial tells you which clue it uses: a trilobite for the fossil labels, layers for the rock wall, an ammonite for his note, and a whale for his journal. The cabinet is by the crocodile.', requires: 'exp-start', hideWhen: 'exp-open', subject: 'Science' },
+      { ask: 'Can I help with the fossil labels?', say: 'Yes please! Someone knocked over the curator\'s specimen drawer and the labels came off. Look closely at the fossils in the display cases, then put each label back under its specimen.', requires: 'exp-start', game: 'labels', sets: 'exp-labels', subject: 'Science', screen: { img: 'cutouts/trilobite.png', caption: 'Match each label to its fossil' }, done: 'Every label matches! Inside the drawer it says: dial 1 is the number of lobes on a trilobite. That is 3!' },
+      { ask: 'Can I have a hint?', say: 'Of course.', requires: 'exp-start', hideWhen: 'exp-open', game: 'hint' },
       { ask: 'What is a fossil?', say: 'A fossil is the remains or trace of a living thing from long ago, preserved in rock. Bones, shells, teeth, footprints, even leaf prints can become fossils!', subject: 'Science', screen: { img: 'cutouts/camp-fossil-fish.png', caption: 'Bones and shells turned to rock' } },
       { ask: 'How does a bone turn into stone?', say: 'When an animal dies, mud or sand can cover it quickly. Over thousands of years, water seeps through and minerals slowly fill the tiny spaces in the bone. The minerals harden, and the bone becomes rock in the same shape. Scientists call this mineralization.', subject: 'Science', screen: { img: 'cutouts/croc-skull.png', caption: 'Minerals turn bone to stone' } },
       { ask: 'Why are the ammonite shells spirals?', say: 'An ammonite grew its shell by adding new chambers, each one a little bigger than the last. That makes a spiral that keeps the same shape as it grows. Mathematicians call it a logarithmic spiral, and you can find it in snail shells and even hurricanes!', subject: 'Math', screen: { img: 'cutouts/ammonite.png', caption: 'Each new chamber is a bit bigger' } },

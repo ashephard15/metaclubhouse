@@ -9,63 +9,87 @@
   "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
-  "text": "A fossil is the remains or trace of a living thing from long ago, preserved in rock. Bones, shells, teeth, footprints, even leaf prints can become fossils!"
+  "text": "Find the four numbers for the curator's cabinet. The symbol on each dial tells you which clue it uses: a trilobite for the fossil labels, layers for the rock wall, an ammonite for his note, and a whale for his journal. The cabinet is by the crocodile."
  },
  "c-amira-t1": {
   "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
-  "text": "When an animal dies, mud or sand can cover it quickly. Over thousands of years, water seeps through and minerals slowly fill the tiny spaces in the bone. The minerals harden, and the bone becomes rock in the same shape. Scientists call this mineralization."
+  "text": "Yes please! Someone knocked over the curator's specimen drawer and the labels came off. Look closely at the fossils in the display cases, then put each label back under its specimen."
+ },
+ "c-amira-t1-done": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Every label matches! Inside the drawer it says: dial 1 is the number of lobes on a trilobite. That is 3!"
  },
  "c-amira-t2": {
   "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
-  "text": "An ammonite grew its shell by adding new chambers, each one a little bigger than the last. That makes a spiral that keeps the same shape as it grows. Mathematicians call it a logarithmic spiral, and you can find it in snail shells and even hurricanes!"
+  "text": "Of course."
  },
  "c-amira-t3": {
   "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
-  "text": "Sure! The crocodile ancestor called Sarcosuchus grew to about 12 meters long. A big Nile crocodile today is about 4 meters long. How many times longer was Sarcosuchus?"
- },
- "c-amira-t3-o0": {
-  "voice": "af_heart",
-  "speed": 1,
-  "character": "Amira (Museum Tour Guide)",
-  "text": "That is right! 12 divided by 4 is 3. Sarcosuchus was as long as three crocodiles in a row. Here is an Energy Bar and 2 deben for you, explorer!"
- },
- "c-amira-t3-o1": {
-  "voice": "af_heart",
-  "speed": 1,
-  "character": "Amira (Museum Tour Guide)",
-  "text": "Close thinking, but 12 minus 4 is 8. We want how many 4-meter crocodiles fit into 12 meters. Try dividing!"
- },
- "c-amira-t3-o2": {
-  "voice": "af_heart",
-  "speed": 1,
-  "character": "Amira (Museum Tour Guide)",
-  "text": "That would be one giant crocodile! Try 12 divided by 4."
+  "text": "A fossil is the remains or trace of a living thing from long ago, preserved in rock. Bones, shells, teeth, footprints, even leaf prints can become fossils!"
  },
  "c-amira-t4": {
   "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
+  "text": "When an animal dies, mud or sand can cover it quickly. Over thousands of years, water seeps through and minerals slowly fill the tiny spaces in the bone. The minerals harden, and the bone becomes rock in the same shape. Scientists call this mineralization."
+ },
+ "c-amira-t5": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "An ammonite grew its shell by adding new chambers, each one a little bigger than the last. That makes a spiral that keeps the same shape as it grows. Mathematicians call it a logarithmic spiral, and you can find it in snail shells and even hurricanes!"
+ },
+ "c-amira-t6": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Sure! The crocodile ancestor called Sarcosuchus grew to about 12 meters long. A big Nile crocodile today is about 4 meters long. How many times longer was Sarcosuchus?"
+ },
+ "c-amira-t6-o0": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "That is right! 12 divided by 4 is 3. Sarcosuchus was as long as three crocodiles in a row. Here is an Energy Bar and 2 deben for you, explorer!"
+ },
+ "c-amira-t6-o1": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Close thinking, but 12 minus 4 is 8. We want how many 4-meter crocodiles fit into 12 meters. Try dividing!"
+ },
+ "c-amira-t6-o2": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "That would be one giant crocodile! Try 12 divided by 4."
+ },
+ "c-amira-t7": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
   "text": "Yes please! A school group is coming. The new trilobite case has 4 shelves, and I want 5 trilobites on each shelf. How many trilobites do I need?"
  },
- "c-amira-t4-o0": {
+ "c-amira-t7-o0": {
   "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "That is 4 plus 5. But every one of the 4 shelves needs 5. Try again!"
  },
- "c-amira-t4-o1": {
+ "c-amira-t7-o1": {
   "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "Perfect! 4 rows of 5 makes 20. The students will love it. Here are 3 deben for your help!"
  },
- "c-amira-t4-o2": {
+ "c-amira-t7-o2": {
   "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
@@ -76,6 +100,108 @@
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
   "text": "For me? A faience necklace! The blue beads are the color of the Nile. Thank you, that is so kind!"
+ },
+ "c-amira-mission": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Explorer! Thank goodness you are here. We are getting ready for an important expedition along the Nile, but Dr. Selim, our curator, locked his research cabinet and lost the combination! The expedition key is inside. He hid the clues around this exhibit. Examine the fossils, study the rock layers and find his notes. Think you have what it takes to become a Junior Paleontologist?"
+ },
+ "c-amira-mission-done": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "You opened the curator's cabinet! You are officially a Junior Paleontologist. Take the Expedition Key to the dig camp. Dr. Hassan is expecting you!"
+ },
+ "c-amira-hint-labels-0": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "The labels are smudged until you have looked closely at each fossil. Visit every display case in the hall: the ammonite, the trilobite, the whale tooth and the fossil fish."
+ },
+ "c-amira-hint-labels-1": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Read each clue and look at the specimen's shape. Coils mean an ammonite, three lobes mean a trilobite, a pointed tooth means a predator, and fins and a backbone mean a fish."
+ },
+ "c-amira-hint-labels-2": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Once every label is in place, the curator's number is how many lobes a trilobite has. That is 3."
+ },
+ "c-amira-hint-layers-0": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Turn to the rock layers wall and look at the display of rock layers."
+ },
+ "c-amira-hint-layers-1": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "New layers of sand and mud settle on top of older ones. So the youngest fossil goes in the top layer and the oldest at the bottom."
+ },
+ "c-amira-hint-layers-2": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "From the top: coral 20, whale tooth 40, ammonite 90, trilobite 450 million years. Then subtract 90 − 20."
+ },
+ "c-amira-hint-note-0": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Dr. Selim is always losing notes. Look around the rock layers wall, somewhere people sit down."
+ },
+ "c-amira-hint-note-1": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Check under the wooden bench in front of the rock layers."
+ },
+ "c-amira-hint-note-2": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "The note says to count the ammonites painted on the sea mural in the main hall. There are 2."
+ },
+ "c-amira-hint-journal-0": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "The curator was studying with a magnifying glass. His journal must be nearby."
+ },
+ "c-amira-hint-journal-1": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Look at the big magnifying glass on its wooden stand by the rock layers."
+ },
+ "c-amira-hint-journal-2": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "The journal asks how many 3 m stands an 18 m whale skeleton needs: 18 ÷ 3 = 6."
+ },
+ "c-amira-hint-cabinet-0": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "You have all four numbers! The curator's cabinet stands in the main hall, near the crocodile."
+ },
+ "c-amira-hint-cabinet-1": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Each dial has a symbol: trilobite for Fossil Detective, layers for the rock wall, ammonite for the note, whale for the journal."
+ },
+ "c-amira-hint-cabinet-2": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "The combination is 3, 7, 2, 6."
  },
  "c-nefer-greet": {
   "voice": "af_kore",

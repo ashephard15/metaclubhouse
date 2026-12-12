@@ -10,7 +10,7 @@ export interface ViewSpot { box: [number, number, number, number]; action: strin
 export interface ViewCharacter { id: string; x: number; feet: number; height: number; /** where the scene's light comes from: -1 left, 1 right (the long shadow falls the other way) */ light?: number }
 /** A picture standing in the scene (in front of the background, and of people when drawn after them).
  *  `screen` marks a lit screen on it (corners top-left, top-right, bottom-right, bottom-left) that a guide uses to show things. */
-export interface ViewProp { image: string; box: [number, number, number, number]; action?: string; screen?: { for: string; corners: [number, number][] } }
+export interface ViewProp { image: string; /** Picture used once `openFlag` is known (e.g. an opened cabinet). */ openImage?: string; openFlag?: string; box: [number, number, number, number]; action?: string; screen?: { for: string; corners: [number, number][] } }
 export interface SceneView {
   id: string;
   image: string;
@@ -110,21 +110,22 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [270, 367, 505, 609], action: 'artifact:trilobite' },
           { box: [626, 322, 1757, 700], action: 'artifact:croc-skull' },
           { box: [1694, 390, 1920, 655], action: 'artifact:whale-tooth' },
-          { box: [1430, 413, 1682, 603], action: 'say:Fossil fish|Fossil fish like this one are found in rocks that were once the bottom of a sea.' },
+          { box: [1430, 413, 1682, 603], action: 'exp:fish' },
           { box: [551, 103, 1585, 322], action: 'say:The ancient sea mural|Millions of years ago, a warm sea covered much of Egypt. Ammonites and huge sea creatures swam there!' },
           { box: [1631, 207, 1837, 379], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
         ],
         characters: [{ id: 'amira', x: 494, feet: 827, height: 430, light: 1 }],
         // Amira's kiosk: she stands behind it and its tablet shows what she is explaining
-        props: [{ image: 'props/guide-kiosk.png', box: [417, 578, 623, 871], action: 'talk:amira', screen: { for: 'amira', corners: [[494, 586.2], [603.1, 588.7], [596.6, 651.8], [484.9, 648]] } }],
+        props: [{ image: 'props/curator-cabinet.png', openImage: 'props/curator-cabinet-open.png', openFlag: 'exp-open', box: [1218, 621, 1571, 1030], action: 'exp:cabinet' }, { image: 'props/guide-kiosk.png', box: [417, 578, 623, 871], action: 'talk:amira', screen: { for: 'amira', corners: [[494, 586.2], [603.1, 588.7], [596.6, 651.8], [484.9, 648]] } }],
       },
       // The rock layers wall with its measuring scale
       layers: {
         id: 'layers', image: 'views/exhibit/2.jpg', left: 'hall', right: 'hall',
         spots: [
           { box: [310, 34, 471, 827], action: 'say:Measuring scale|Scientists measure how deep each layer is. Deeper layers are older, because new layers pile up on top.' },
-          { box: [459, 69, 1516, 804], action: 'say:Rock layers|Each band of color is a layer of rock that formed over a very long time. The fossils at the bottom are the oldest. Ask Dr. Hassan at the dig camp to find out more!' },
-          { box: [1458, 448, 1654, 758], action: 'say:Magnifying glass|Take out your own magnifying glass from the backpack to look closely at the fossils in the rock.' },
+          { box: [459, 69, 1516, 790], action: 'exp:layers' },
+          { box: [650, 800, 1360, 950], action: 'exp:note' },
+          { box: [1458, 448, 1654, 758], action: 'exp:journal' },
         ],
       },
     },

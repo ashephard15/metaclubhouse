@@ -38,6 +38,8 @@ import { CanvasPlane, makeLabel, roundRect, wrapText } from './canvasText';
 import { Sfx } from './sfx';
 import { Narrator } from './narrator';
 import { KioskScreen } from './KioskScreen';
+import { ExpeditionPanel, type ExpMode } from './ExpeditionPanel';
+import { EXP, HINTS, SPECIMENS, BADGES } from '../data/expedition';
 
 export interface GameState {
   zone: ZoneId;
@@ -124,6 +126,7 @@ export class Engine {
   private board = new MathBoard();
   private scale = new ScalePanel();
   private journal = new JournalPanel();
+  private exp = new ExpeditionPanel();
   private shop = new ShopPanel();
   private topicPage = 0;
   /** The buttons on screen right now: a topic, the gift, or 'more' (next page). */
@@ -206,7 +209,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group, this.exp.group);
     window.addEventListener('pagehide', () => this.claimPickups()); // never lose an earned Energy Bar
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
@@ -525,6 +528,7 @@ export class Engine {
   private spawnArtifact(a: Artifact) {
     if (a.tool && this.state.discovered.includes(a.id)) return; // already in the backpack
     if (a.hub) return; // placed on the hub picture by spawnHub
+    if (a.earned) return; // given for solving a puzzle
     const node = new THREE.Group();
     node.position.set(...a.position);
     if (a.static || a.model) node.lookAt(SPAWN.x, a.position[1], SPAWN.z);
@@ -1022,6 +1026,7 @@ export class Engine {
       return;
     }
     if (action.startsWith('hunt:')) { this.digUp(action.slice(5)); return; }
+    if (action.startsWith('exp:')) { this.expAction(action.slice(4)); return; }
     if (action.startsWith('talk:')) { const c = CHARACTERS.find((x) => x.id === action.slice(5)); if (c) this.talkTo(c); return; }
     if (action.startsWith('shop:')) { // goods on a stall: the seller greets you and shows the shop
       const c = CHARACTERS.find((x) => x.id === action.slice(5));
@@ -1517,8 +1522,8 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
-    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen && !this.journal.isOpen) {
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.exp.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen && !this.journal.isOpen && !this.exp.isOpen) {
       t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible), ...this.mysteryNodes);
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
@@ -1535,7 +1540,7 @@ export class Engine {
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
-      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction || o.userData.journalAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction || o.userData.journalAction || o.userData.expAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.mystery) return { kind: 'mystery', step: o.userData.mystery, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
@@ -1577,6 +1582,10 @@ export class Engine {
     if (hit.kind === 'panel' && hit.object.userData.journalAction) {
       const r = this.journal.action(hit.object);
       if (r === 'close') { this.sfx.click(); this.journal.hide(); this.setState({ inspecting: null }); } else if (r === 'turn') this.sfx.click();
+      return;
+    }
+    if (hit.kind === 'panel' && hit.object.userData.expAction) {
+      if (this.exp.click(hit.object, hit.point) === 'close') this.closeExp();
       return;
     }
     if (hit.kind === 'panel' && hit.object.userData.scaleAction) { this.scaleAction(hit.object); return; }
@@ -1695,6 +1704,7 @@ export class Engine {
     this.mysteryNodes = [];
     for (const k of this.kiosks) k.dispose();
     this.kiosks = [];
+    this.openables = [];
 
     const D = 5, H = 2 * D * Math.tan(THREE.MathUtils.degToRad(35)), W = (H * 1920) / 1080;
     const g = new THREE.Group();
@@ -1863,13 +1873,14 @@ export class Engine {
     // things standing in front of the people (a guide's kiosk), with any lit screen on them
     for (const pr of v.props ?? []) {
       const [x0, y0, x1, y1] = pr.box;
-      const ptex = this.textureLoader.load(`${BASE}assets/${pr.image}`);
+      const ptex = this.textureLoader.load(`${BASE}assets/${pr.openImage && pr.openFlag && this.flags.has(pr.openFlag) ? pr.openImage : pr.image}`);
       ptex.colorSpace = THREE.SRGBColorSpace;
       ptex.anisotropy = 8;
       const pm = new THREE.Mesh(new THREE.PlaneGeometry(S(x1 - x0), S(y1 - y0)), new THREE.MeshBasicMaterial({ map: ptex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
       pm.position.copy(P((x0 + x1) / 2, (y0 + y1) / 2)).setZ(0.12);
       pm.renderOrder = 3;
       if (pr.action) pm.userData.clubAction = pr.action;
+      if (pr.openImage && pr.openFlag) this.openables.push({ mesh: pm, img: pr.openImage, flag: pr.openFlag });
       g.add(pm);
       this.hubTargets.push(pm);
       if (pr.screen) {
@@ -1882,6 +1893,7 @@ export class Engine {
         this.kiosks.push(k);
       }
     }
+    this.refreshKiosks();
     g.traverse((o) => { o.userData.noBillboard = true; });
     this.applyDarkness();
     if (this.flags.has(TOMB_OPEN) && this.state.zone === 'tomb' && viewId === 'hall') {
@@ -2370,7 +2382,7 @@ export class Engine {
   }
 
   private visibleTopics(c: Character) {
-    return c.topics.map((t, i) => ({ t, i })).filter(({ t }) => !t.requires || this.flags.has(t.requires));
+    return c.topics.map((t, i) => ({ t, i })).filter(({ t }) => (!t.requires || this.flags.has(t.requires)) && !(t.hideWhen && this.flags.has(t.hideWhen)));
   }
 
   private showTopics(c: Character, line: string) {
@@ -2392,7 +2404,7 @@ export class Engine {
       const task = !!t.options || !!t.game;
       const done = task ? !!t.sets && this.flags.has(t.sets) : this.asked.has(key);
       const reward = t.reward?.deben ? ` · ${t.reward.deben} deben` : '';
-      return { text: t.ask, asked: done && !t.shop, tag: t.shop ? '🛍 Shop' : task ? (done ? 'Solved' : `Task · ${t.subject ?? ''}${reward}`) : t.sets && !done ? 'Clue' : t.subject };
+      return { text: t.ask, asked: done && !t.shop && t.game !== 'hint', tag: t.game === 'hint' ? '💡 Hint' : t.shop ? '🛍 Shop' : task ? (done ? 'Solved' : `Task · ${t.subject ?? ''}${reward}`) : t.sets && !done ? 'Clue' : t.subject };
     }));
   }
 
@@ -2468,6 +2480,116 @@ export class Engine {
   }
 
   /** Dr. Hassan's field journal, opened in front of you. */
+  // ---------- The Mystery of the Missing Expedition Key (Nile Fossil Exhibit) ----------
+  private expState() {
+    const readable = new Set(SPECIMENS.filter((sp) => (sp.seen.artifact && this.state.discovered.includes(sp.seen.artifact)) || (sp.seen.flag && this.flags.has(sp.seen.flag))).map((sp) => sp.id));
+    const solved = new Set((['labels', 'layers', 'note', 'journal', 'open'] as const).filter((p) => this.flags.has(EXP[p])));
+    return { readable, solved };
+  }
+
+  /** Open one of the mystery's close-ups in front of you. */
+  private openExp(mode: ExpMode) {
+    const { pos, dir } = this.headPose();
+    const fwd = dir.clone().setY(0).normalize();
+    const at = pos.clone().addScaledVector(fwd, 1.25);
+    at.y = pos.y - 0.08;
+    if (this.dialogue.isOpen) this.dialogue.group.visible = false;
+    else this.closePanel();
+    this.exp.onSound = (snd) => { if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else if (snd === 'fanfare') this.sfx.fanfare(); else this.sfx.click(); };
+    this.exp.onSolved = (part) => this.expSolved(part);
+    this.exp.open(mode, this.expState(), at, fwd);
+    this.setState({ inspecting: this.state.inspecting?.startsWith('talk:') ? this.state.inspecting : `exp:${mode}` });
+  }
+
+  private expRewards: { deben?: number; energyBars?: number }[] = [];
+  private closeExp() {
+    const mode = this.exp.openMode;
+    this.sfx.click();
+    this.exp.hide();
+    const due = this.expRewards.splice(0);
+    if (due.length) setTimeout(() => { for (const r of due) this.offerReward(r); }, 300);
+    if (this.dialogue.character && this.state.inspecting?.startsWith('talk:')) { this.backToTalk(); return; }
+    this.setState({ inspecting: null });
+    if (mode === 'cabinet' && this.flags.has(EXP.open) && !this.flags.has('exp-celebrated')) {
+      this.learn('exp-celebrated');
+      this.say('Junior Paleontologist!', 'You solved the Mystery of the Missing Expedition Key! The golden key, your three badges and the expedition permit are in your backpack. Your next adventure is ready: the Desert Dig Camp. Go back through the portal and grab it from the mission jar!');
+      this.narrator.play('exp-celebrate');
+    }
+  }
+
+  private expSolved(part: string) {
+    const flag = EXP[part as keyof typeof EXP];
+    if (!flag || !this.learn(flag)) return;
+    const give = (id: string) => { const a = ARTIFACTS.find((x) => x.id === id); if (a) this.discover(a); };
+    // coins and Energy Bars float out when the close-up is closed, so they never cover its buttons
+    if (part === 'labels') { give(BADGES.detective); this.expRewards.push({ deben: 2 }); }
+    if (part === 'layers') { give(BADGES.time); this.expRewards.push({ deben: 2 }); }
+    if (part === 'open') {
+      give(BADGES.key); give(BADGES.paleo);
+      this.expRewards.push({ deben: 5, energyBars: 1 });
+      for (const o of this.openables) if (this.flags.has(o.flag)) { // the cabinet stands open now
+        const tex = this.textureLoader.load(`${BASE}assets/${o.img}`); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+        const m = o.mesh.material as THREE.MeshBasicMaterial; m.map?.dispose(); m.map = tex; m.needsUpdate = true;
+      }
+    }
+  }
+
+  /** Scene clicks for the mystery. */
+  private expAction(what: string) {
+    const started = this.flags.has(EXP.start);
+    if (what === 'fish') {
+      this.learn(EXP.fish);
+      this.say('Fossil fish', 'This fish lived in a sea that once covered Egypt. You can see its fins and its backbone, the column of small bones down the middle of its body. Fish are vertebrates: animals with a backbone, just like us!');
+      this.narrator.play('exp-fish');
+      return;
+    }
+    if (what === 'cabinet') {
+      if (!started) { this.say("Curator's cabinet", 'A heavy wooden cabinet with a brass lock of four dials. A plaque reads "Curator · Research". Maybe the tour guide knows something about it.'); this.narrator.play('exp-cabinet'); return; }
+      this.levelDesktopView(); this.openExp('cabinet'); return;
+    }
+    if (what === 'layers') {
+      if (!started) { this.say('Rock layers', 'Each band of color is a layer of rock that formed over a very long time. The fossils at the bottom are the oldest. Ask Dr. Hassan at the dig camp to find out more!'); this.narrator.play(sayKey('Rock layers', 'Each band of color is a layer of rock that formed over a very long time. The fossils at the bottom are the oldest. Ask Dr. Hassan at the dig camp to find out more!')); return; }
+      this.levelDesktopView(); this.openExp('layers'); return;
+    }
+    if (what === 'note') {
+      if (!started) { this.say('The bench', 'A wooden bench for visitors. Something papery is stuck underneath it.'); this.narrator.play('exp-bench'); return; }
+      this.levelDesktopView(); this.openExp('note'); return;
+    }
+    if (what === 'journal') {
+      if (!started) { this.say('Magnifying glass', 'Take out your own magnifying glass from the backpack to look closely at the fossils in the rock.'); return; }
+      this.levelDesktopView(); this.openExp('journal'); return;
+    }
+  }
+
+  /** Amira's hints: three for each part, from a nudge to the answer. */
+  private giveHint(c: Character) {
+    const order: [keyof typeof HINTS, string][] = [['labels', EXP.labels], ['layers', EXP.layers], ['note', EXP.note], ['journal', EXP.journal], ['cabinet', EXP.open]];
+    const next = order.find(([, f]) => !this.flags.has(f));
+    if (!next) { this.showTopics(c, 'You have solved everything already!'); return; }
+    const part = next[0];
+    let used: Record<string, number> = {};
+    try { used = JSON.parse(localStorage.getItem('time-explorers-hints') ?? '{}'); } catch { /* storage unavailable */ }
+    const n = Math.min(HINTS[part].length - 1, used[part] ?? 0);
+    used[part] = n + 1;
+    try { localStorage.setItem('time-explorers-hints', JSON.stringify(used)); } catch { /* storage unavailable */ }
+    const line = `Hint ${n + 1} of 3: ${HINTS[part][n]}`;
+    this.showTopics(c, line);
+    this.speakAs(c, `hint-${part}-${n}`, HINTS[part][n]);
+  }
+
+  /** The guide's kiosk shows the mystery checklist while it is under way. */
+  private refreshKiosks() {
+    const on = this.flags.has(EXP.start) && !this.flags.has(EXP.open);
+    const list = on ? [
+      { text: 'Fossil labels', done: this.flags.has(EXP.labels) },
+      { text: 'Rock layers', done: this.flags.has(EXP.layers) },
+      { text: "Curator's note", done: this.flags.has(EXP.note) },
+      { text: "Curator's journal", done: this.flags.has(EXP.journal) },
+      { text: 'Open the cabinet', done: false },
+    ] : null;
+    for (const k of this.kiosks) k.setMission(list);
+  }
+
   private openJournal() {
     const { pos, dir } = this.headPose();
     const fwd = dir.clone().setY(0).normalize();
@@ -2500,6 +2622,8 @@ export class Engine {
   private huntRedraws: (() => void)[] = [];
   /** Lit kiosk tablets in the current view, one per guide. */
   private kiosks: KioskScreen[] = [];
+  /** Props with a second picture (an opened cabinet) shown once their flag is known. */
+  private openables: { mesh: THREE.Mesh; img: string; flag: string }[] = [];
   private kioskFor(id: string) { return this.kiosks.find((k) => k.owner === id); }
   private sandPx = new Map<string, Uint8ClampedArray>();
   /** The colour of the ground in a scene picture around a point (so buried finds sit in matching sand). */
@@ -2640,8 +2764,13 @@ export class Engine {
     this.board.hide();
     this.topicPage = 0;
     this.dialogue.open(c, pos, fwd, offset);
-    this.showTopics(c, c.greeting);
-    this.speakAs(c, 'greet', c.greeting);
+    const firstVisit = c.id === 'amira' && !this.flags.has(EXP.start);
+    const finished = c.id === 'amira' && this.flags.has(EXP.open) && !this.flags.has('exp-thanked');
+    const hello = firstVisit ? c.lines!.mission : finished ? c.lines!['mission-done'] : c.greeting;
+    if (firstVisit) this.learn(EXP.start);
+    if (finished) this.learn('exp-thanked');
+    this.showTopics(c, hello);
+    this.speakAs(c, firstVisit ? 'mission' : finished ? 'mission-done' : 'greet', hello);
     this.kioskFor(c.id)?.welcome();
     this.sfx.click();
     this.setState({ inspecting: `talk:${c.id}`, backpackOpen: false });
@@ -2652,6 +2781,7 @@ export class Engine {
     this.flags.add(flag);
     try { localStorage.setItem('time-explorers-flags', JSON.stringify([...this.flags])); } catch { /* storage unavailable */ }
     this.refreshRings();
+    this.refreshKiosks();
     return true;
   }
 
@@ -2710,6 +2840,13 @@ export class Engine {
         this.showTopics(c, t.say);
         this.speakAs(c, `t${i}`, t.say);
       }
+      return;
+    }
+    if (t.game === 'hint') { this.giveHint(c); return; }
+    if (t.game === 'labels') {
+      const line = t.sets && this.flags.has(t.sets) ? t.done ?? t.say : t.say;
+      this.showTopics(c, line); this.speakAs(c, t.sets && this.flags.has(t.sets) ? `t${i}-done` : `t${i}`, line);
+      this.openExp('labels');
       return;
     }
     if (t.game === 'scale' && !(t.sets && this.flags.has(t.sets))) { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openScale(c, t, i); return; }
@@ -2883,6 +3020,7 @@ export class Engine {
     this.scale.hide();
     this.shop.hide();
     this.journal.hide();
+    this.exp.hide();
     this.stopVoice();
     this.phone.hide();
     this.tablet.hide();
@@ -2974,6 +3112,7 @@ export class Engine {
 
   private updateControllers(dt: number) {
     const panelHovers: THREE.Object3D[] = [];
+    let expHover: Hit | null = null;
     for (const c of this.controllers) {
       if (!c.source || c.source.targetRayMode !== 'tracked-pointer') { c.line.visible = false; c.reticle.visible = false; continue; }
       c.line.visible = true;
@@ -2992,8 +3131,9 @@ export class Engine {
       lm.color.set(hit && hit.kind !== 'floor' ? 0x7ee08a : 0xf7c95c);
       c.reticle.visible = hit?.kind === 'floor' && !this.panel.isOpen && !this.backpack.isOpen;
       if (hit?.kind === 'floor') c.reticle.position.copy(hit.point).setY(0.01);
-      if (hit?.kind === 'panel') panelHovers.push(hit.object);
+      if (hit?.kind === 'panel') { panelHovers.push(hit.object); if (!expHover && hit.object.userData.expAction) expHover = hit; }
     }
+    this.exp.setHover(expHover?.object ?? null, expHover?.point ?? null);
     this.panel.setHovered(panelHovers[0] ?? null);
     this.backpack.setHovered(panelHovers[0] ?? null);
     this.missions.setHovered(panelHovers[0] ?? null);
@@ -3112,6 +3252,7 @@ export class Engine {
     this.board.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.scale.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.journal.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.exp.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
     this.shop.setHovered(hit?.kind === 'panel' ? hit.object : null);
     for (const p of this.pickups) p.setHovered(hit?.kind === 'panel' && p.plane.mesh === hit.object);
     // what glows: the thing pointed at (all of the Time Portal's pieces glow together)
@@ -3166,6 +3307,7 @@ export class Engine {
     this.animateCharacters(t);
     this.board.update(dt);
     this.scale.update(dt);
+    this.exp.update(dt);
     this.updatePickups(dt);
     this.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.12, 1));
     this.dynamicGroup.traverse((o) => {
