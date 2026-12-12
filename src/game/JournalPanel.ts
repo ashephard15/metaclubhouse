@@ -6,7 +6,7 @@ import { HUNT_FINDS } from '../data/hunt';
 const BASE = import.meta.env.BASE_URL;
 const PX = 1600, PH = 1000, M = 1.55;
 const k = M / PX;
-const HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive';
+const HAND = '"Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive';
 const INK = '#3b2412', RED = '#9a2e1c', BLUE = '#1f4f7a', GREEN = '#2f6b2a';
 
 /** What the journal needs to know to fill in the checklist page. */

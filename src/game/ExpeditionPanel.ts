@@ -7,7 +7,7 @@ const BASE = import.meta.env.BASE_URL;
 const PX = 1600, PH = 1000, M = 1.55;
 const k = M / PX;
 const SANS = 'system-ui, sans-serif';
-const HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive';
+const HAND = '"Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive';
 const INK = '#3b2412';
 
 export type ExpMode = 'labels' | 'layers' | 'note' | 'journal' | 'cabinet';
@@ -380,7 +380,7 @@ export class ExpeditionPanel {
     } else {
       // the subtraction for dial 2
       this.paper(ctx, [1040, 112, 530, 300]);
-      ctx.fillStyle = INK; ctx.font = `25px ${HAND}`;
+      ctx.fillStyle = INK; ctx.font = `28px ${HAND}`;
       wrapText(ctx, LAYER_MATH.text, 490).slice(0, 7).forEach((l, i) => ctx.fillText(l, 1060, 146 + i * 36));
       ctx.font = `bold 26px ${SANS}`; ctx.fillStyle = '#f2e6c8';
       wrapText(ctx, LAYER_MATH.question, 520).forEach((l, i) => ctx.fillText(l, 1044, 440 + i * 32));
@@ -410,9 +410,9 @@ export class ExpeditionPanel {
     ctx.save(); ctx.translate(PX / 2, 540); ctx.rotate(-0.025);
     this.paper(ctx, [-520, -380, 1040, 700]);
     ctx.fillStyle = 'rgba(200,170,110,0.35)'; ctx.fillRect(-60, -400, 120, 46); // tape
-    ctx.fillStyle = INK; ctx.font = `36px ${HAND}`;
+    ctx.fillStyle = INK; ctx.font = `42px ${HAND}`;
     let y = -320;
-    for (const l of wrapText(ctx, NOTE_TEXT, 960)) { ctx.fillText(l, -480, y); y += l ? 50 : 30; }
+    for (const l of wrapText(ctx, NOTE_TEXT, 960)) { ctx.fillText(l, -480, y); y += l ? 56 : 30; }
     this.fit(ctx, 'cutouts/ammonite.png', 330, 130, 160, 160);
     ctx.restore();
     this.button(ctx, [PX / 2 - 200, 900, 400, 74], 'Keep the note', 'done', '#6aa85a');
@@ -422,9 +422,9 @@ export class ExpeditionPanel {
     ctx.fillStyle = '#2b2118'; ctx.fillRect(0, 0, PX, PH);
     this.title(ctx, JOURNAL.title, 'Dr. Selim');
     this.paper(ctx, [40, 112, 900, 860]);
-    ctx.fillStyle = INK; ctx.font = `32px ${HAND}`;
+    ctx.fillStyle = '#2a3560'; ctx.font = `38px ${HAND}`; // blue ink
     let y = 170;
-    for (const l of wrapText(ctx, JOURNAL.text, 840)) { ctx.fillText(l, 70, y); y += l ? 46 : 26; }
+    for (const l of wrapText(ctx, JOURNAL.text, 840)) { ctx.fillText(l, 70, y); y += l ? 50 : 26; }
     // a sketch of the whale skeleton split into 3 m stands
     const sx = 80, sw = 820, sy = 800;
     ctx.strokeStyle = INK; ctx.lineWidth = 3;

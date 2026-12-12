@@ -10,6 +10,7 @@
     "dev:quest": "HTTPS=1 vite"
   },
   "dependencies": {
+    "@fontsource/patrick-hand": "^5.3.1",
     "lucide-react": "^0.460.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

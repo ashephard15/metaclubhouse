@@ -66,7 +66,7 @@ type Hit =
   | { kind: 'portal'; target: ZoneId | 'mission'; point: THREE.Vector3 }
   | { kind: 'info'; info: InfoPoint; point: THREE.Vector3 }
   | { kind: 'panel'; object: THREE.Object3D; point: THREE.Vector3 }
-  | { kind: 'club'; action: string; point: THREE.Vector3 }
+  | { kind: 'club'; action: string; point: THREE.Vector3; box?: [number, number, number, number] }
   | { kind: 'character'; character: Character; point: THREE.Vector3 }
   | { kind: 'spot'; index: number; point: THREE.Vector3 }
   | { kind: 'mystery'; step: MysteryStep; point: THREE.Vector3 }
@@ -120,6 +120,44 @@ export class Engine {
   private hubGroup: THREE.Group | null = null;
   private hubSize: { w: number; h: number; d: number } | null = null;
   private hubCalibrated = false;
+  private hubBaseY = 1.6;
+  /** Walking up close in a scene picture: zoom (s) about a point (cx, cy in picture units), eased from → to. */
+  private zoomFrom = { s: 1, cx: 0, cy: 0 };
+  private zoomGoal = { s: 1, cx: 0, cy: 0 };
+  private zoomT0 = -1;
+  private hudNodes: THREE.Object3D[] = [];
+  private zoomNow() {
+    if (this.zoomT0 < 0) return this.zoomGoal;
+    const u = Math.min(1, (performance.now() / 1000 - this.zoomT0) / 0.45);
+    if (u >= 1) { this.zoomT0 = -1; return this.zoomGoal; }
+    const e = u * u * (3 - 2 * u), a = this.zoomFrom, b = this.zoomGoal;
+    // ease the scale geometrically so the walk feels steady
+    const sc = a.s * Math.pow(b.s / a.s, e);
+    return { s: sc, cx: a.cx + (b.cx - a.cx) * e, cy: a.cy + (b.cy - a.cy) * e };
+  }
+  /** Walk up to a box in the picture (1920 × 1080 pixels). Returns false if already there. */
+  private walkTo(box: [number, number, number, number] | null) {
+    const sz = this.hubSize;
+    if (!sz || !this.view) return false;
+    let goal = { s: 1, cx: 0, cy: 0 };
+    if (box) {
+      let [x0, y0, x1, y1] = box;
+      let bw = (x1 - x0) * 1.25, bh = (y1 - y0) * 1.25;
+      if (bw / bh < 16 / 9) bw = (bh * 16) / 9; else bh = (bw * 9) / 16;
+      const s = THREE.MathUtils.clamp(1920 / bw, 1, 2.2);
+      const mx = (sz.w / 2) * (1 - 1 / s), my = (sz.h / 2) * (1 - 1 / s);
+      const cx = THREE.MathUtils.clamp((((x0 + x1) / 2) / 1920 - 0.5) * sz.w, -mx, mx);
+      const cy = THREE.MathUtils.clamp((0.5 - ((y0 + y1) / 2) / 1080) * sz.h, -my, my);
+      goal = s < 1.08 ? goal : { s, cx, cy };
+    }
+    const g = this.zoomGoal;
+    if (Math.abs(g.s - goal.s) < 0.03 && Math.abs(g.cx - goal.cx) < 0.05 && Math.abs(g.cy - goal.cy) < 0.05) return false;
+    this.zoomFrom = this.zoomNow();
+    this.zoomGoal = goal;
+    this.zoomT0 = performance.now() / 1000;
+    this.sfx.click();
+    return true;
+  }
   private chestReady = true;
   private thumbs = new Map<string, HTMLImageElement>();
   private dialogue = new DialoguePanel();
@@ -923,14 +961,26 @@ export class Engine {
   private fitHub(head: THREE.Vector3) {
     const g = this.hubGroup, sz = this.hubSize;
     if (!g || !sz || !sz.w) return;
+    let base: number;
     if (this.renderer.xr.isPresenting) {
-      const s = (2 * sz.d * Math.tan(THREE.MathUtils.degToRad(37.5))) / sz.w;
-      g.scale.setScalar(s);
-      if (!this.hubCalibrated && head.y > 0.5) { g.position.y = head.y - 0.1; this.hubCalibrated = true; }
+      base = (2 * sz.d * Math.tan(THREE.MathUtils.degToRad(37.5))) / sz.w;
+      if (!this.hubCalibrated && head.y > 0.5) { this.hubBaseY = head.y - 0.1; this.hubCalibrated = true; }
     } else {
       const vh = 2 * sz.d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-      g.scale.setScalar(Math.min(vh / sz.h, (vh * this.camera.aspect) / sz.w));
-      g.position.y = 1.6;
+      base = Math.min(vh / sz.h, (vh * this.camera.aspect) / sz.w);
+      this.hubBaseY = 1.6;
+    }
+    // walking up to something: the picture grows around the place you walked to
+    const z = this.zoomNow();
+    g.scale.setScalar(base * z.s);
+    g.position.x = SPAWN.x - z.cx * base * z.s;
+    g.position.y = this.hubBaseY - z.cy * base * z.s;
+    // arrows and the "step back" sign stay where they are on screen
+    for (const n of this.hudNodes) {
+      const at = n.userData.hudAt as THREE.Vector3;
+      n.position.set(at.x / z.s + z.cx, at.y / z.s + z.cy, at.z);
+      n.scale.setScalar(1 / z.s);
+      if (n.userData.zoomedOnly) n.visible = this.zoomGoal.s > 1.05;
     }
   }
 
@@ -1542,7 +1592,7 @@ export class Engine {
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction || o.userData.journalAction || o.userData.expAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.mystery) return { kind: 'mystery', step: o.userData.mystery, point: h.point };
-      if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point };
+      if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point, box: o.userData.walkBox };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.character) return { kind: 'character', character: q.userData.character, point: h.point };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) {
@@ -1574,6 +1624,20 @@ export class Engine {
 
   private activate(hit: Hit | null, src: XRInputSource | null) {
     if (!hit) return;
+    // in a scene picture, walk up to what you clicked first, then use it
+    if (this.view && ZONE_VIEWS[this.state.zone]) {
+      let box: [number, number, number, number] | undefined;
+      if (hit.kind === 'club' && hit.action === 'stepback') { this.walkTo(null); return; }
+      if (hit.kind === 'club') box = hit.box;
+      if (hit.kind === 'character') {
+        const vc = ZONE_VIEWS[this.state.zone]?.views[this.view.id]?.characters?.find((c) => c.id === hit.character.id);
+        if (vc) box = [vc.x - vc.height * 0.42, vc.feet - vc.height * 1.2, vc.x + vc.height * 0.42, vc.feet + vc.height * 0.05];
+        // a guide with a presentation board: keep the board in view too
+        const board = ZONE_VIEWS[this.state.zone]?.views[this.view.id]?.props?.find((pr) => pr.screen?.for === hit.character.id);
+        if (box && board) { const w = board.walk ?? board.box; box = [Math.min(box[0], w[0]), Math.min(box[1], w[1]), Math.max(box[2], w[2]), Math.max(box[3], w[3])]; }
+      }
+      if (box && this.walkTo(box)) { setTimeout(() => this.activate(hit, src), 470); return; }
+    }
     if (hit.kind === 'artifact' || hit.kind === 'info') this.levelDesktopView();
     this.sfx.unlock();
     if (hit.kind === 'club') { this.clubAction(hit.action); return; }
@@ -1707,6 +1771,8 @@ export class Engine {
     this.openables = [];
 
     const D = 5, H = 2 * D * Math.tan(THREE.MathUtils.degToRad(35)), W = (H * 1920) / 1080;
+    this.zoomGoal = { s: 1, cx: 0, cy: 0 }; this.zoomT0 = -1;
+    this.hudNodes = [];
     const g = new THREE.Group();
     g.position.set(SPAWN.x, 1.6, SPAWN.z - D);
     this.dynamicGroup.add(g);
@@ -1745,6 +1811,7 @@ export class Engine {
       } else if (sp.action.startsWith('portal:')) {
         m.userData.portal = sp.action.slice(7);
       } else m.userData.clubAction = sp.action;
+      if (!sp.action.startsWith('portal:') && !sp.action.startsWith('turn:')) m.userData.walkBox = sp.box;
       if (sp.action.startsWith('artifact:')) {
         const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTexture(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
         spark.position.copy(P(x1 - (x1 - x0) * 0.25, y0 + (y1 - y0) * 0.3)).setZ(0.2);
@@ -1829,10 +1896,27 @@ export class Engine {
       arrow.mesh.userData.clubAction = `turn:${to}`;
       arrow.mesh.userData.hoverDraw = draw;
       arrow.mesh.position.copy(P(side === 'left' ? 70 : 1850, 540)).setZ(0.15);
+      arrow.mesh.userData.hudAt = arrow.mesh.position.clone();
+      this.hudNodes.push(arrow.mesh);
       arrow.mesh.renderOrder = 7;
       g.add(arrow.mesh);
       this.labels.push(arrow);
       this.hubTargets.push(arrow.mesh);
+    }
+
+    // after walking up to something: a sign to step back and see the whole room again
+    {
+      const back = makeLabel('⤺ Step back', S(300));
+      back.mesh.position.copy(P(960, 64)).setZ(0.3);
+      back.mesh.userData.hudAt = back.mesh.position.clone();
+      back.mesh.userData.zoomedOnly = true;
+      back.mesh.userData.clubAction = 'stepback';
+      back.mesh.renderOrder = 8;
+      back.mesh.visible = false;
+      g.add(back.mesh);
+      this.labels.push(back);
+      this.hubTargets.push(back.mesh);
+      this.hudNodes.push(back.mesh);
     }
 
     // people standing in the picture
@@ -1880,6 +1964,7 @@ export class Engine {
       pm.position.copy(P((x0 + x1) / 2, (y0 + y1) / 2)).setZ(0.12);
       pm.renderOrder = 3;
       if (pr.action) pm.userData.clubAction = pr.action;
+      pm.userData.walkBox = pr.walk ?? pr.box;
       if (pr.openImage && pr.openFlag) this.openables.push({ mesh: pm, img: pr.openImage, flag: pr.openFlag });
       g.add(pm);
       this.hubTargets.push(pm);
@@ -1888,6 +1973,7 @@ export class Engine {
         const k = new KioskScreen(pr.screen.corners.map(([x, y]) => P(x, y).setZ(0.13)), pr.screen.for, who?.name ?? 'Guide');
         k.mesh.renderOrder = 3.5;
         if (pr.action) k.mesh.userData.clubAction = pr.action;
+        k.mesh.userData.walkBox = pr.walk ?? pr.box;
         g.add(k.mesh);
         this.hubTargets.push(k.mesh);
         this.kiosks.push(k);

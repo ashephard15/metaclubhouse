@@ -3,7 +3,7 @@ import { roundRect, wrapText } from './canvasText';
 import type { Topic, MathVisual } from '../data/characters';
 
 const BASE = import.meta.env.BASE_URL;
-const CW = 640, CH = 370;
+const CW = 640, CH = 360; // drawn at 2× for a sharp picture on the big board
 const SUBJECT: Record<string, string> = { Science: '#3f9b5b', Math: '#3d79c9', History: '#c8962e' };
 
 type Show =
@@ -41,7 +41,7 @@ export class KioskScreen {
 
   /** `corners` are world points: top-left, top-right, bottom-right, bottom-left. */
   constructor(corners: THREE.Vector3[], readonly owner: string, readonly ownerName: string) {
-    this.canvas.width = CW; this.canvas.height = CH;
+    this.canvas.width = CW * 2; this.canvas.height = CH * 2;
     this.ctx = this.canvas.getContext('2d')!;
     this.tex = new THREE.CanvasTexture(this.canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
@@ -106,6 +106,7 @@ export class KioskScreen {
 
   private redraw() {
     const ctx = this.ctx, s = this.showing;
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.clearRect(0, 0, CW, CH);
     const bg = ctx.createLinearGradient(0, 0, 0, CH);
     bg.addColorStop(0, '#16394a'); bg.addColorStop(1, '#0b1f2b');
