@@ -10,7 +10,7 @@ export interface ViewSpot { box: [number, number, number, number]; action: strin
 export interface ViewCharacter { id: string; x: number; feet: number; height: number; /** where the scene's light comes from: -1 left, 1 right (the long shadow falls the other way) */ light?: number }
 /** A picture standing in the scene (in front of the background, and of people when drawn after them).
  *  `screen` marks a lit screen on it (corners top-left, top-right, bottom-right, bottom-left) that a guide uses to show things. */
-export interface ViewProp { image: string; /** Picture used once `openFlag` is known (e.g. an opened cabinet). */ /** Later pictures, each shown once its flag is known (the last known one wins), e.g. an opened cabinet. */ stages?: { flag: string; image: string }[]; /** Area to walk up to when clicked (default: box). */ walk?: [number, number, number, number]; box: [number, number, number, number]; action?: string; screen?: { for: string; corners: [number, number][] } }
+export interface ViewProp { image: string; /** Picture used once `openFlag` is known (e.g. an opened cabinet). */ /** Gone once this flag is known, or once this treasure is in the backpack (taken away). */ hideWhen?: string; hideFound?: string; /** Later pictures, each shown once its flag is known (the last known one wins), e.g. an opened cabinet. */ stages?: { flag: string; image: string }[]; /** Area to walk up to when clicked (default: box). */ walk?: [number, number, number, number]; box: [number, number, number, number]; action?: string; screen?: { for: string; corners: [number, number][] } }
 export interface SceneView {
   id: string;
   image: string;
@@ -137,7 +137,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
       outside: {
         id: 'outside', image: 'views/camp/1.jpg', left: 'tent', right: 'tent',
         spots: [
-          { box: [333, 482, 1217, 735], action: 'say:The dig pit|Strings and stakes divide the dig into squares. Scientists record exactly which square and how deep each find was.' },
+          { box: [300, 460, 1250, 790], action: 'measure' },
           { box: [253, 23, 494, 597], action: 'say:Work light|Bright lights let the team keep working after the sun goes down.' },
           { box: [1332, 333, 1516, 482], action: 'say:Water barrels|In the desert, a dig team needs lots of water. Each person drinks about 4 liters a day in the heat!' },
           { box: [1527, 172, 1920, 643], action: 'turn:tent', label: 'Into the finds tent' },
@@ -153,8 +153,13 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [1487, 167, 1694, 276], action: 'artifact:fossil-fish' },
           { box: [517, 390, 1160, 540], action: 'say:The fossil tray|Ammonites, a trilobite and a crocodile skull, brushed clean and waiting to be studied.' },
           { box: [442, 534, 678, 672], action: 'journal' },
-          { box: [770, 662, 1058, 858], action: 'kit' },
           { box: [69, 103, 270, 735], action: 'turn:outside', label: 'Back outside' },
+        ],
+        // the dig kit and tape measure to take, and the table where dug-up finds are laid out for review
+        props: [
+          { image: 'props/camp/collection-table.png', box: [1300, 681, 1900, 1012], action: 'finds-table' },
+          { image: 'props/camp/kit-prop.png', box: [760, 790, 1060, 1062], action: 'kit', hideWhen: 'dig-kit' },
+          { image: 'props/camp/tape-prop.png', box: [1010, 532, 1240, 598], walk: [900, 420, 1350, 700], action: 'artifact:tape-measure', hideFound: 'tape-measure' },
         ],
       },
     },

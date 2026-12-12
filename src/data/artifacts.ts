@@ -14,7 +14,7 @@ export interface QuizQuestion {
   answerIndex: number;
 }
 
-export type ToolKind = 'lantern' | 'compass' | 'map' | 'tablet' | 'magnifier';
+export type ToolKind = 'lantern' | 'compass' | 'map' | 'tablet' | 'magnifier' | 'tape';
 
 /** What each explorer tool does when you take it out of the backpack. */
 export const TOOL_USE: Record<ToolKind, string> = {
@@ -23,6 +23,7 @@ export const TOOL_USE: Record<ToolKind, string> = {
   map: 'Open it to jump straight to any mission in time.',
   tablet: 'Check your task list and look up facts about every treasure you have found.',
   magnifier: 'Point it at anything to see it up close, three times bigger!',
+  tape: 'Point into the roped dig grid to measure how far east and north you are from the corner stake.',
 };
 
 export interface Artifact {
@@ -313,6 +314,19 @@ const ALL_ARTIFACTS: Artifact[] = [
     quiz: { question: 'What surprising feature did early whale Basilosaurus have?', options: ['Wings', 'Tiny back legs', 'A shell'], answerIndex: 1 },
   },
 
+  // ---------- Desert Dig Camp: the finds tent ----------
+  {
+    id: 'tape-measure', name: 'Tape Measure', zone: 'camp', shape: 'compass', tool: 'tape',
+    cutout: 'tape-measure.png', position: [0, 0, 0], color: 0xf2c21a,
+    fieldNote: 'A 5 metre tape measure. Archaeologists measure exactly where every find lies, so they can map the whole dig later. Point it into the dig grid to read how far east and north you are from the corner stake.',
+    quiz: { question: 'A find is 2.5 m east of the stake. How many centimetres is that?', options: ['25 cm', '250 cm', '2,500 cm'], answerIndex: 1 },
+  },
+  {
+    id: 'dig-kit', name: 'Dig Tool Kit', zone: 'camp', shape: 'chest', earned: true,
+    cutout: 'dig-kit.png', position: [0, 0, 0], color: 0x8a5a2e,
+    fieldNote: 'Dr. Hassan\'s dig kit: soft brushes to sweep sand, a trowel to scrape soil a little at a time, and thin picks for hard crust. Dig slowly and gently!',
+    quiz: { question: 'Which tool is safest to use right on top of a fragile fossil?', options: ['A soft brush', 'A pickaxe', 'A shovel'], answerIndex: 0 },
+  },
   // earned by solving "The Mystery of the Missing Expedition Key" (data/expedition.ts)
   {
     id: 'badge-fossil-detective', name: 'Fossil Detective Badge', zone: 'nile', shape: 'compass', earned: true,

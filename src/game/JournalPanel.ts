@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CanvasPlane, roundRect, wrapText } from './canvasText';
 import { gui, drawCloseButton } from './guiArt';
-import { HUNT_FINDS } from '../data/hunt';
+import { HUNT_FINDS, BURIED } from '../data/hunt';
 
 const BASE = import.meta.env.BASE_URL;
 const PX = 1600, PH = 1000, M = 1.55;
@@ -207,7 +207,7 @@ const PAGES: Page[] = [
     yy += 22;
     box(st.kit, yy + 20);
     ctx.fillStyle = st.kit ? GREEN : RED; ctx.font = `bold 30px ${HAND}`; ctx.textAlign = 'left';
-    ctx.fillText(st.kit ? 'Dig tool kit — got it!' : 'FIRST: dig tool kit (tent, under the table)', x + 52, yy + 18, w - 60);
+    ctx.fillText(st.kit ? 'Dig tool kit — got it!' : 'FIRST: dig tool kit (tent, on the floor)', x + 52, yy + 18, w - 60);
     yy += 66;
     for (const f of HUNT_FINDS) {
       const got = st.found.has(f.id);
@@ -218,7 +218,7 @@ const PAGES: Page[] = [
       if (im) { const s = 56 / Math.max(im.width, im.height); ctx.drawImage(im, x + w - 70, yy - 18, im.width * s, im.height * s); }
       yy += 80;
     }
-    ctx.fillStyle = RED; ctx.font = `bold 32px ${HAND}`; ctx.fillText(`Found ${st.found.size} of ${HUNT_FINDS.length}`, x, yy + 20);
+    ctx.fillStyle = RED; ctx.font = `bold 32px ${HAND}`; ctx.fillText(`Found ${HUNT_FINDS.filter((f) => st.found.has(f.id)).length} of ${HUNT_FINDS.length}`, x, yy + 20);
   },
   // 3 — the grid
   (ctx, x, y, w) => {
@@ -317,5 +317,41 @@ const PAGES: Page[] = [
       yy += 92;
     }
     note(ctx, 'Rule #1: dig slowly, brush gently, write everything down!', x, yy, w, 28, RED);
+  },
+  // 9 — how to measure a spot
+  (ctx, x, y, w) => {
+    title(ctx, 'Measuring a spot', x, y, w);
+    let yy = note(ctx, 'Every find is measured from the CORNER STAKE (front left of the grid). First walk EAST along the front string, then NORTH toward the back.', x, y + 76, w, 27);
+    const cell = 72, gx = x + 50, gy = yy + 26;
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+    for (let r = 0; r <= 3; r++) { ctx.beginPath(); ctx.moveTo(gx, gy + r * cell); ctx.lineTo(gx + 4 * cell, gy + r * cell); ctx.stroke(); }
+    for (let c = 0; c <= 4; c++) { ctx.beginPath(); ctx.moveTo(gx + c * cell, gy); ctx.lineTo(gx + c * cell, gy + 3 * cell); ctx.stroke(); }
+    ctx.fillStyle = INK; ctx.font = `22px ${HAND}`; ctx.textAlign = 'center';
+    for (let c = 0; c <= 4; c++) ctx.fillText(`${c} m`, gx + c * cell, gy + 3 * cell + 28);
+    ctx.textAlign = 'right'; for (let r = 0; r <= 3; r++) ctx.fillText(`${r} m`, gx - 8, gy + (3 - r) * cell + 7);
+    ctx.textAlign = 'left';
+    // example: 3 m east, 2 m north
+    ctx.strokeStyle = '#c9a20a'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(gx, gy + 3 * cell); ctx.lineTo(gx + 3 * cell, gy + 3 * cell); ctx.lineTo(gx + 3 * cell, gy + cell); ctx.stroke();
+    ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(gx + 3 * cell, gy + cell, 9, 0, 7); ctx.fill();
+    ctx.font = `bold 22px ${HAND}`; ctx.fillText('★ = 3 m east, 2 m north', gx + 3 * cell + 14, gy + cell - 12, 160);
+    ctx.fillStyle = INK; ctx.font = `bold 24px ${HAND}`; ctx.fillText('stake', gx - 46, gy + 3 * cell + 56);
+    yy = gy + 3 * cell + 66;
+    mathBox(ctx, ['The grid is 4 m east × 3 m north.', '0.5 m = 50 cm = half a square'], x, yy, w);
+  },
+  // 10 — the buried finds, by measurement
+  (ctx, x, y, w, _h, st) => {
+    title(ctx, 'Buried deeper — not dug yet!', x, y, w);
+    let yy = note(ctx, 'I found these with the metal detector but ran out of time. Take my tape measure from the worktable and dig at these spots:', x, y + 76, w, 26);
+    yy += 20;
+    for (const b of BURIED) {
+      const got = st.found.has(b.id);
+      ctx.fillStyle = got ? GREEN : INK; ctx.font = `bold 30px ${HAND}`; ctx.textAlign = 'left';
+      ctx.fillText(`${got ? '✓ ' : ''}${b.name}`, x, yy + 26, w);
+      ctx.fillStyle = got ? GREEN : BLUE; ctx.font = `28px ${HAND}`;
+      ctx.fillText(`${b.e} m east, ${b.n} m north`, x + 20, yy + 64, w - 20);
+      yy += 100;
+    }
+    note(ctx, 'Remember: every find goes to the collection table in the tent. Finds stay with the dig!', x, yy + 4, w, 26, RED);
   },
 ];

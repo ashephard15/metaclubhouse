@@ -98,8 +98,8 @@
  "say-18fb6kd": "9c62394116ed76fb489b371a15c3d0c7b85ca84a",
  "hint-lantern-use": "8e5c712fd30354879cd0b0851d5ce9d19ca771fd",
  "hint-lantern-find": "2b872727e715050f80fc1689ca7b1ff1d6da97ef",
- "hunt-need-kit": "677fe65f4a79514127d795fa887b2cf3b90c0d88",
- "hunt-kit": "0764be8c2dc36516d14acfa506c35605df72d756",
+ "hunt-need-kit": "8259d31cbc368ebf3b3caba06fd95c82bd114f8c",
+ "hunt-kit": "b70fc9212b570baa3f83da29716b2dc4977a82ea",
  "hunt-kit-again": "6ee69105aa00866078483d69118820d538c5580e",
  "hunt-all": "d63c9f51eb3f45cfe903a952b8e1ec5e718a59c6",
  "hunt-ammonite": "df86b35a70d93e73949d501d6aa450263b3d4ba8",
@@ -111,5 +111,15 @@
  "exp-fish": "689f8e41804f43f97a12ed2d3692722e4958ee9c",
  "exp-celebrate": "b47855e51ebaad2e4496753fca1cb25e9b3ec7d1",
  "exp-cabinet": "9db060c96b0d63c49e6ed1aa388f376d496e7f44",
- "exp-bench": "0257edbe32de2f22275f0850bd4df21d50be66d0"
+ "exp-bench": "0257edbe32de2f22275f0850bd4df21d50be66d0",
+ "artifact-tape-measure": "74fc49f07c5a7c4799ac13230a56ac9874a3c957",
+ "artifact-dig-kit": "44e362e145e9c8f122aca46c5d91fd07f3973275",
+ "artifact-badge-fossil-detective": "16f8196d7ad1d3321935a7b1352b3e6b84aa23e7",
+ "artifact-badge-master-of-time": "628dbfcd0f261b78de02ce6106d825c4051ddea4",
+ "artifact-badge-junior-paleontologist": "bd4905b84d0801d8edcee563786a4d8b8eb6feac",
+ "artifact-expedition-key": "12ab03b46345e1d60c71586ecb978d79f89bd40f",
+ "hunt-scarab": "6e7d6ce43dcaf3c24a866c6689d92c7894485788",
+ "hunt-lamp": "86b4fbbdcf72327e07b708a95b830d8d21ced2ca",
+ "hunt-shard": "a1dacf6f83a78de55e04b48d59554f615a917116",
+ "buried-all": "519cb6ea633b3b8a15d46d048a4c472a8939389a"
 }

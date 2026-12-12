@@ -196,7 +196,7 @@ export class BackpackPanel {
         ctx.fillStyle = has ? '#fff8e1' : '#8a7356';
         ctx.font = 'bold 24px system-ui, sans-serif';
         const name = a.name.replace("Explorer's ", '').replace('Oil ', '').replace('Field ', '').replace('Magnifying Glass', 'Magnifier');
-        ctx.fillText(has ? (inHand ? 'In hand ✓' : name) : 'Clubhouse', w / 2, h - 16);
+        ctx.fillText(has ? (inHand ? 'In hand ✓' : name) : a.zone === 'treehouse' ? 'Clubhouse' : 'Dig camp', w / 2, h - 16);
       });
     }
   }

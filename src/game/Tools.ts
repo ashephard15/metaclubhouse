@@ -28,6 +28,7 @@ export class ToolKit {
   private lensCam = new THREE.PerspectiveCamera(10, 1, 0.05, 200);
   private readonly lensR = 0.075;
   private compassMsg = '';
+  private tape = new THREE.Group();
 
   constructor() {
     // Lantern: brass frame, glowing glass, flame
@@ -97,7 +98,19 @@ export class ToolKit {
     (frame.mesh.material as THREE.MeshBasicMaterial).side = THREE.DoubleSide;
     this.lens.add(glassFace, frame.mesh);
 
-    for (const g of [this.lantern, this.compass, this.lens]) { g.visible = false; this.holder.add(g); }
+    // Tape measure: yellow case with a little tape pulled out
+    {
+      const yellow = new THREE.MeshStandardMaterial({ color: 0xf2c21a, roughness: 0.4 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6 });
+      const caseM = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.034), yellow);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.036, 24), dark); hub.rotation.x = Math.PI / 2;
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.002, 0.022), new THREE.MeshStandardMaterial({ color: 0xf5dc4a, metalness: 0.3, roughness: 0.4 }));
+      strip.position.set(0.09, -0.03, 0);
+      const hook = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.012, 0.024), new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.3 }));
+      hook.position.set(0.146, -0.026, 0);
+      this.tape.add(caseM, hub, strip, hook);
+    }
+    for (const g of [this.lantern, this.compass, this.lens, this.tape]) { g.visible = false; this.holder.add(g); }
     this.holder.traverse((o) => { o.renderOrder = 30; });
   }
 
@@ -107,6 +120,7 @@ export class ToolKit {
     this.lantern.visible = this.held === 'lantern';
     this.compass.visible = this.held === 'compass';
     this.lens.visible = this.held === 'magnifier';
+    this.tape.visible = this.held === 'tape';
     this.lanternLight.intensity = this.held === 'lantern' ? 6 : 0;
     return this.held;
   }

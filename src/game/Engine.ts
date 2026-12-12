@@ -29,7 +29,7 @@ import { MathBoard, BOARD_H } from './MathBoard';
 import { EnergyPickup, drawDeben } from './EnergyPickup';
 import { ScalePanel } from './ScalePanel';
 import { JournalPanel } from './JournalPanel';
-import { HUNT_FINDS, KIT_FLAG, HUNT_STARTED, HUNT_LINES, foundFlag } from '../data/hunt';
+import { HUNT_FINDS, KIT_FLAG, HUNT_STARTED, HUNT_LINES, foundFlag, BURIED, BURIED_DONE, revealedFlag, gridToPx, pxToGrid, GRID, MEASURE_TOLERANCE, type HuntFind } from '../data/hunt';
 import { ShopPanel } from './ShopPanel';
 import { SHOPS, type ShopItem } from '../data/shop';
 import { CHARACTERS, CLUES, LOCKS, charactersInZone, type Character, type MathVisual, type Topic } from '../data/characters';
@@ -1078,12 +1078,18 @@ export class Engine {
     if (action === 'kit') {
       if (this.flags.has(KIT_FLAG)) { this.say('Dig tool kit', HUNT_LINES['hunt-kit-again']); this.narrator.play('hunt-kit-again'); return; }
       this.learn(KIT_FLAG);
+      const kit = ARTIFACTS.find((x) => x.id === 'dig-kit');
+      if (kit) this.discover(kit);
+      this.refreshProps();
       this.sfx.fanfare();
       this.say('Dig tool kit', HUNT_LINES['hunt-kit']);
       this.narrator.play('hunt-kit');
       return;
     }
     if (action.startsWith('hunt:')) { this.digUp(action.slice(5)); return; }
+    if (action === 'measure') { this.measureClick(); return; }
+    if (action === 'finds-table') { this.findsTable(); return; }
+    if (action.startsWith('tablefind:')) { const f = this.allFinds().find((x) => x.id === action.slice(10)); if (f) { this.say(f.name, `${f.fact}\n\nTagged and laid out on the collection table, ready for Dr. Hassan's team to study.`); this.narrator.play(`hunt-${f.id}`); } return; }
     if (action.startsWith('exp:')) { this.expAction(action.slice(4)); return; }
     if (action.startsWith('talk:')) { const c = CHARACTERS.find((x) => x.id === action.slice(5)); if (c) this.talkTo(c); return; }
     if (action.startsWith('shop:')) { // goods on a stall: the seller greets you and shows the shop
@@ -1602,7 +1608,10 @@ export class Engine {
       if (o.userData.mystery) return { kind: 'mystery', step: o.userData.mystery, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point, box: o.userData.walkBox };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
-      for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.character) return { kind: 'character', character: q.userData.character, point: h.point };
+      // measuring with the tape at the dig, the pointer passes by people so you can reach every part of the grid
+      let isChar = false;
+      for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.character) { if (this.tools.held === 'tape' && this.measureOverlay) { isChar = true; break; } return { kind: 'character', character: q.userData.character, point: h.point }; }
+      if (isChar) continue;
       for (let q: THREE.Object3D | null = o; q; q = q.parent) {
         if (q.userData.infoPoint) return { kind: 'info', info: q.userData.infoPoint, point: h.point };
       }
@@ -1637,6 +1646,7 @@ export class Engine {
       let box: [number, number, number, number] | undefined;
       if (hit.kind === 'club' && hit.action === 'stepback') { this.walkTo(null); return; }
       if (hit.kind === 'club') box = hit.box;
+      if (hit.kind === 'club' && hit.action === 'measure' && this.tools.held === 'tape') box = undefined; // measuring: stay put so the reading doesn't jump
       if (hit.kind === 'character') {
         const vc = ZONE_VIEWS[this.state.zone]?.views[this.view.id]?.characters?.find((c) => c.id === hit.character.id);
         if (vc) box = [vc.x - vc.height * 0.42, vc.feet - vc.height * 1.2, vc.x + vc.height * 0.42, vc.feet + vc.height * 0.05];
@@ -1854,39 +1864,74 @@ export class Engine {
     // dig-site search: finds poke out of the sand until you dig them up
     this.huntNodes.clear();
     this.huntRedraws = [];
+    this.addFindNode = null;
+    this.measureOverlay = null; this.measureAt = null;
     if (this.state.zone === 'camp' && viewId === 'outside') {
-      for (const f of HUNT_FINDS) {
-        if (this.flags.has(foundFlag(f.id))) continue;
-        const [cx, by, hgt] = f.at;
-        const plane = new CanvasPlane(320, 320, S(hgt * 1.4));
-        const img = new Image();
-        const paint = () => img.complete && img.width && plane.draw((ctx, w, h) => {
-          // the find, tilted and half sunk in a little mound of sand
-          const s = Math.min((w * 0.8) / img.width, (h * 0.8) / img.height);
-          ctx.save(); ctx.translate(w / 2, h * 0.62); ctx.rotate(((cx % 7) - 3) * 0.06);
-          ctx.drawImage(img, (-img.width * s) / 2, (-img.height * s) / 2, img.width * s, img.height * s); ctx.restore();
-          const [sr, sg, sb] = this.sandColor(v.image, cx, by);
-          const g2 = ctx.createRadialGradient(w / 2, h * 0.86, 4, w / 2, h * 0.86, w * 0.48);
-          g2.addColorStop(0, `rgba(${sr},${sg},${sb},1)`); g2.addColorStop(0.6, `rgba(${sr},${sg},${sb},0.92)`); g2.addColorStop(1, `rgba(${sr},${sg},${sb},0)`);
-          ctx.fillStyle = g2; ctx.beginPath(); ctx.ellipse(w / 2, h * 0.88, w * 0.48, h * 0.17, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(120,70,30,0.35)'; for (let d = 0; d < 9; d++) { ctx.beginPath(); ctx.arc(w * (0.2 + d * 0.075), h * (0.84 + ((d * 37) % 7) * 0.012), 3, 0, Math.PI * 2); ctx.fill(); }
-        });
-        img.onload = paint;
-        this.huntRedraws.push(paint);
-        img.src = `${BASE}assets/props/camp/${f.img}`;
-        plane.mesh.position.copy(P(cx, by - hgt * 0.62)).setZ((z += 0.002));
-        plane.mesh.userData.clubAction = `hunt:${f.id}`;
-        plane.mesh.userData.walkBox = [cx - hgt * 2.2, by - hgt * 1.8, cx + hgt * 2.2, by + hgt * 0.5];
-        plane.mesh.renderOrder = 3;
-        g.add(plane.mesh);
-        this.labels.push(plane);
-        this.hubTargets.push(plane.mesh);
-        this.huntNodes.set(f.id, plane.mesh);
-      }
+      const addFind = (f: HuntFind) => {
+          const [cx, by, hgt] = f.at;
+          const plane = new CanvasPlane(320, 320, S(hgt * 1.4));
+          const img = new Image();
+          const paint = () => img.complete && img.width && plane.draw((ctx, w, h) => {
+            // the find, tilted and half sunk in a little mound of sand
+            const s = Math.min((w * 0.8) / img.width, (h * 0.8) / img.height);
+            ctx.save(); ctx.translate(w / 2, h * 0.62); ctx.rotate(((cx % 7) - 3) * 0.06);
+            ctx.drawImage(img, (-img.width * s) / 2, (-img.height * s) / 2, img.width * s, img.height * s); ctx.restore();
+            const [sr, sg, sb] = this.sandColor(v.image, cx, by);
+            const g2 = ctx.createRadialGradient(w / 2, h * 0.86, 4, w / 2, h * 0.86, w * 0.48);
+            g2.addColorStop(0, `rgba(${sr},${sg},${sb},1)`); g2.addColorStop(0.6, `rgba(${sr},${sg},${sb},0.92)`); g2.addColorStop(1, `rgba(${sr},${sg},${sb},0)`);
+            ctx.fillStyle = g2; ctx.beginPath(); ctx.ellipse(w / 2, h * 0.88, w * 0.48, h * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(120,70,30,0.35)'; for (let d = 0; d < 9; d++) { ctx.beginPath(); ctx.arc(w * (0.2 + d * 0.075), h * (0.84 + ((d * 37) % 7) * 0.012), 3, 0, Math.PI * 2); ctx.fill(); }
+          });
+          img.onload = paint;
+          this.huntRedraws.push(paint);
+          img.src = `${BASE}assets/props/camp/${f.img}`;
+          plane.mesh.position.copy(P(cx, by - hgt * 0.62)).setZ((z += 0.002));
+          plane.mesh.userData.clubAction = `hunt:${f.id}`;
+          plane.mesh.userData.walkBox = [cx - hgt * 2.2, by - hgt * 1.8, cx + hgt * 2.2, by + hgt * 0.5];
+          plane.mesh.renderOrder = 3;
+          g.add(plane.mesh);
+          this.labels.push(plane);
+          this.hubTargets.push(plane.mesh);
+          this.huntNodes.set(f.id, plane.mesh);
+      };
+      for (const f of HUNT_FINDS) if (!this.flags.has(foundFlag(f.id))) addFind(f);
+      // buried finds show only once measured and found
+      for (const f of BURIED) if (this.flags.has(revealedFlag(f.id)) && !this.flags.has(foundFlag(f.id))) addFind(f);
+      this.addFindNode = addFind;
+      // the tape measure's readout over the dig grid (drawn while the tape measure is in hand)
+      const ov = new CanvasPlane(960, 540, W);
+      ov.mesh.position.set(0, 0, 0.17);
+      ov.mesh.renderOrder = 6;
+      g.add(ov.mesh);
+      this.labels.push(ov);
+      this.measureOverlay = ov;
     }
     if (this.state.zone === 'camp' && viewId === 'tent') {
+      // finds you dug up, laid out with numbered tags on the collection table
+      const slots = [[1435, 702], [1531, 707], [1628, 712], [1727, 716], [1829, 722], [1404, 737], [1507, 743], [1611, 748], [1719, 754], [1829, 760]];
+      this.allFinds().filter((f) => this.flags.has(foundFlag(f.id))).forEach((f, i) => {
+        const [sx, sy] = slots[i] ?? slots[slots.length - 1];
+        const pl = new CanvasPlane(200, 200, S(84));
+        const im = new Image();
+        im.onload = () => pl.draw((ctx, w, h) => {
+          const sc = Math.min((w * 0.86) / im.width, (h * 0.7) / im.height);
+          ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(w / 2, h * 0.86, w * 0.36, h * 0.06, 0, 0, 7); ctx.fill();
+          ctx.drawImage(im, (w - im.width * sc) / 2, h * 0.86 - im.height * sc, im.width * sc, im.height * sc);
+          ctx.fillStyle = '#f4ead2'; ctx.fillRect(w * 0.62, h * 0.74, 58, 30); ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 2; ctx.strokeRect(w * 0.62, h * 0.74, 58, 30);
+          ctx.fillStyle = '#3b2412'; ctx.font = 'bold 22px system-ui, sans-serif'; ctx.fillText(`#${i + 1}`, w * 0.62 + 8, h * 0.74 + 23);
+        });
+        im.src = `${BASE}assets/${f.id === 'ammonite' ? 'cutouts/ammonite.png' : `props/camp/${f.img}`}`;
+        pl.mesh.position.copy(P(sx, sy - 30)).setZ(0.14 + i * 0.001);
+        pl.mesh.renderOrder = 4;
+        pl.mesh.userData.clubAction = `tablefind:${f.id}`;
+        pl.mesh.userData.walkBox = [1290, 560, 1910, 1020];
+        g.add(pl.mesh);
+        this.labels.push(pl);
+        this.hubTargets.push(pl.mesh);
+      });
+
       const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTexture(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
-      spark.position.copy(P(990, 720)).setZ(0.2);
+      spark.position.copy(P(910, 900)).setZ(0.2); // on the dig kit
       spark.renderOrder = 6;
       spark.userData.size = S(110);
       g.add(spark);
@@ -1973,6 +2018,7 @@ export class Engine {
     }
     // things standing in front of the people (a guide's kiosk), with any lit screen on them
     for (const pr of v.props ?? []) {
+      if (this.propGone(pr)) continue;
       const [x0, y0, x1, y1] = pr.box;
       const ptex = this.textureLoader.load(`${BASE}assets/${this.propImage(pr)}`);
       ptex.colorSpace = THREE.SRGBColorSpace;
@@ -1982,7 +2028,7 @@ export class Engine {
       pm.renderOrder = 3;
       if (pr.action) pm.userData.clubAction = pr.action;
       pm.userData.walkBox = pr.walk ?? pr.box;
-      if (pr.stages) this.openables.push({ mesh: pm, prop: pr, shown: this.propImage(pr) });
+      if (pr.stages || pr.hideWhen || pr.hideFound) this.openables.push({ mesh: pm, prop: pr, shown: this.propImage(pr) });
       g.add(pm);
       this.hubTargets.push(pm);
       if (pr.screen) {
@@ -2697,7 +2743,7 @@ export class Engine {
     const at = pos.clone().addScaledVector(fwd, 1.2);
     at.y = pos.y - 0.1;
     const hassan = CHARACTERS.find((c) => c.id === 'hassan');
-    const found = new Set(HUNT_FINDS.filter((f) => this.flags.has(foundFlag(f.id))).map((f) => f.id));
+    const found = new Set(this.allFinds().filter((f) => this.flags.has(foundFlag(f.id))).map((f) => f.id));
     this.closePanel();
     this.journal.open({ owner: hassan?.name ?? 'Dr. Hassan', kit: this.flags.has(KIT_FLAG), started: this.flags.has(HUNT_STARTED), found }, at, fwd, 0);
     this.setState({ inspecting: 'journal' });
@@ -2706,8 +2752,9 @@ export class Engine {
   }
 
   /** Dig out one of the finds around the dig site (needs the tool kit). */
+  private allFinds(): HuntFind[] { return [...HUNT_FINDS, ...BURIED]; }
   private digUp(id: string) {
-    const f = HUNT_FINDS.find((x) => x.id === id);
+    const f = this.allFinds().find((x) => x.id === id);
     if (!f || this.flags.has(foundFlag(id))) return;
     if (!this.flags.has(KIT_FLAG)) { this.sfx.wrong(); this.say('Something is buried here!', HUNT_LINES['hunt-need-kit']); this.narrator.play('hunt-need-kit'); return; }
     // dig it out carefully: brush, pick and magnifying glass
@@ -2717,23 +2764,102 @@ export class Engine {
     this.closePanel();
     this.dig.onSound = (snd) => { if (snd === 'scratch') this.sfx.wrong(); else if (snd === 'good') this.sfx.correct(); else if (snd === 'click' || snd === 'chip') this.sfx.click(); };
     this.dig.onCollect = (scratches) => { this.dig.hide(); this.setState({ inspecting: null }); this.collectFind(id, scratches); };
-    this.dig.open(f.name, f.id === 'ammonite' ? 'cutouts/ammonite.png' : `props/camp/${f.img}`, HUNT_FINDS.indexOf(f) + 3, this.state.discovered.includes('magnifying-glass'), at, fwd);
+    this.dig.open(f.name, f.id === 'ammonite' ? 'cutouts/ammonite.png' : `props/camp/${f.img}`, this.allFinds().indexOf(f) + 3, this.state.discovered.includes('magnifying-glass'), at, fwd);
     this.setState({ inspecting: 'dig' });
   }
 
   /** The find is clean: into the finds tray. A careful dig (2 scratches or fewer) earns a deben. */
   private collectFind(id: string, scratches: number) {
-    const f = HUNT_FINDS.find((x) => x.id === id);
+    const f = this.allFinds().find((x) => x.id === id);
     if (!f || this.flags.has(foundFlag(id))) return;
     this.learn(foundFlag(id));
     if (scratches <= 2) this.offerReward({ deben: 1 });
     this.sfx.correct();
     const node = this.huntNodes.get(id);
     if (node) { node.visible = false; this.hubTargets = this.hubTargets.filter((m) => m !== node); }
-    const left = HUNT_FINDS.filter((x) => !this.flags.has(foundFlag(x.id))).length;
-    this.say(`You found: ${f.name}!`, `${f.fact}\n\n${left ? `${left} more to find. Your list is in Dr. Hassan's field journal.` : HUNT_LINES['hunt-all']}`);
+    // finds stay at the dig: they go to the collection table in the tent, not into your backpack
+    const table = 'You carefully carry it to the collection table in the finds tent, where it gets a numbered tag for the team to study.';
+    const buried = BURIED.some((b) => b.id === id);
+    const group = buried ? BURIED : HUNT_FINDS;
+    const left = group.filter((x) => !this.flags.has(foundFlag(x.id))).length;
+    let end = buried ? (left ? `${left} more buried find${left === 1 ? '' : 's'} to measure for. Check Dr. Hassan's notes.` : HUNT_LINES['buried-all']) : (left ? `${left} more to find. Your list is in Dr. Hassan's field journal.` : HUNT_LINES['hunt-all']);
+    if (buried && !left && this.learn(BURIED_DONE)) { this.offerReward({ deben: 4 }); end += ' (+4 deben)'; }
+    this.say(`You found: ${f.name}!`, `${f.fact}\n\n${table}\n\n${end}`);
     this.narrator.play(`hunt-${id}`);
   }
+
+  private findsTable() {
+    const got = this.allFinds().filter((f) => this.flags.has(foundFlag(f.id)));
+    this.say('Collection table', got.length
+      ? `Finds from the dig, tagged and laid out for review: ${got.map((f, i) => `#${i + 1} ${f.name}`).join(', ')}. Finds stay with the dig team: archaeologists record and study them here instead of taking them home.`
+      : 'Every find you dig up is laid out here with a numbered tag, so the team can clean, record and study it. Finds stay with the dig: we never take them home!');
+    this.sfx.click();
+  }
+
+  /** The tape measure over the dig grid: where you are pointing, in metres east and north of the corner stake. */
+  private measureAt: [number, number] | null = null;
+  private measureOverlay: CanvasPlane | null = null;
+  private measurePoint(point: THREE.Vector3 | null): [number, number] | null {
+    if (!point || !this.view || !this.hubSize) return null;
+    const p = this.view.group.worldToLocal(point.clone());
+    const x = (p.x / this.hubSize.w + 0.5) * 1920, y = (0.5 - p.y / this.hubSize.h) * 1080;
+    return pxToGrid(x, y);
+  }
+  private drawMeasure(m: [number, number] | null) {
+    const ov = this.measureOverlay;
+    if (!ov) return;
+    const same = (a: [number, number] | null, b: [number, number] | null) => (!a && !b) || (!!a && !!b && Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01);
+    const show = this.tools.held === 'tape';
+    if (same(m, this.measureAt) && ov.mesh.userData.drawn === show) return;
+    this.measureAt = m; ov.mesh.userData.drawn = show;
+    ov.draw((ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      if (!show) return;
+      const k = w / 1920;
+      const P2 = (e: number, n: number) => { const [x, y] = gridToPx(e, n); return [x * k, y * k] as [number, number]; };
+      // faint metre lines over the grid
+      ctx.strokeStyle = 'rgba(255,240,180,0.35)'; ctx.lineWidth = 1.5;
+      for (let e = 0; e <= GRID.east; e++) { const a = P2(e, 0), b = P2(e, GRID.north); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+      for (let n = 0; n <= GRID.north; n++) { const a = P2(0, n), b = P2(GRID.east, n); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+      const o = P2(0, 0);
+      ctx.fillStyle = '#f2c21a'; ctx.beginPath(); ctx.arc(o[0], o[1], 7, 0, 7); ctx.fill();
+      ctx.font = 'bold 15px system-ui, sans-serif'; ctx.fillStyle = '#fff8e1'; ctx.fillText('0 (corner stake)', o[0] - 40, o[1] + 24);
+      if (!m) return;
+      const [e, n] = m;
+      const a = P2(e, 0), b = P2(e, n);
+      // tape pulled east along the front string, then north to the spot
+      ctx.strokeStyle = '#f2c21a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(...o); ctx.lineTo(...a); ctx.lineTo(...b); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b[0], b[1], 6, 0, 7); ctx.fill();
+      const label = `East ${e.toFixed(1)} m · North ${n.toFixed(1)} m`;
+      ctx.font = 'bold 20px system-ui, sans-serif';
+      const tw = ctx.measureText(label).width + 20;
+      ctx.fillStyle = 'rgba(30,20,8,0.85)'; roundRect(ctx, b[0] - tw / 2, b[1] - 46, tw, 32, 10); ctx.fill();
+      ctx.fillStyle = '#ffe58a'; ctx.textAlign = 'center'; ctx.fillText(label, b[0], b[1] - 24); ctx.textAlign = 'left';
+    });
+  }
+  private measureClick() {
+    if (this.tools.held !== 'tape') {
+      this.say('The dig grid', this.state.discovered.includes('tape-measure')
+        ? 'Strings and stakes divide the dig into 1 metre squares. Take out the Tape Measure from your backpack and point into the grid to measure from the corner stake.'
+        : 'Strings and stakes divide the dig into squares. Scientists record exactly where each find was. Dr. Hassan measured where more finds are buried: his notes and tape measure are in the finds tent.');
+      this.sfx.click();
+      return;
+    }
+    const m = this.measureAt;
+    if (!m) return;
+    const hit = BURIED.find((b) => !this.flags.has(revealedFlag(b.id)) && Math.abs(b.e - m[0]) <= MEASURE_TOLERANCE && Math.abs(b.n - m[1]) <= MEASURE_TOLERANCE);
+    if (hit) {
+      this.learn(revealedFlag(hit.id));
+      this.sfx.correct();
+      this.addFindNode?.(hit);
+      this.say('Something is here!', `East ${m[0].toFixed(1)} m, north ${m[1].toFixed(1)} m: that matches Dr. Hassan's notes! You scrape away the top sand and find the edge of something. Click it to dig it out.`);
+      return;
+    }
+    this.sfx.wrong();
+    this.say('Nothing here', `East ${m[0].toFixed(1)} m, north ${m[1].toFixed(1)} m. Nothing is buried here. Check the measurements in Dr. Hassan's notes (in his field journal) and try again.`);
+  }
+  private addFindNode: ((f: HuntFind) => void) | null = null;
 
   private huntNodes = new Map<string, THREE.Object3D>();
   private huntRedraws: (() => void)[] = [];
@@ -2747,8 +2873,10 @@ export class Engine {
     return img;
   }
   /** Swap a prop's picture when its flag changes (the cabinet opens, the key is taken). */
+  private propGone(pr: ViewProp) { return (!!pr.hideWhen && this.flags.has(pr.hideWhen)) || (!!pr.hideFound && this.state.discovered.includes(pr.hideFound)); }
   private refreshProps() {
     for (const o of this.openables) {
+      if (this.propGone(o.prop) && o.mesh.visible) { o.mesh.visible = false; this.hubTargets = this.hubTargets.filter((m) => m !== o.mesh); continue; }
       const img = this.propImage(o.prop);
       if (img === o.shown) continue;
       o.shown = img;
@@ -3253,6 +3381,7 @@ export class Engine {
       this.drawMissionBoard();
       const hubItem = this.hubItems.get(a.id);
       if (hubItem) { hubItem.parent?.remove(hubItem); this.hubItems.delete(a.id); }
+      this.refreshProps();
       const glow = this.hubGlows.get(a.id);
       if (glow) { glow.parent?.remove(glow); this.hubGlows.delete(a.id); }
       if (discovered.length === ARTIFACTS.length) this.sfx.fanfare();
@@ -3600,6 +3729,15 @@ export class Engine {
     this.scale.update(dt);
     this.exp.update(dt);
     this.dig.update(dt);
+    // tape measure over the dig grid: follow the pointer
+    if (this.measureOverlay) {
+      let hp: THREE.Vector3 | null = null;
+      if (this.tools.held === 'tape') {
+        if (!this.renderer.xr.isPresenting) { const h = this.desktopHover; if (h?.kind === 'club' && h.action === 'measure') hp = h.point; }
+        else for (const c of this.controllers) { const h = c.hovered; if (h?.kind === 'club' && h.action === 'measure') { hp = h.point; break; } }
+      }
+      this.drawMeasure(this.measurePoint(hp));
+    }
     // excavating: work the spot under the pointer while the button is held
     if (this.dig.isOpen) {
       if (!this.renderer.xr.isPresenting && this.dragging && this.desktopHover?.kind === 'panel' && this.desktopHover.object === this.dig.canvasMesh) this.dig.scrub(this.desktopHover.point, dt);

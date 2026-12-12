@@ -28,11 +28,51 @@ export const HUNT_FINDS: HuntFind[] = [
   { id: 'eye', name: 'Eye of Horus amulet', img: 'find-eye.webp', at: [1640, 980, 84], kind: 'Ancient object', fact: 'An Eye of Horus amulet! Egyptians believed this sign kept the person wearing it safe and healthy.' },
 ];
 
+/**
+ * Buried finds that don't show at all: Dr. Hassan measured where they are with his tape measure.
+ * His journal gives each one as metres EAST along the front string and metres NORTH toward the back,
+ * from the front-left corner stake of the roped grid (4 m × 3 m). With the tape measure in hand,
+ * the player points into the grid and reads the distances, and digs where they match the notes.
+ */
+export const GRID = {
+  /** Corners of the roped grid in the dig-site picture: front-left (the 0 stake), front-right, back-right, back-left. */
+  fl: [318, 765] as [number, number], fr: [1135, 718] as [number, number], br: [1000, 478] as [number, number], bl: [560, 488] as [number, number],
+  east: 4, north: 3,
+};
+/** Picture point for a spot in the grid, in metres east and north of the corner stake. */
+export function gridToPx(e: number, n: number): [number, number] {
+  const u = e / GRID.east, v = n / GRID.north;
+  const fx = GRID.fl[0] + (GRID.fr[0] - GRID.fl[0]) * u, fy = GRID.fl[1] + (GRID.fr[1] - GRID.fl[1]) * u;
+  const bx = GRID.bl[0] + (GRID.br[0] - GRID.bl[0]) * u, by = GRID.bl[1] + (GRID.br[1] - GRID.bl[1]) * u;
+  return [fx + (bx - fx) * v, fy + (by - fy) * v];
+}
+/** Metres east and north for a picture point, or null outside the grid. */
+export function pxToGrid(x: number, y: number): [number, number] | null {
+  let best: [number, number] | null = null, bd = 1e9;
+  for (let e = 0; e <= GRID.east + 1e-6; e += 0.05) for (let n = 0; n <= GRID.north + 1e-6; n += 0.05) {
+    const [px, py] = gridToPx(e, n); const d = (px - x) ** 2 + (py - y) ** 2;
+    if (d < bd) { bd = d; best = [e, n]; }
+  }
+  return bd < 30 * 30 ? best : null;
+}
+export interface BuriedFind extends HuntFind { e: number; n: number }
+const buried = (f: Omit<BuriedFind, 'at'>): BuriedFind => { const [x, y] = gridToPx(f.e, f.n); return { ...f, at: [Math.round(x), Math.round(y + 26), 70] }; };
+export const BURIED: BuriedFind[] = [
+  buried({ id: 'scarab', name: 'Faience scarab', img: 'find-scarab.png', e: 1.5, n: 0.5, kind: 'Ancient object', fact: 'A scarab amulet made of faience, a shiny blue glazed clay. Egyptians linked the scarab beetle with the sun rising each morning and with new life.' }),
+  buried({ id: 'lamp', name: 'Clay oil lamp', img: 'find-lamp.png', e: 0.5, n: 2.5, kind: 'Ancient object', fact: 'A clay oil lamp! Oil soaked a little cloth wick in the spout, and the flame lit homes, workshops and tombs.' }),
+  buried({ id: 'shard', name: 'Painted pottery piece', img: 'find-shard.png', e: 2, n: 2, kind: 'Ancient object', fact: 'A piece of a painted jar, called a potsherd. Archaeologists fit pieces together like a puzzle, and painted patterns like these lotus buds help tell how old a jar is.' }),
+];
+export const revealedFlag = (id: string) => `buried-${id}`;
+export const BURIED_DONE = 'dig-buried';
+/** How close (in metres) a measurement must be to the notes to find something. */
+export const MEASURE_TOLERANCE = 0.3;
+
 /** Narration keys and words for the hunt (recorded by scripts/voice/export.mjs). */
 export const HUNT_LINES: Record<string, string> = {
-  'hunt-need-kit': 'Something is buried here! But you need the dig tool kit first. Find it in the finds tent, under the worktable. Never dig with bare hands!',
-  'hunt-kit': 'You took the dig tool kit: a trowel, brushes, a sieve and a tape measure. Now you can dig out the finds around the dig site!',
+  'hunt-need-kit': 'Something is buried here! But you need the dig tool kit first. Find it in the finds tent, on the rug. Never dig with bare hands!',
+  'hunt-kit': 'You took the dig tool kit: brushes, a trowel and picks. Now you can dig out the finds around the dig site! Some finds are buried deeper. Dr. Hassan measured where they are, so take the tape measure from the worktable too.',
   'hunt-kit-again': 'You already have the dig tool kit. Go and search the dig site!',
   'hunt-all': 'That is all six finds! Go and tell Dr. Hassan.',
-  ...Object.fromEntries(HUNT_FINDS.map((f) => [`hunt-${f.id}`, f.fact])),
+  ...Object.fromEntries([...HUNT_FINDS, ...BURIED].map((f) => [`hunt-${f.id}`, f.fact])),
+  'buried-all': 'You found all three buried finds by measuring! That is exactly how real archaeologists record where every find was.',
 };

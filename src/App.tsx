@@ -119,7 +119,7 @@ export default function App() {
                 <button onClick={() => engineRef.current?.openPhone()} className="rounded-xl bg-indigo-800/80 px-2 py-2 text-sm font-semibold hover:bg-indigo-700">📱 Phone (call friends)</button>
                 <button onClick={() => engineRef.current?.eatEnergyBar()} className="rounded-xl bg-pink-800/70 px-2 py-2 text-sm font-semibold hover:bg-pink-700">🍬 Energy Bar ×{state.energyBars}</button>
               </div>
-              <div className="mb-3 grid grid-cols-5 gap-2">
+              <div className="mb-3 grid grid-cols-3 gap-2">
                 {TOOLS.map((a) => {
                   const has = state.discovered.includes(a.id);
                   const inHand = state.tool === a.tool;
@@ -128,13 +128,13 @@ export default function App() {
                       key={a.id}
                       disabled={!has}
                       onClick={() => engineRef.current?.useTool(a.tool!)}
-                      title={has ? `${a.name}: ${TOOL_USE[a.tool!]}` : 'Find it on the Clubhouse desk'}
+                      title={has ? `${a.name}: ${TOOL_USE[a.tool!]}` : a.zone === 'treehouse' ? 'Find it on the Clubhouse desk' : 'Find it in the dig camp tent'}
                       className={`rounded-xl p-1 text-center ${inHand ? 'bg-emerald-700 ring-2 ring-emerald-300' : has ? 'bg-amber-800/70 hover:bg-amber-700' : 'cursor-not-allowed bg-stone-800/60'}`}
                     >
                       <div className="mb-1 h-12 overflow-hidden rounded-lg bg-stone-900">
                         {has ? <Thumb a={a} /> : <div className="flex h-full items-center justify-center text-2xl font-bold text-stone-600">?</div>}
                       </div>
-                      <div className={`text-[10px] font-semibold leading-tight ${has ? 'text-amber-50' : 'text-stone-500'}`}>{has ? (inHand ? 'In hand' : a.name.replace("Explorer's ", '').replace('Oil ', '').replace('Field ', '').replace('Magnifying Glass', 'Magnifier').replace('Explorer ', '')) : 'Clubhouse'}</div>
+                      <div className={`text-[10px] font-semibold leading-tight ${has ? 'text-amber-50' : 'text-stone-500'}`}>{has ? (inHand ? 'In hand' : a.name.replace("Explorer's ", '').replace('Oil ', '').replace('Field ', '').replace('Magnifying Glass', 'Magnifier').replace('Explorer ', '')) : a.zone === 'treehouse' ? 'Clubhouse' : 'Dig camp'}</div>
                     </button>
                   );
                 })}
