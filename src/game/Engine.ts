@@ -2844,6 +2844,17 @@ export class Engine {
       const roomRight = visHalf - (charX + gap), roomLeft = (charX - gap) + visHalf;
       const side = roomRight >= roomLeft ? 1 : -1;
       offset = charX + side * (gap + halfW);
+      // a guide's tablet beside them stays visible: start the conversation past its far edge
+      const k = this.kioskFor(c.id);
+      if (k) {
+        const bb = new THREE.Box3().setFromObject(k.mesh);
+        for (const x of [bb.min.x, bb.max.x]) {
+          const q = new THREE.Vector3(x, bb.min.y, (bb.min.z + bb.max.z) / 2).sub(pos).setY(0);
+          const edge = (q.dot(right) * 1.25) / Math.max(0.4, q.dot(fwd));
+          if (side > 0 && edge + 0.03 + halfW > offset) offset = edge + 0.03 + halfW;
+          if (side < 0 && edge - 0.03 - halfW < offset) offset = edge - 0.03 - halfW;
+        }
+      }
       offset = THREE.MathUtils.clamp(offset, -visHalf + halfW, visHalf - halfW);
       this.talkLayout = { pos: pos.clone(), fwd, right, charX, offset, halfW, gap, visHalf, side, S };
     } else this.talkLayout = null;

@@ -115,8 +115,8 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [1631, 207, 1837, 379], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
         ],
         characters: [{ id: 'amira', x: 494, feet: 827, height: 430, light: 1 }],
-        // Amira's presentation board on the wall above the fossil cases: it shows what she is explaining
-        props: [{ image: 'props/curator-cabinet.png', openImage: 'props/curator-cabinet-open.png', openFlag: 'exp-open', box: [1218, 621, 1571, 1030], action: 'exp:cabinet' }, { image: 'props/guide-board.png', box: [86, 96, 486, 372], walk: [80, 90, 660, 840], action: 'talk:amira', screen: { for: 'amira', corners: [[95, 121.2], [466.8, 111.8], [465.5, 349.6], [96.1, 331.1]] } }],
+        // Amira's tablet stand beside her: its screen shows what she is explaining
+        props: [{ image: 'props/curator-cabinet.png', openImage: 'props/curator-cabinet-open.png', openFlag: 'exp-open', box: [1218, 621, 1571, 1030], action: 'exp:cabinet' }, { image: 'props/guide-kiosk.png', box: [525, 552, 805, 896], walk: [300, 380, 810, 900], action: 'talk:amira', screen: { for: 'amira', corners: [[607.2, 565.2], [781.2, 568.3], [774, 677], [597, 670.7]] } }],
       },
       // The rock layers wall with its measuring scale
       layers: {
