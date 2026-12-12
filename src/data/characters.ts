@@ -253,7 +253,7 @@ export const CHARACTERS: Character[] = [
     giftThanks: 'A necklace for an old sailor? Ha! I will wear it for good luck on the river. Thank you, friend!',
   },
   {
-    id: 'senenmut', voice: 'am_fenrir', voiceSpeed: 1.0, image: 'senenmut.png', talkImage: 'senenmut-talk.png', name: 'Senenmut', role: 'Builder', zone: 'pyramid', polar: [36, 2.6], emoji: '👷🏽‍♂️', robe: '#b0703c', voicePitch: 0.85,
+    id: 'senenmut', voice: 'am_fenrir', voiceSpeed: 1.0, model: 'senenmut', name: 'Senenmut', role: 'Builder', zone: 'pyramid', polar: [36, 2.6], emoji: '👷🏽‍♂️', robe: '#b0703c', voicePitch: 0.85,
     greeting: 'Careful, the stones are heavy! I help plan the great pyramids. Measuring is everything.',
     topics: [
       { ask: 'How did you move such heavy blocks?', say: 'We dragged them on sledges up long ramps. A ramp is a simple machine: the longer and gentler the slope, the less force you need. We also wet the sand so the sledges slide!', sets: 'ramp-science', subject: 'Science' },
