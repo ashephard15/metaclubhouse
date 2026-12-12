@@ -142,7 +142,7 @@ export const CHARACTERS: Character[] = [
     giftThanks: 'For me? A faience necklace! The blue beads are the color of the Nile. Thank you, that is so kind!',
   },
   {
-    id: 'nefer', voice: 'af_kore', voiceSpeed: 1.0, image: 'nefer.png', talkImage: 'nefer-talk.png', name: 'Nefer', role: 'Merchant', zone: 'egypt', polar: [-38, 3.0], emoji: '👩🏽', robe: '#2f8f83', voicePitch: 1.25,
+    id: 'nefer', voice: 'af_kore', voiceSpeed: 1.0, model: 'nefer', name: 'Nefer', role: 'Merchant', zone: 'egypt', polar: [-38, 3.0], emoji: '👩🏽', robe: '#2f8f83', voicePitch: 1.25,
     greeting: 'Welcome to my stall, young traveler! Sweet dates, honey, linen, beads... and stories, if you ask nicely.',
     topics: [
       { ask: 'What do you sell here?', say: 'Sweet dates from the palm trees, honey, linen from flax, and beads of blue faience. People pay me in copper weights called deben, not coins!', subject: 'History' },
@@ -168,7 +168,7 @@ export const CHARACTERS: Character[] = [
     giftThanks: 'Ha! You are giving my own necklace back to me? Then I will wear it with pride, my friend. Thank you!',
   },
   {
-    id: 'ahmose', voice: 'am_liam', voiceSpeed: 1.0, image: 'ahmose.png', talkImage: 'ahmose-talk.png', name: 'Ahmose', role: 'Scribe', zone: 'egypt', polar: [40, 3.0], emoji: '👨🏽‍🦱', robe: '#c9a227', voicePitch: 0.9,
+    id: 'ahmose', voice: 'am_liam', voiceSpeed: 1.0, model: 'ahmose', name: 'Ahmose', role: 'Scribe', zone: 'egypt', polar: [40, 3.0], emoji: '👨🏽‍🦱', robe: '#c9a227', voicePitch: 0.9,
     greeting: 'Greetings. I am Ahmose, a scribe. I spent twelve years learning to write!',
     topics: [
       { ask: 'What does a scribe do?', say: 'We write letters, count the harvest and record laws on papyrus. Very few people could read, so scribes were important.', subject: 'History' },
@@ -223,7 +223,7 @@ export const CHARACTERS: Character[] = [
     giftThanks: 'A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!',
   },
   {
-    id: 'ramses', voice: 'am_onyx', voiceSpeed: 0.95, image: 'ramses.png', talkImage: 'ramses-talk.png', name: 'Captain Ramses', role: 'Boat Captain', zone: 'river', at: [0.9, 1.7], emoji: '🧔🏽', robe: '#3c6fb0', voicePitch: 0.8,
+    id: 'ramses', voice: 'am_onyx', voiceSpeed: 0.95, model: 'ramses', name: 'Captain Ramses', role: 'Boat Captain', zone: 'river', at: [0.9, 1.7], emoji: '🧔🏽', robe: '#3c6fb0', voicePitch: 0.8,
     greeting: 'Ahoy! Welcome aboard. The river carries us north, and the wind carries us south!',
     topics: [
       { ask: 'How does the boat move both ways?', say: 'The Nile flows north, so we drift north with the current. The wind usually blows from the north, so we raise the sail to go south. Nature does the work!', subject: 'Science' },
