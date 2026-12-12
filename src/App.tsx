@@ -35,7 +35,7 @@ export default function App() {
 
   return (
     <div className="relative h-full w-full">
-      <VRSceneCanvas onReady={(e) => (engineRef.current = e)} onState={setState} />
+      <VRSceneCanvas onReady={(e) => { engineRef.current = e; if (import.meta.env.DEV) (window as unknown as { engine: Engine }).engine = e; }} onState={setState} />
 
       {/* HUD stays mounted (it hosts the VR button) but is hidden while in the headset */}
       <div style={{ display: !maybeState || state.inXR ? 'none' : undefined }}>

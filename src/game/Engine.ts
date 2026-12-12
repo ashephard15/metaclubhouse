@@ -37,6 +37,7 @@ import { BackpackPanel } from './BackpackPanel';
 import { CanvasPlane, makeLabel, roundRect, wrapText } from './canvasText';
 import { Sfx } from './sfx';
 import { Narrator } from './narrator';
+import { KioskScreen } from './KioskScreen';
 
 export interface GameState {
   zone: ZoneId;
@@ -1021,6 +1022,7 @@ export class Engine {
       return;
     }
     if (action.startsWith('hunt:')) { this.digUp(action.slice(5)); return; }
+    if (action.startsWith('talk:')) { const c = CHARACTERS.find((x) => x.id === action.slice(5)); if (c) this.talkTo(c); return; }
     if (action.startsWith('shop:')) { // goods on a stall: the seller greets you and shows the shop
       const c = CHARACTERS.find((x) => x.id === action.slice(5));
       const ti = c?.topics.findIndex((t) => t.shop) ?? -1;
@@ -1691,6 +1693,8 @@ export class Engine {
     this.sparkles = [];
     this.artSparks = [];
     this.mysteryNodes = [];
+    for (const k of this.kiosks) k.dispose();
+    this.kiosks = [];
 
     const D = 5, H = 2 * D * Math.tan(THREE.MathUtils.degToRad(35)), W = (H * 1920) / 1080;
     const g = new THREE.Group();
@@ -1854,6 +1858,28 @@ export class Engine {
         const np = node.getWorldPosition(new THREE.Vector3());
         const cp = this.camera.getWorldPosition(new THREE.Vector3()).setY(np.y);
         node.lookAt(cp);
+      }
+    }
+    // things standing in front of the people (a guide's kiosk), with any lit screen on them
+    for (const pr of v.props ?? []) {
+      const [x0, y0, x1, y1] = pr.box;
+      const ptex = this.textureLoader.load(`${BASE}assets/${pr.image}`);
+      ptex.colorSpace = THREE.SRGBColorSpace;
+      ptex.anisotropy = 8;
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(S(x1 - x0), S(y1 - y0)), new THREE.MeshBasicMaterial({ map: ptex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+      pm.position.copy(P((x0 + x1) / 2, (y0 + y1) / 2)).setZ(0.12);
+      pm.renderOrder = 3;
+      if (pr.action) pm.userData.clubAction = pr.action;
+      g.add(pm);
+      this.hubTargets.push(pm);
+      if (pr.screen) {
+        const who = CHARACTERS.find((x) => x.id === pr.screen!.for);
+        const k = new KioskScreen(pr.screen.corners.map(([x, y]) => P(x, y).setZ(0.13)), pr.screen.for, who?.name ?? 'Guide');
+        k.mesh.renderOrder = 3.5;
+        if (pr.action) k.mesh.userData.clubAction = pr.action;
+        g.add(k.mesh);
+        this.hubTargets.push(k.mesh);
+        this.kiosks.push(k);
       }
     }
     g.traverse((o) => { o.userData.noBillboard = true; });
@@ -2472,6 +2498,9 @@ export class Engine {
 
   private huntNodes = new Map<string, THREE.Object3D>();
   private huntRedraws: (() => void)[] = [];
+  /** Lit kiosk tablets in the current view, one per guide. */
+  private kiosks: KioskScreen[] = [];
+  private kioskFor(id: string) { return this.kiosks.find((k) => k.owner === id); }
   private sandPx = new Map<string, Uint8ClampedArray>();
   /** The colour of the ground in a scene picture around a point (so buried finds sit in matching sand). */
   private sandColor(image: string, x: number, y: number): [number, number, number] {
@@ -2613,6 +2642,7 @@ export class Engine {
     this.dialogue.open(c, pos, fwd, offset);
     this.showTopics(c, c.greeting);
     this.speakAs(c, 'greet', c.greeting);
+    this.kioskFor(c.id)?.welcome();
     this.sfx.click();
     this.setState({ inspecting: `talk:${c.id}`, backpackOpen: false });
   }
@@ -2641,6 +2671,7 @@ export class Engine {
         const fresh = this.learn(t.sets);
         this.sfx.correct();
         if (t.visual) this.showMathBoard(t.visual);
+        this.kioskFor(c.id)?.topic(t, true);
         if (fresh && t.reward) this.offerReward(t.reward);
         const note = fresh && t.sets && CLUES[t.sets] ? ' (Clue saved in your tablet.)' : '';
         this.showTopics(c, opt.say + note);
@@ -2658,6 +2689,7 @@ export class Engine {
     if (entry === 'more') { this.topicPage++; this.showTopics(c, this.dialogue.line); return; }
     if (entry === 'gift') { this.giveGift(c); return; }
     const { t, i } = entry;
+    this.kioskFor(c.id)?.topic(t, !!t.sets && this.flags.has(t.sets));
     this.asked.add(`${c.id}:${i}`);
     try { localStorage.setItem('time-explorers-asked', JSON.stringify([...this.asked])); } catch { /* storage unavailable */ }
     if (t.shop && SHOPS[t.shop]) { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openShop(c, t.shop); return; }
@@ -3094,6 +3126,7 @@ export class Engine {
 
     if (this.renderer.xr.isPresenting) this.updateControllers(dt);
     else this.updateDesktop(dt);
+    for (const k of this.kiosks) { if (!k.isIdle && !this.dialogue.isOpen) k.idle(); k.update(dt); }
 
     const head = new THREE.Vector3();
     this.camera.getWorldPosition(head);

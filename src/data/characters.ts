@@ -33,6 +33,8 @@ export interface Topic {
   subject?: 'Math' | 'Science' | 'History';
   /** Picture of the calculation, drawn on a chalkboard when the character explains the right answer. */
   visual?: MathVisual;
+  /** What the guide's kiosk tablet shows while she answers: a picture from public/assets/ and a short caption. */
+  screen?: { img?: string; caption?: string };
 }
 /** Chalkboard pictures for math answers. `caption` sits under the title; `equation` appears once the picture is built. */
 export type MathVisual = { caption: string; equation: string } & (
@@ -101,12 +103,12 @@ export const CHARACTERS: Character[] = [
     id: 'amira', image: 'amira.png', talkImage: 'amira-talk.png', voice: 'af_heart', voiceSpeed: 1.0, name: 'Amira', role: 'Museum Tour Guide', zone: 'nile', polar: [-32, 2.4], emoji: '👩🏻', robe: '#2f2f3a', voicePitch: 1.1,
     greeting: 'Hi there, and welcome to the Nile Fossil Exhibit! I am Amira, your tour guide. Every bone and shell in this room has a story millions of years old. What would you like to know?',
     topics: [
-      { ask: 'What is a fossil?', say: 'A fossil is the remains or trace of a living thing from long ago, preserved in rock. Bones, shells, teeth, footprints, even leaf prints can become fossils!', subject: 'Science' },
-      { ask: 'How does a bone turn into stone?', say: 'When an animal dies, mud or sand can cover it quickly. Over thousands of years, water seeps through and minerals slowly fill the tiny spaces in the bone. The minerals harden, and the bone becomes rock in the same shape. Scientists call this mineralization.', subject: 'Science' },
-      { ask: 'Why are the ammonite shells spirals?', say: 'An ammonite grew its shell by adding new chambers, each one a little bigger than the last. That makes a spiral that keeps the same shape as it grows. Mathematicians call it a logarithmic spiral, and you can find it in snail shells and even hurricanes!', subject: 'Math' },
+      { ask: 'What is a fossil?', say: 'A fossil is the remains or trace of a living thing from long ago, preserved in rock. Bones, shells, teeth, footprints, even leaf prints can become fossils!', subject: 'Science', screen: { img: 'cutouts/camp-fossil-fish.png', caption: 'Bones and shells turned to rock' } },
+      { ask: 'How does a bone turn into stone?', say: 'When an animal dies, mud or sand can cover it quickly. Over thousands of years, water seeps through and minerals slowly fill the tiny spaces in the bone. The minerals harden, and the bone becomes rock in the same shape. Scientists call this mineralization.', subject: 'Science', screen: { img: 'cutouts/croc-skull.png', caption: 'Minerals turn bone to stone' } },
+      { ask: 'Why are the ammonite shells spirals?', say: 'An ammonite grew its shell by adding new chambers, each one a little bigger than the last. That makes a spiral that keeps the same shape as it grows. Mathematicians call it a logarithmic spiral, and you can find it in snail shells and even hurricanes!', subject: 'Math', screen: { img: 'cutouts/ammonite.png', caption: 'Each new chamber is a bit bigger' } },
       {
         ask: 'Can I try a fossil challenge?', say: 'Sure! The crocodile ancestor called Sarcosuchus grew to about 12 meters long. A big Nile crocodile today is about 4 meters long. How many times longer was Sarcosuchus?',
-        subject: 'Math', sets: 'croc-math', reward: { energyBars: 1, deben: 2 },
+        subject: 'Math', sets: 'croc-math', screen: { img: 'cutouts/croc-skull.png', caption: 'Sarcosuchus 12 m  ·  Nile crocodile 4 m' }, reward: { energyBars: 1, deben: 2 },
         visual: { kind: 'split', total: 12, part: 4, unit: 'm', icon: 'croc', totalLabel: 'Sarcosuchus', partLabel: 'Nile crocodiles', caption: 'How many 4-meter crocodiles fit along a 12-meter Sarcosuchus?', equation: '12 ÷ 4 = 3' },
         options: [
           { text: '3 times longer', correct: true, say: 'That is right! 12 divided by 4 is 3. Sarcosuchus was as long as three crocodiles in a row. Here is an Energy Bar and 2 deben for you, explorer!' },
@@ -116,7 +118,7 @@ export const CHARACTERS: Character[] = [
       },
       {
         ask: 'Can I help set up a display?', say: 'Yes please! A school group is coming. The new trilobite case has 4 shelves, and I want 5 trilobites on each shelf. How many trilobites do I need?',
-        subject: 'Math', sets: 'trilobite-shelves', reward: { deben: 3 },
+        subject: 'Math', sets: 'trilobite-shelves', screen: { img: 'cutouts/trilobite.png', caption: '4 shelves, 5 trilobites on each' }, reward: { deben: 3 },
         visual: { kind: 'grid', rows: 4, cols: 5, icon: 'trilobite', rowLabel: 'Shelf', unit: 'trilobites', caption: '4 shelves with 5 trilobites on each shelf.', equation: '4 × 5 = 20 trilobites' },
         options: [
           { text: '9 trilobites', say: 'That is 4 plus 5. But every one of the 4 shelves needs 5. Try again!' },

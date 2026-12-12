@@ -1,0 +1,69 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const W=1200,H=1600;
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+r.setSize(W,H); r.setClearColor(0,0); r.outputColorSpace=THREE.SRGBColorSpace;
+r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.05;
+r.shadowMap.enabled=true; r.shadowMap.type=THREE.VSMShadowMap;
+document.body.appendChild(r.domElement);
+const s=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(r); s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture; s.environmentIntensity=0.55;
+// woodgrain texture
+function wood(){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
+ x.fillStyle='#7d4a22';x.fillRect(0,0,512,512);
+ for(let i=0;i<160;i++){const y=Math.random()*512,a=Math.random()*0.18;x.strokeStyle=`rgba(${Math.random()<.5?30:120},${Math.random()<.5?12:55},6,${a})`;x.lineWidth=1+Math.random()*4;x.beginPath();x.moveTo(0,y);for(let k=0;k<=512;k+=32)x.lineTo(k,y+Math.sin(k/60+i)*6);x.stroke();}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.rotation=Math.PI/2;return t;}
+const woodM=new THREE.MeshStandardMaterial({map:wood(),roughness:0.42,metalness:0.0,color:0xe0a874});
+const brass=new THREE.MeshStandardMaterial({color:0xd9a441,metalness:1,roughness:0.28});
+const black=new THREE.MeshStandardMaterial({color:0x15161a,metalness:0.2,roughness:0.35});
+const glass=new THREE.MeshStandardMaterial({color:0x0b1a24,metalness:0.0,roughness:0.08,emissive:0x0e2a3a,emissiveIntensity:0.6});
+function plaqueTex(){const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d');
+ x.fillStyle='#c99634';x.fillRect(0,0,512,160);x.strokeStyle='#7a5214';x.lineWidth=8;x.strokeRect(10,10,492,140);
+ x.fillStyle='#5a3a0c';x.font='bold 46px Georgia';x.textAlign='center';x.fillText('ASK A GUIDE',256,72);
+ x.font='30px Georgia';x.fillText('Nile Fossil Exhibit',256,118);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const g=new THREE.Group(); s.add(g);
+const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o;};
+// base
+add(new RoundedBoxGeometry(0.56,0.06,0.42,3,0.015),woodM,0,0.03,0);
+add(new RoundedBoxGeometry(0.60,0.018,0.46,3,0.006),brass,0,0.006,0);
+// column (tapered look: two boxes)
+add(new RoundedBoxGeometry(0.32,0.86,0.24,4,0.02),woodM,0,0.49,0);
+// brass trim bands
+add(new THREE.BoxGeometry(0.335,0.018,0.255),brass,0,0.085,0);
+add(new THREE.BoxGeometry(0.335,0.018,0.255),brass,0,0.905,0);
+// brass vertical inlays
+for(const sx of [-0.12,0.12]) add(new THREE.BoxGeometry(0.012,0.74,0.004),brass,sx,0.49,0.121);
+// plaque
+const pl=add(new THREE.PlaneGeometry(0.2,0.0625),new THREE.MeshStandardMaterial({map:plaqueTex(),metalness:0.8,roughness:0.35}),0,0.66,0.1215);
+// neck
+add(new THREE.CylinderGeometry(0.03,0.04,0.12,24),brass,0,0.97,-0.01);
+// head: tilted housing with tablet
+const head=new THREE.Group(); head.position.set(0,1.05,0.0); head.rotation.x=-0.62; g.add(head);
+const hadd=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;head.add(o);return o;};
+hadd(new RoundedBoxGeometry(0.62,0.42,0.05,4,0.018),woodM,0,0,-0.01);
+hadd(new RoundedBoxGeometry(0.64,0.44,0.02,3,0.008),brass,0,0,-0.035);
+hadd(new RoundedBoxGeometry(0.54,0.355,0.02,4,0.02),black,0,0,0.022);
+const SW=0.49,SH=0.305;
+const scr=hadd(new THREE.PlaneGeometry(SW,SH),glass,0,0,0.0325);
+// little brass clips holding the tablet
+for(const [x,y] of [[-0.28,0.17],[0.28,0.17],[-0.28,-0.17],[0.28,-0.17]]) hadd(new RoundedBoxGeometry(0.04,0.04,0.035,2,0.01),brass,x,y,0.022);
+// shadow catcher
+const sc=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.ShadowMaterial({opacity:0.3}));sc.rotation.x=-Math.PI/2;sc.receiveShadow=true;s.add(sc);
+// lights: warm sun from upper right, front fill
+s.add(new THREE.HemisphereLight(0xfff0d8,0x8a5a30,1.1));
+const sun=new THREE.DirectionalLight(0xffd8a0,2.6);sun.position.set(1.6,4.2,1.4);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-1.5,right:1.5,top:1.5,bottom:-1.5});sun.shadow.radius=14;sun.shadow.blurSamples=16;sun.shadow.bias=-0.0005;s.add(sun);
+const fill=new THREE.DirectionalLight(0xffe6c8,0.8);fill.position.set(-1,1.5,3);s.add(fill);
+const cam=new THREE.PerspectiveCamera(22,W/H,0.1,50);cam.position.set(0.9,1.75,4.6);cam.lookAt(0,0.68,0);
+r.render(s,cam);
+// screen corners in pixels
+head.updateMatrixWorld(true);
+const pts=[[-SW/2,SH/2],[SW/2,SH/2],[SW/2,-SH/2],[-SW/2,-SH/2]].map(([x,y])=>{const v=new THREE.Vector3(x,y,0.0325).applyMatrix4(scr.parent.matrixWorld).project(cam);return [(v.x+1)/2*W,(1-v.y)/2*H];});
+const foot=new THREE.Vector3(0,0,0.0).project(cam);
+window.RESULT={png:r.domElement.toDataURL('image/png'),corners:pts,foot:[(foot.x+1)/2*W,(1-foot.y)/2*H]};
+</script></body></html>
