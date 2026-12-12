@@ -282,7 +282,7 @@ export const CHARACTERS: Character[] = [
     giftThanks: 'A gift for a builder? The beads are as neat as a well-laid wall. Thank you, my apprentice!',
   },
   {
-    id: 'meritamun', voice: 'af_aoede', voiceSpeed: 0.92, image: 'meritamun.png', talkImage: 'meritamun-talk.png', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-23.5, 5.02], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
+    id: 'meritamun', voice: 'af_aoede', voiceSpeed: 0.92, model: 'meritamun', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-23.5, 5.02], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
     greeting: 'Shh... welcome, explorer. You stand in the house of eternity. I have guarded this tomb for a long time, and I need your help. The golden sarcophagus is sealed.',
     topics: [
       { ask: 'Why is the sarcophagus sealed?', say: "The priests sealed it with a riddle. The lid opens only for someone who writes the pharaoh's secret name in the cartouche, the royal oval carved on the lid. His name has three parts, and they are hidden in this room: on the wall of the gods, with the canopic jars, and at the offering chest behind you. Look for the sparkles, then bring the three signs back to the sarcophagus!", sets: 'tomb-met', subject: 'History' },
