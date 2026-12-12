@@ -459,7 +459,11 @@ export class ExpeditionPanel {
       const glow = ctx.createRadialGradient(540, 520, 20, 540, 520, 420); glow.addColorStop(0, 'rgba(255,214,110,0.55)'); glow.addColorStop(1, 'rgba(255,214,110,0)');
       ctx.fillStyle = glow; ctx.fillRect(60, 120, 960, 740);
       ctx.fillStyle = '#7a1420'; roundRect(ctx, 280, 560, 520, 160, 40); ctx.fill();
+      const kh = this.reg([280, 260, 520, 470], 'done'); // click the key itself to take it
+      if (kh) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; }
       this.fit(ctx, 'cutouts/expedition-key.png', 330, 300, 420, 400);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 30px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText('👆 Click the key to take it', 540, 800); ctx.textAlign = 'left';
       this.paper(ctx, [110, 170, 260, 320]);
       ctx.fillStyle = INK; ctx.font = `bold 26px ${HAND}`;
       ['EXPEDITION', 'PERMIT', '', 'Nile Dig Camp', 'Approved:', 'Dr. Selim'].forEach((l, i) => ctx.fillText(l, 132, 214 + i * 42));
