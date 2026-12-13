@@ -142,7 +142,7 @@ export const CHARACTERS: Character[] = [
     giftThanks: 'For me? A faience necklace! The blue beads are the color of the Nile. Thank you, that is so kind!',
   },
   {
-    id: 'nefer', voice: 'af_kore', voiceSpeed: 1.0, model: 'nefer', name: 'Nefer', role: 'Merchant', zone: 'egypt', polar: [-38, 3.0], emoji: '👩🏽', robe: '#2f8f83', voicePitch: 1.25,
+    id: 'nefer', voice: 'af_kore', voiceSpeed: 1.0, image: 'nefer.png', talkImage: 'nefer-talk.png', name: 'Nefer', role: 'Merchant', zone: 'egypt', polar: [-38, 3.0], emoji: '👩🏽', robe: '#2f8f83', voicePitch: 1.25,
     greeting: 'Welcome to my stall, young traveler! Sweet dates, honey, linen, beads... and stories, if you ask nicely.',
     topics: [
       { ask: 'What do you sell here?', say: 'Sweet dates from the palm trees, honey, linen from flax, and beads of blue faience. People pay me in copper weights called deben, not coins!', subject: 'History' },
@@ -168,7 +168,7 @@ export const CHARACTERS: Character[] = [
     giftThanks: 'Ha! You are giving my own necklace back to me? Then I will wear it with pride, my friend. Thank you!',
   },
   {
-    id: 'ahmose', voice: 'am_liam', voiceSpeed: 1.0, model: 'ahmose', name: 'Ahmose', role: 'Scribe', zone: 'egypt', polar: [40, 3.0], emoji: '👨🏽‍🦱', robe: '#c9a227', voicePitch: 0.9,
+    id: 'ahmose', voice: 'am_liam', voiceSpeed: 1.0, image: 'ahmose.png', talkImage: 'ahmose-talk.png', name: 'Ahmose', role: 'Scribe', zone: 'egypt', polar: [40, 3.0], emoji: '👨🏽‍🦱', robe: '#c9a227', voicePitch: 0.9,
     greeting: 'Greetings. I am Ahmose, a scribe. I spent twelve years learning to write!',
     topics: [
       { ask: 'What does a scribe do?', say: 'We write letters, count the harvest and record laws on papyrus. Very few people could read, so scribes were important.', subject: 'History' },
@@ -223,7 +223,7 @@ export const CHARACTERS: Character[] = [
     giftThanks: 'A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!',
   },
   {
-    id: 'ramses', voice: 'am_onyx', voiceSpeed: 0.95, model: 'ramses', name: 'Captain Ramses', role: 'Boat Captain', zone: 'river', at: [0.9, 1.7], emoji: '🧔🏽', robe: '#3c6fb0', voicePitch: 0.8,
+    id: 'ramses', voice: 'am_onyx', voiceSpeed: 0.95, image: 'ramses.png', talkImage: 'ramses-talk.png', name: 'Captain Ramses', role: 'Boat Captain', zone: 'river', at: [0.9, 1.7], emoji: '🧔🏽', robe: '#3c6fb0', voicePitch: 0.8,
     greeting: 'Ahoy! Welcome aboard. The river carries us north, and the wind carries us south!',
     topics: [
       { ask: 'How does the boat move both ways?', say: 'The Nile flows north, so we drift north with the current. The wind usually blows from the north, so we raise the sail to go south. Nature does the work!', subject: 'Science' },
@@ -253,7 +253,7 @@ export const CHARACTERS: Character[] = [
     giftThanks: 'A necklace for an old sailor? Ha! I will wear it for good luck on the river. Thank you, friend!',
   },
   {
-    id: 'senenmut', voice: 'am_fenrir', voiceSpeed: 1.0, model: 'senenmut', name: 'Senenmut', role: 'Builder', zone: 'pyramid', polar: [36, 2.6], emoji: '👷🏽‍♂️', robe: '#b0703c', voicePitch: 0.85,
+    id: 'senenmut', voice: 'am_fenrir', voiceSpeed: 1.0, image: 'senenmut.png', talkImage: 'senenmut-talk.png', name: 'Senenmut', role: 'Builder', zone: 'pyramid', polar: [36, 2.6], emoji: '👷🏽‍♂️', robe: '#b0703c', voicePitch: 0.85,
     greeting: 'Careful, the stones are heavy! I help plan the great pyramids. Measuring is everything.',
     topics: [
       { ask: 'How did you move such heavy blocks?', say: 'We dragged them on sledges up long ramps. A ramp is a simple machine: the longer and gentler the slope, the less force you need. We also wet the sand so the sledges slide!', sets: 'ramp-science', subject: 'Science' },
@@ -282,7 +282,7 @@ export const CHARACTERS: Character[] = [
     giftThanks: 'A gift for a builder? The beads are as neat as a well-laid wall. Thank you, my apprentice!',
   },
   {
-    id: 'meritamun', voice: 'af_aoede', voiceSpeed: 0.92, model: 'meritamun', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-23.5, 5.02], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
+    id: 'meritamun', voice: 'af_aoede', voiceSpeed: 0.92, image: 'meritamun.png', talkImage: 'meritamun-talk.png', name: 'Meritamun', role: 'Priestess', zone: 'tomb', polar: [-23.5, 5.02], emoji: '👸🏽', robe: '#e8e0c8', voicePitch: 1.1,
     greeting: 'Shh... welcome, explorer. You stand in the house of eternity. I have guarded this tomb for a long time, and I need your help. The golden sarcophagus is sealed.',
     topics: [
       { ask: 'Why is the sarcophagus sealed?', say: "The priests sealed it with a riddle. The lid opens only for someone who writes the pharaoh's secret name in the cartouche, the royal oval carved on the lid. His name has three parts, and they are hidden in this room: on the wall of the gods, with the canopic jars, and at the offering chest behind you. Look for the sparkles, then bring the three signs back to the sarcophagus!", sets: 'tomb-met', subject: 'History' },
