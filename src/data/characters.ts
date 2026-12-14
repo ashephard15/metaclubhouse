@@ -109,7 +109,7 @@ export const CHARACTERS: Character[] = [
     // the first time you meet her, she asks for help (see data/expedition.ts)
     lines: {
       mission: 'Explorer! Thank goodness you are here. We are getting ready for an important expedition along the Nile, but Dr. Selim, our curator, locked his research cabinet and lost the combination! The expedition key is inside. He hid the clues around this exhibit. Examine the fossils, study the rock layers and find his notes. Think you have what it takes to become a Junior Paleontologist?',
-      'mission-done': 'You opened the curator\'s cabinet! You are officially a Junior Paleontologist. Take the Expedition Key to the dig camp. Dr. Hassan is expecting you!',
+      'mission-done': 'You opened the curator\'s cabinet! You are officially a Junior Paleontologist. Take the Expedition Key to the dig camp: it opens Dr. Selim\'s locked expedition trunk in the finds tent there.',
     },
     topics: [
       { ask: 'What do I need to do?', say: 'Find the four numbers for the curator\'s cabinet. The symbol on each dial tells you which clue it uses: a trilobite for the fossil labels, layers for the rock wall, an ammonite for his note, and a whale for his journal. The cabinet is by the crocodile.', requires: 'exp-start', hideWhen: 'exp-open', subject: 'Science' },
@@ -215,10 +215,14 @@ export const CHARACTERS: Character[] = [
       },
       {
         ask: 'Can I help you search the dig?', subject: 'Science', game: 'hunt', sets: 'dig-hunt', reward: { deben: 4, energyBars: 1 },
-        say: 'I need sharp eyes! Six finds are peeking out of the sand around the dig: an ammonite, a fern fossil, a piece of fossil coral, a little clay ushabti, an ankh amulet and an Eye of Horus amulet. But first, go into the finds tent and take the dig tool kit from under my worktable. Never dig with bare hands! The list is in my field journal on the table.',
+        say: 'I need sharp eyes! Six finds are peeking out of the sand around the dig: an ammonite, a fern fossil, a piece of fossil coral, a little clay ushabti, an ankh amulet and an Eye of Horus amulet. But first, go into the finds tent and take the dig tool kit from the floor. Never dig with bare hands! The list is in my field journal on the table.',
         progress: 'Keep searching! Look closely at the sand, the pit and the rocks. My field journal in the tent shows which finds you still need.',
         done: 'All six finds! Fossils from an ancient sea and treasures from ancient Egypt, side by side. You are a real field scientist. Here are 4 deben and an Energy Bar!',
       },
+      // the expedition key from the Nile Fossil Exhibit opens Dr. Selim's trunk in the tent
+      { ask: 'What is in the locked metal trunk?', say: 'That is Dr. Selim\'s expedition trunk, under my worktable. The supplies for our next expedition are inside, but he locked it and took the only key back to his museum. If you visit the Nile Fossil Exhibit, maybe you can help him find it!', hideWhen: 'exp-key-taken' },
+      { ask: 'I have Dr. Selim\'s expedition key!', say: 'Splendid! That trunk has been locked all season. Go on, open it! It is under my worktable in the finds tent.', requires: 'exp-key-taken', hideWhen: 'trunk-open' },
+      { ask: 'Where is the Valley of the Whales?', say: 'Wadi Al-Hitan, out in the Western Desert, west of the Fayoum oasis. About 40 million years ago it was a shallow sea, and early whales swam there. Their skeletons still lie in the sand, and some even have little back legs! Our team is setting up camp there now. It will be your next expedition.', requires: 'trunk-open', subject: 'Science' },
     ],
     giftThanks: 'A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!',
   },

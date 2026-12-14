@@ -10,7 +10,7 @@ const SANS = 'system-ui, sans-serif';
 const HAND = '"Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive';
 const INK = '#3b2412';
 
-export type ExpMode = 'labels' | 'layers' | 'note' | 'journal' | 'cabinet';
+export type ExpMode = 'labels' | 'layers' | 'note' | 'journal' | 'cabinet' | 'trunk';
 /** What the panel needs to know about the player's progress. */
 export interface ExpState {
   /** Specimens whose display case has been examined (their labels can be read). */
@@ -88,6 +88,7 @@ export class ExpeditionPanel {
       layers: this.phase === 'done' ? 'Every specimen is in its layer.' : 'Pick up a specimen card, then click the rock layer it came from.',
       note: '', journal: '',
       cabinet: this.phase === 'done' ? 'The cabinet is open.' : 'Set the four dials, then turn the handle.',
+      trunk: st.solved.has('trunk') ? 'The map is in your backpack.' : 'The golden key turns with a heavy clunk, and the lid creaks open!',
     }[mode];
     this.group.position.copy(position);
     this.group.lookAt(position.x - forward.x, position.y, position.z - forward.z);
@@ -124,6 +125,7 @@ export class ExpeditionPanel {
     const [x, y] = this.px(point);
     const id = this.regions.find((r) => inside(r.r, x, y))?.id;
     if (!id) return null;
+    if (id === 'takemap') { this.st.solved.add('trunk'); this.onSound?.('good'); this.onSolved?.('trunk'); return 'close'; }
     if (id === 'take') { this.st.solved.add('key'); this.onSound?.('good'); this.onSolved?.('key'); return 'close'; }
     if (id === 'done') return 'close';
     if (this.mode === 'labels' || this.mode === 'layers') this.clickPlace(id);
@@ -269,6 +271,7 @@ export class ExpeditionPanel {
       else if (this.mode === 'layers') this.drawLayers(ctx);
       else if (this.mode === 'note') this.drawNote(ctx);
       else if (this.mode === 'journal') this.drawJournal(ctx);
+      else if (this.mode === 'trunk') this.drawTrunk(ctx);
       else this.drawCabinet(ctx);
     });
   }
@@ -444,6 +447,39 @@ export class ExpeditionPanel {
     });
     this.message(ctx, [980, 560, 580, 200], 28);
     if (this.phase === 'done') this.button(ctx, [980, 800, 580, 76], 'Close the journal', 'done', '#6aa85a');
+  }
+
+  /** Dr. Selim's expedition trunk, opened with the golden key: the map to the next expedition. */
+  private drawTrunk(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = '#2b2118'; ctx.fillRect(0, 0, PX, PH);
+    this.title(ctx, "Dr. Selim's expedition trunk", 'Opened with the Expedition Key');
+    // the open trunk: steel walls and a padded inside
+    const g = ctx.createLinearGradient(0, 110, 0, 900); g.addColorStop(0, '#6f7880'); g.addColorStop(1, '#3a4046');
+    ctx.fillStyle = g; roundRect(ctx, 60, 120, 1480, 740, 26); ctx.fill();
+    ctx.fillStyle = '#5a1c1c'; roundRect(ctx, 100, 160, 1400, 660, 18); ctx.fill();
+    for (const [x, y] of [[80, 140], [1500, 140], [80, 830], [1500, 830]]) { ctx.fillStyle = '#c9a441'; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill(); }
+    const taken = this.st.solved.has('trunk');
+    // supplies around the map
+    ctx.fillStyle = '#3f5a3a'; roundRect(ctx, 140, 560, 220, 220, 30); ctx.fill(); // canteen
+    ctx.fillStyle = '#c9a441'; ctx.fillRect(230, 530, 40, 40);
+    ctx.fillStyle = '#e8d6b0'; ctx.font = `bold 24px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText('canteen', 250, 680);
+    ctx.fillStyle = '#2a2a2a'; roundRect(ctx, 1240, 520, 220, 260, 20); ctx.fill(); // field radio
+    ctx.fillStyle = '#8a8a8a'; ctx.fillRect(1330, 430, 10, 100);
+    ctx.fillStyle = '#e8d6b0'; ctx.fillText('field radio', 1350, 680);
+    ctx.fillStyle = '#d9c8a0'; for (let i = 0; i < 3; i++) { roundRect(ctx, 150 + i * 30, 200 + i * 20, 200, 280, 8); ctx.fill(); }
+    ctx.fillStyle = INK; ctx.font = `26px ${HAND}`; ctx.fillText('Permits', 260, 360);
+    ctx.textAlign = 'left';
+    if (!taken) {
+      const hov = this.reg([400, 170, 800, 560], 'takemap');
+      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; }
+      this.fit(ctx, 'cutouts/whale-map.png', 410, 180, 780, 540);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 30px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText('👆 Click the map to take it', 800, 790); ctx.textAlign = 'left';
+      this.button(ctx, [560, 880, 480, 84], 'Take the map', 'takemap', '#6aa85a');
+    } else {
+      ctx.fillStyle = '#e8d6b0'; ctx.font = `bold 32px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText('The expedition map is in your backpack.', 800, 470); ctx.textAlign = 'left';
+      this.button(ctx, [560, 880, 480, 84], 'Close the trunk', 'done', '#6aa85a');
+    }
   }
 
   private drawCabinet(ctx: CanvasRenderingContext2D) {

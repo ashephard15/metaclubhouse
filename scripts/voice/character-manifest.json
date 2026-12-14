@@ -85,7 +85,7 @@
  "c-senenmut-t3-o2": "2740a2a97f86012d9514ab00f07325bbeb76a4dd",
  "c-senenmut-gift": "2f179459aa28d4bba14bf3ec7eb18ac55dadca40",
  "c-meritamun-gift": "6dd76bc3c35a7673f0605b7aac7b4db382ac01ac",
- "c-hassan-t4": "f09c2f32976b6fcbb1484b32dea433f3754f0670",
+ "c-hassan-t4": "209ff3916cb8aceb45dc4cb4feb82776eff5dcf1",
  "c-hassan-t4-done": "8e415d8705ea6e288be3423fcf662db88d6d46a6",
  "c-hassan-t4-progress": "958ced27052054dcee87f2c855859cde0b94536c",
  "c-amira-t1-done": "7a0c672cc089aa2cf30fc5f7149969d70bafa518",
@@ -99,7 +99,7 @@
  "c-amira-t7-o1": "d6c881cb57f1360e62d1abba3e4a95d88fdd7ad7",
  "c-amira-t7-o2": "e56b6f74f18fd0646c78dd9b11428fa8ff8e6c7e",
  "c-amira-mission": "bc69d9daf733f740c5941132972d37c44710e518",
- "c-amira-mission-done": "e43f120f3f50572b5e13efcb92053b69523f64d0",
+ "c-amira-mission-done": "6ea39013e45a0fead25982e2671c3782f30d88c6",
  "c-amira-hint-labels-0": "d9fba5ee1d0ff98ccd821cda0a3b2b4946a5638d",
  "c-amira-hint-labels-1": "6d471bf76b5497c16d637680308bc3c75a9050e0",
  "c-amira-hint-labels-2": "e9d24c1015c6c26a57eeb5f27a10711bfa25b28e",
@@ -114,5 +114,8 @@
  "c-amira-hint-journal-2": "0092bebfc7b33f813819775f1bd91532fdec22e3",
  "c-amira-hint-cabinet-0": "92df9d8af9355c6d8960fd6dbf4249e05c031c11",
  "c-amira-hint-cabinet-1": "4d7a013054e4b053455af02e9927ca0f6fb1d35c",
- "c-amira-hint-cabinet-2": "807a82b6d68ec566229e350e0888f0f1441c24ac"
+ "c-amira-hint-cabinet-2": "807a82b6d68ec566229e350e0888f0f1441c24ac",
+ "c-hassan-t5": "7470485e47742a7a87f21765586c77d1441de446",
+ "c-hassan-t6": "2f3ddc83740a88314722c0b0e75365ff804b9a38",
+ "c-hassan-t7": "be38926195afaac76967e038ae27603600ec0a4b"
 }

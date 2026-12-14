@@ -153,6 +153,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [1487, 167, 1694, 276], action: 'say:Find number 47: fossil fish|This fish lived in a sea that covered Egypt about 40 million years ago. Fine mud buried it so gently that you can still count its bones! It stays here on the shelf with the team\'s other finds, labeled for study.' },
           { box: [517, 390, 1160, 540], action: 'say:The fossil tray|Ammonites, a trilobite and a crocodile skull, brushed clean and waiting to be studied.' },
           { box: [442, 534, 678, 672], action: 'journal' },
+          { box: [770, 662, 1058, 858], action: 'trunk' }, // Dr. Selim's expedition trunk under the worktable
           { box: [69, 103, 270, 735], action: 'turn:outside', label: 'Back outside' },
         ],
         // the dig kit and tape measure to take, and the table where dug-up finds are laid out for review

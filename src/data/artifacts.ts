@@ -340,6 +340,12 @@ const ALL_ARTIFACTS: Artifact[] = [
     fieldNote: 'Dr. Hassan\'s dig kit: soft brushes to sweep sand, a trowel to scrape soil a little at a time, and thin picks for hard crust. Dig slowly and gently!',
     quiz: { question: 'Which tool is safest to use right on top of a fragile fossil?', options: ['A soft brush', 'A pickaxe', 'A shovel'], answerIndex: 0 },
   },
+  {
+    id: 'whale-map', name: 'Map to the Valley of the Whales', zone: 'camp', shape: 'compass', earned: true,
+    cutout: 'whale-map.png', inspectImage: 'cutouts/whale-map.png', position: [0, 0, 0], color: 0xe8d6a8,
+    fieldNote: 'Dr. Selim\'s expedition map, from his locked trunk. It marks Wadi Al-Hitan, the "Valley of the Whales", out in the Western Desert, where skeletons of early whales with small back legs lie in the sand. The next expedition!',
+    quiz: { question: 'On the map, 50 km is one step of the scale bar. If the Valley of the Whales is 2 steps from the dig camp, how far is that?', options: ['50 km', '100 km', '200 km'], answerIndex: 1 },
+  },
   // earned by solving "The Mystery of the Missing Expedition Key" (data/expedition.ts)
   {
     id: 'badge-fossil-detective', name: 'Fossil Detective Badge', zone: 'nile', shape: 'compass', earned: true,

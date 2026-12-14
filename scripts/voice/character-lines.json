@@ -111,7 +111,7 @@
   "voice": "af_heart",
   "speed": 1,
   "character": "Amira (Museum Tour Guide)",
-  "text": "You opened the curator's cabinet! You are officially a Junior Paleontologist. Take the Expedition Key to the dig camp. Dr. Hassan is expecting you!"
+  "text": "You opened the curator's cabinet! You are officially a Junior Paleontologist. Take the Expedition Key to the dig camp: it opens Dr. Selim's locked expedition trunk in the finds tent there."
  },
  "c-amira-hint-labels-0": {
   "voice": "af_heart",
@@ -399,7 +399,7 @@
   "voice": "bm_george",
   "speed": 0.95,
   "character": "Dr. Hassan (Paleontologist)",
-  "text": "I need sharp eyes! Six finds are peeking out of the sand around the dig: an ammonite, a fern fossil, a piece of fossil coral, a little clay ushabti, an ankh amulet and an Eye of Horus amulet. But first, go into the finds tent and take the dig tool kit from under my worktable. Never dig with bare hands! The list is in my field journal on the table."
+  "text": "I need sharp eyes! Six finds are peeking out of the sand around the dig: an ammonite, a fern fossil, a piece of fossil coral, a little clay ushabti, an ankh amulet and an Eye of Horus amulet. But first, go into the finds tent and take the dig tool kit from the floor. Never dig with bare hands! The list is in my field journal on the table."
  },
  "c-hassan-t4-done": {
   "voice": "bm_george",
@@ -412,6 +412,24 @@
   "speed": 0.95,
   "character": "Dr. Hassan (Paleontologist)",
   "text": "Keep searching! Look closely at the sand, the pit and the rocks. My field journal in the tent shows which finds you still need."
+ },
+ "c-hassan-t5": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "That is Dr. Selim's expedition trunk, under my worktable. The supplies for our next expedition are inside, but he locked it and took the only key back to his museum. If you visit the Nile Fossil Exhibit, maybe you can help him find it!"
+ },
+ "c-hassan-t6": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Splendid! That trunk has been locked all season. Go on, open it! It is under my worktable in the finds tent."
+ },
+ "c-hassan-t7": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Wadi Al-Hitan, out in the Western Desert, west of the Fayoum oasis. About 40 million years ago it was a shallow sea, and early whales swam there. Their skeletons still lie in the sand, and some even have little back legs! Our team is setting up camp there now. It will be your next expedition."
  },
  "c-hassan-gift": {
   "voice": "bm_george",

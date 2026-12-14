@@ -20,6 +20,8 @@ export const EXP = {
   open: 'exp-open',
   /** Took the golden key out of the opened cabinet. */
   key: 'exp-key-taken',
+  /** Opened Dr. Selim's expedition trunk in the dig camp tent (with the key) and took the map. */
+  trunk: 'trunk-open',
   /** Examined the fossil fish case (the other fossils use the treasures in the backpack). */
   fish: 'exp-seen-fish',
 } as const;

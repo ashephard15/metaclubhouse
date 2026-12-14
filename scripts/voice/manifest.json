@@ -109,7 +109,7 @@
  "hunt-ankh": "ae7517373b1eccbcad250e74acce8ac3bdab998d",
  "hunt-eye": "6d0814e8da00566b27a02ff1ea5e1b5bd05f417b",
  "exp-fish": "689f8e41804f43f97a12ed2d3692722e4958ee9c",
- "exp-celebrate": "b47855e51ebaad2e4496753fca1cb25e9b3ec7d1",
+ "exp-celebrate": "5f72ef1800d72cc4250b76141bec29e51151513e",
  "exp-cabinet": "9db060c96b0d63c49e6ed1aa388f376d496e7f44",
  "exp-bench": "0257edbe32de2f22275f0850bd4df21d50be66d0",
  "artifact-tape-measure": "74fc49f07c5a7c4799ac13230a56ac9874a3c957",
@@ -123,5 +123,8 @@
  "hunt-shard": "a1dacf6f83a78de55e04b48d59554f615a917116",
  "buried-all": "519cb6ea633b3b8a15d46d048a4c472a8939389a",
  "say-18yllz8": "3e68b97fee9699e9bac1fd6fd4755f8fe44cab69",
- "say-gg085x": "3cc94bb849ab6b6b42d43368f78a0f3af67a5e3a"
+ "say-gg085x": "3cc94bb849ab6b6b42d43368f78a0f3af67a5e3a",
+ "artifact-whale-map": "8634f8e3914a8e479a05d414313e743ec41c1cc2",
+ "trunk-locked": "292a458b92c0182eb827a1f517fc6d52e534b1f0",
+ "trunk-open": "5b48ece3a6402faaf51c861e9eaeceb4baf94e16"
 }

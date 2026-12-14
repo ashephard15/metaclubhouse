@@ -59,5 +59,9 @@ Object.assign(lines, (await import(pathToFileURL(hout).href)).HUNT_LINES);
 lines['hint-lantern-use'] = "It's too dark in here! Open your backpack and take out the Oil Lantern.";
 lines['hint-lantern-find'] = "It's too dark in here! Go back to the Clubhouse and find the Oil Lantern.";
 lines['already'] = "You already found this one! Great memory, explorer!";
+// Expedition key -> Dr. Selim's trunk at the dig camp -> the Valley of the Whales
+lines['exp-celebrate'] = "You solved the Mystery of the Missing Expedition Key! The golden key and your three badges are in your backpack. The key opens Doctor Selim's locked expedition trunk at the Desert Dig Camp, in the finds tent. Travel there from the mission jar to see what is inside!";
+lines['trunk-locked'] = 'A heavy steel trunk stamped: Property of Doctor Selim, Nile Museum. It is locked tight. Doctor Hassan might know who has the key.';
+lines['trunk-open'] = "Inside Doctor Selim's trunk: canteens, a field radio, permits and his expedition map. A red X marks Wadi Al-Hitan, the Valley of the Whales, where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. It will be your next expedition! Ask Doctor Hassan about it.";
 writeFileSync('scripts/voice/lines.json', JSON.stringify(lines, null, 2));
 console.log(Object.keys(lines).length, 'lines');

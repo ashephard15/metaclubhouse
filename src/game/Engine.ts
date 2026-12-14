@@ -1090,6 +1090,13 @@ export class Engine {
     if (action.startsWith('hunt:')) { this.digUp(action.slice(5)); return; }
     if (action === 'measure') { this.measureClick(); return; }
     if (action === 'finds-table') { this.findsTable(); return; }
+    if (action === 'trunk') {
+      if (!this.flags.has(EXP.key)) {
+        this.say('A locked metal trunk', 'A heavy steel trunk stamped "Property of Dr. Selim, Nile Museum". It is locked tight. Dr. Hassan might know who has the key.');
+        this.narrator.play('trunk-locked'); this.sfx.wrong(); return;
+      }
+      this.openExp('trunk'); return;
+    }
     if (action.startsWith('tablefind:')) { const f = this.allFinds().find((x) => x.id === action.slice(10)); if (f) { this.say(f.name, `${f.fact}\n\nTagged and laid out on the collection table, ready for Dr. Hassan's team to study.`); this.narrator.play(`hunt-${f.id}`); } return; }
     if (action.startsWith('exp:')) { this.expAction(action.slice(4)); return; }
     if (action.startsWith('talk:')) { const c = CHARACTERS.find((x) => x.id === action.slice(5)); if (c) this.talkTo(c); return; }
@@ -2633,7 +2640,7 @@ export class Engine {
   // ---------- The Mystery of the Missing Expedition Key (Nile Fossil Exhibit) ----------
   private expState() {
     const readable = new Set(SPECIMENS.filter((sp) => (sp.seen.artifact && this.state.discovered.includes(sp.seen.artifact)) || (sp.seen.flag && this.flags.has(sp.seen.flag))).map((sp) => sp.id));
-    const solved = new Set((['labels', 'layers', 'note', 'journal', 'open', 'key'] as const).filter((p) => this.flags.has(EXP[p])));
+    const solved = new Set((['labels', 'layers', 'note', 'journal', 'open', 'key', 'trunk'] as const).filter((p) => this.flags.has(EXP[p])));
     return { readable, solved };
   }
 
@@ -2652,17 +2659,23 @@ export class Engine {
   }
 
   private expRewards: { deben?: number; energyBars?: number }[] = [];
+  private trunkNews = false;
   private closeExp() {
     const mode = this.exp.openMode;
     this.sfx.click();
     this.exp.hide();
+    if (this.trunkNews) {
+      this.trunkNews = false;
+      this.say('Map to the Valley of the Whales!', 'Inside Dr. Selim\'s trunk: canteens, a field radio, permits and his expedition map. A red X marks Wadi Al-Hitan, the "Valley of the Whales", where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. It will be your next expedition! Ask Dr. Hassan about it.');
+      this.narrator.play('trunk-open');
+    }
     const due = this.expRewards.splice(0);
     if (due.length) setTimeout(() => { for (const r of due) this.offerReward(r); }, 300);
     if (this.dialogue.character && this.state.inspecting?.startsWith('talk:')) { this.backToTalk(); return; }
     this.setState({ inspecting: null });
     if (mode === 'cabinet' && this.flags.has(EXP.key) && !this.flags.has('exp-celebrated')) {
       this.learn('exp-celebrated');
-      this.say('Junior Paleontologist!', 'You solved the Mystery of the Missing Expedition Key! The golden key, your three badges and the expedition permit are in your backpack. Your next adventure is ready: the Desert Dig Camp. Go back through the portal and grab it from the mission jar!');
+      this.say('Junior Paleontologist!', 'You solved the Mystery of the Missing Expedition Key! The golden key and your three badges are in your backpack. The key opens Dr. Selim\'s locked expedition trunk at the Desert Dig Camp, in the finds tent. Travel there from the mission jar to see what is inside!');
       this.narrator.play('exp-celebrate');
     }
   }
@@ -2679,6 +2692,11 @@ export class Engine {
       this.expRewards.push({ deben: 5, energyBars: 1 });
     }
     if (part === 'key') { give(BADGES.key); this.sfx.fanfare(); }
+    if (part === 'trunk') {
+      give('whale-map'); this.sfx.fanfare();
+      this.expRewards.push({ deben: 3 });
+      this.trunkNews = true;
+    }
     this.refreshProps();
   }
 
