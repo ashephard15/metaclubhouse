@@ -140,7 +140,7 @@ export class RadioPanel {
     this.ensureAudio();
     if (obj === this.x.mesh) return 'close';
     const [x, y] = this.px(point);
-    if (inside(this.backRect, x, y)) { this.tick(1.6); this.onBack?.(); return null; }
+    if (inside(this.backRect, x, y)) { this.tick(1.6); if (!this.onBack) return 'close'; this.onBack(); return null; }
     if (this.hitPower(x, y)) { this.setPower(!this.power); return null; }
     if (this.hitPtt(x, y)) { this.pressPtt(); return null; }
     const kn = this.knobAt(x, y);
@@ -347,7 +347,7 @@ export class RadioPanel {
     const hov = this.hoverId === 'back';
     ctx.fillStyle = hov ? '#8a6a3e' : '#5a4630'; roundRect(ctx, ...this.backRect, 20); ctx.fill();
     ctx.fillStyle = '#fff3d6'; ctx.font = `bold 32px ${SANS}`; ctx.textAlign = 'center';
-    ctx.fillText('Back to the trunk', this.backRect[0] + this.backRect[2] / 2, this.backRect[1] + 54); ctx.textAlign = 'left';
+    ctx.fillText(this.onBack ? 'Back to the chest' : 'Close the radio', this.backRect[0] + this.backRect[2] / 2, this.backRect[1] + 54); ctx.textAlign = 'left';
   }
 
   private drawX() {

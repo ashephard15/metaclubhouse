@@ -343,6 +343,18 @@ const ALL_ARTIFACTS: Artifact[] = [
     quiz: { question: 'A find is 2.5 m east of the stake. How many centimetres is that?', options: ['25 cm', '250 cm', '2,500 cm'], answerIndex: 1 },
   },
   {
+    id: 'field-radio', name: 'Field Radio', zone: 'camp', shape: 'compass', earned: true,
+    cutout: 'field-radio.png', inspectImage: 'cutouts/field-radio.png', position: [0, 0, 0], color: 0x5a5f3a,
+    fieldNote: 'Dr. Selim\'s field radio from his expedition chest. Radios send messages as invisible waves. Each station uses its own frequency, measured in megahertz (MHz): millions of waves every second! Use it from your backpack to call the whale camp.',
+    quiz: { question: 'A radio set to 21 MHz receives waves that vibrate how many times each second?', options: ['21 times', '21 thousand times', '21 million times'], answerIndex: 2 },
+  },
+  {
+    id: 'canteen', name: 'Canteen', zone: 'camp', shape: 'chest', earned: true,
+    cutout: 'canteen.png', inspectImage: 'cutouts/canteen.png', handModel: 'canteen', position: [0, 0, 0], color: 0x6b6b3a,
+    fieldNote: 'A metal water canteen in a padded cloth cover. The cloth can be wetted so evaporation keeps the water cooler. In the desert heat, an explorer needs about 4 liters of water every day!',
+    quiz: { question: 'An explorer drinks 4 liters of water a day. How much for a 3-day trip to the Valley of the Whales?', options: ['7 liters', '12 liters', '43 liters'], answerIndex: 1 },
+  },
+  {
     id: 'dig-kit', name: 'Dig Tool Kit', zone: 'camp', shape: 'chest', earned: true,
     cutout: 'dig-kit.png', position: [0, 0, 0], color: 0x8a5a2e,
     fieldNote: 'Dr. Hassan\'s dig kit: soft brushes to sweep sand, a trowel to scrape soil a little at a time, and thin picks for hard crust. Dig slowly and gently!',

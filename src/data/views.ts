@@ -194,15 +194,16 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [1487, 167, 1694, 276], action: 'say:Find number 47: fossil fish|This fish lived in a sea that covered Egypt about 40 million years ago. Fine mud buried it so gently that you can still count its bones! It stays here on the shelf with the team\'s other finds, labeled for study.' },
           { box: [517, 390, 1160, 540], action: 'say:The fossil tray|Ammonites, a trilobite and a crocodile skull, brushed clean and waiting to be studied.' },
           { box: [442, 534, 678, 672], action: 'journal' },
-          { box: [770, 662, 1058, 858], action: 'trunk' }, // Dr. Selim's expedition trunk under the worktable
           { box: [69, 103, 270, 735], action: 'turn:outside', label: 'Back outside' },
         ],
         // the dig kit and tape measure to take, and the table where dug-up finds are laid out for review
         props: [
           { image: 'props/camp/collection-table.png', box: [1300, 681, 1900, 1012], action: 'finds-table' },
-          // Dr. Selim's padlock on the trunk: hold the Expedition Key and click it
-          { image: 'props/camp/padlock.png', box: [924, 748, 965, 803], walk: [740, 620, 1090, 880], action: 'trunk', hideWhen: 'trunk-unlocked' },
-          { image: 'props/camp/kit-prop.png', box: [760, 790, 1060, 1062], action: 'kit', hideWhen: 'dig-kit' },
+          // Dr. Selim's expedition chest, pulled out from under the worktable (3D renders): padlocked, then open with
+          // the field radio and canteen inside, then empty once both are taken. Hold the Expedition Key and click it.
+          { image: 'props/camp/chest-closed.png', box: [722, 616, 1147, 925], walk: [640, 560, 1230, 960], action: 'trunk',
+            stages: [{ flag: 'trunk-unlocked', image: 'props/camp/chest-gear.png' }, { flag: 'trunk-emptied', image: 'props/camp/chest-empty.png' }] },
+          { image: 'props/camp/kit-prop.png', box: [990, 815, 1270, 1069], action: 'kit', hideWhen: 'dig-kit' },
           { image: 'props/camp/tape-prop.png', box: [1330, 682, 1380, 742], walk: [1290, 560, 1910, 1020], action: 'artifact:tape-measure', hideFound: 'tape-measure' },
         ],
       },

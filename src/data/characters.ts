@@ -220,8 +220,8 @@ export const CHARACTERS: Character[] = [
         done: 'All six finds! Fossils from an ancient sea and treasures from ancient Egypt, side by side. You are a real field scientist. Here are 4 deben and an Energy Bar!',
       },
       // the expedition key from the Nile Fossil Exhibit opens Dr. Selim's trunk in the tent
-      { ask: 'What is in the locked metal trunk?', say: 'That is Dr. Selim\'s expedition trunk, under my worktable. The supplies for our next expedition are inside, but he locked it and took the only key back to his museum. If you visit the Nile Fossil Exhibit, maybe you can help him find it!', hideWhen: 'exp-key-taken' },
-      { ask: 'I have Dr. Selim\'s expedition key!', say: 'Splendid! That trunk has been locked all season. Go on, open it! It is under my worktable in the finds tent.', requires: 'exp-key-taken', hideWhen: 'trunk-open' },
+      { ask: 'What is in the locked metal trunk?', say: 'That is Dr. Selim\'s expedition trunk, the metal chest by my worktable. The supplies for our next expedition are inside, but he locked it and took the only key back to his museum. If you visit the Nile Fossil Exhibit, maybe you can help him find it!', hideWhen: 'exp-key-taken' },
+      { ask: 'I have Dr. Selim\'s expedition key!', say: 'Splendid! That trunk has been locked all season. Go on, open it! It is the metal chest by my worktable in the finds tent. Hold the key up to the padlock.', requires: 'exp-key-taken', hideWhen: 'trunk-open' },
       { ask: 'Where is the Valley of the Whales?', say: 'Wadi Al-Hitan, out in the Western Desert, west of the Fayoum oasis. About 40 million years ago it was a shallow sea, and early whales swam there. Their skeletons still lie in the sand, and some even have little back legs! Dr. Nour\'s team is camped there now. Open Dr. Selim\'s trunk and call them on his field radio!', requires: 'trunk-open', subject: 'Science' },
     ],
     giftThanks: 'A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!',

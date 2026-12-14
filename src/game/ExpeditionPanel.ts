@@ -133,6 +133,10 @@ export class ExpeditionPanel {
     }
     if (id === 'totrunk') { this.onSound?.('click'); this.mode = 'trunk'; this.drawAll(); return null; }
     if (id === 'radio') { this.onSound?.('click'); return 'radio'; }
+    if (id === 'takeradio' || id === 'takecanteen') {
+      const part = id === 'takeradio' ? 'radio' : 'canteen';
+      this.st.solved.add(part); this.onSound?.('good'); this.onSolved?.(part); this.drawAll(); return null;
+    }
     if (id === 'takemap') { this.st.solved.add('trunk'); this.onSound?.('good'); this.onSolved?.('trunk'); return 'close'; }
     if (id === 'take') { this.st.solved.add('key'); this.onSound?.('good'); this.onSolved?.('key'); return 'close'; }
     if (id === 'done') return 'close';
@@ -492,14 +496,26 @@ export class ExpeditionPanel {
       ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 22px ${SANS}`; ctx.textAlign = 'center';
       ctx.fillText(this.st.solved.has('letter') ? 'Read the letter again' : '✉ Read the letter', 255, 800);
     }
-    this.fit(ctx, 'props/canteen.png', 1160, 590, 140, 220);
-    {
-      const hov = this.reg([1150, 180, 360, 470], 'radio');
-      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; }
-      this.fit(ctx, 'props/radio-base.png', 1150, 190, 360, 400);
+    // the canteen and the field radio: take them along (the radio can also be tried right here)
+    if (!this.st.solved.has('canteen')) {
+      const hov = this.reg([1150, 585, 170, 230], 'takecanteen');
+      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 36; }
+      this.fit(ctx, 'props/canteen.png', 1160, 590, 140, 190);
       ctx.shadowBlur = 0;
-      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 26px ${SANS}`; ctx.textAlign = 'center';
-      ctx.fillText('📻 Field radio', 1405, 640); ctx.font = `22px ${SANS}`; ctx.fillText('Click to use it', 1405, 672);
+      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 20px ${SANS}`; ctx.textAlign = 'center';
+      ctx.fillText('Take the canteen', 1232, 805);
+    }
+    if (!this.st.solved.has('radio')) {
+      const hov = this.reg([1150, 180, 360, 400], 'radio');
+      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; }
+      this.fit(ctx, 'props/radio-base.png', 1150, 190, 360, 380);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 24px ${SANS}`; ctx.textAlign = 'center';
+      ctx.fillText('📻 Click to try the radio', 1330, 600);
+      this.button(ctx, [1335, 640, 170, 150], 'Take it', 'takeradio', '#6a8a5a');
+    } else {
+      ctx.fillStyle = '#e8d6b0'; ctx.font = `22px ${SANS}`; ctx.textAlign = 'center';
+      ctx.fillText('The radio is in your backpack.', 1330, 380);
     }
     ctx.textAlign = 'left';
     if (!taken) {

@@ -417,13 +417,13 @@
   "voice": "bm_george",
   "speed": 0.95,
   "character": "Dr. Hassan (Paleontologist)",
-  "text": "That is Dr. Selim's expedition trunk, under my worktable. The supplies for our next expedition are inside, but he locked it and took the only key back to his museum. If you visit the Nile Fossil Exhibit, maybe you can help him find it!"
+  "text": "That is Dr. Selim's expedition trunk, the metal chest by my worktable. The supplies for our next expedition are inside, but he locked it and took the only key back to his museum. If you visit the Nile Fossil Exhibit, maybe you can help him find it!"
  },
  "c-hassan-t6": {
   "voice": "bm_george",
   "speed": 0.95,
   "character": "Dr. Hassan (Paleontologist)",
-  "text": "Splendid! That trunk has been locked all season. Go on, open it! It is under my worktable in the finds tent."
+  "text": "Splendid! That trunk has been locked all season. Go on, open it! It is the metal chest by my worktable in the finds tent. Hold the key up to the padlock."
  },
  "c-hassan-t7": {
   "voice": "bm_george",

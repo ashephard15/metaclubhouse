@@ -31,6 +31,9 @@ export const EXP = {
   letter: 'nour-letter',
   /** Read the whale book in the trunk. */
   book: 'whale-book',
+  /** Took the field radio and the canteen out of the chest. */
+  radio: 'trunk-radio',
+  canteen: 'trunk-canteen',
   /** Examined the fossil fish case (the other fossils use the treasures in the backpack). */
   fish: 'exp-seen-fish',
 } as const;

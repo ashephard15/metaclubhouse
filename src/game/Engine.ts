@@ -2677,7 +2677,7 @@ export class Engine {
   // ---------- The Mystery of the Missing Expedition Key (Nile Fossil Exhibit) ----------
   private expState() {
     const readable = new Set(SPECIMENS.filter((sp) => (sp.seen.artifact && this.state.discovered.includes(sp.seen.artifact)) || (sp.seen.flag && this.flags.has(sp.seen.flag))).map((sp) => sp.id));
-    const solved = new Set((['labels', 'layers', 'note', 'journal', 'open', 'key', 'trunk', 'letter', 'book'] as const).filter((p) => this.flags.has(EXP[p])));
+    const solved = new Set((['labels', 'layers', 'note', 'journal', 'open', 'key', 'trunk', 'letter', 'book', 'radio', 'canteen'] as const).filter((p) => this.flags.has(EXP[p])));
     return { readable, solved };
   }
 
@@ -2696,7 +2696,7 @@ export class Engine {
   }
 
   /** Dr. Selim's field radio, opened from his trunk: tune in and call the whale camp. */
-  private openRadio() {
+  private openRadio(fromTrunk = true) {
     const { pos, dir } = this.headPose();
     const fwd = dir.clone().setY(0).normalize();
     const at = pos.clone().addScaledVector(fwd, 1.25);
@@ -2704,12 +2704,12 @@ export class Engine {
     this.exp.hide();
     this.sfx.click();
     const nour = CHARACTERS.find((c) => c.id === 'nour')!;
-    this.radio.onBack = () => { this.radio.hide(); this.openExp('trunk'); };
+    this.radio.onBack = fromTrunk ? () => { this.radio.hide(); this.openExp('trunk'); } : null;
     this.radio.onCall = () => {
       this.speakAs(nour, 'radio', nour.lines!.radio);
       if (this.learn(WHALE_RADIO)) this.sfx.fanfare();
     };
-    this.radio.open(this.flags.has(WHALE_RADIO), this.flags.has(EXP.letter), nour.lines!.radio, at, fwd);
+    this.radio.open(this.flags.has(WHALE_RADIO), this.flags.has(EXP.letter) || this.flags.has(WHALE_RADIO), nour.lines!.radio, at, fwd);
     this.setState({ inspecting: 'radio' });
   }
 
@@ -2747,6 +2747,10 @@ export class Engine {
       this.expRewards.push({ deben: 5, energyBars: 1 });
     }
     if (part === 'key') { give(BADGES.key); this.sfx.fanfare(); }
+    if (part === 'radio' || part === 'canteen') {
+      give(part === 'radio' ? 'field-radio' : 'canteen');
+      if (this.flags.has(EXP.radio) && this.flags.has(EXP.canteen)) this.learn('trunk-emptied');
+    }
     if (part === 'trunk') {
       give('whale-map'); this.sfx.fanfare();
       this.expRewards.push({ deben: 3 });
@@ -3317,6 +3321,8 @@ export class Engine {
 
   /** Take a treasure out of the backpack to hold (again to put it back). Hold the magnifier in the other hand to study it. */
   private holdItem(a: Artifact) {
+    // the field radio isn't held: it opens, ready to tune
+    if (a.id === 'field-radio') { this.backpack.hide(); this.openRadio(false); return; }
     if (this.tools.item === a.id) { this.tools.setItem(null, null); this.backpack.setHeldItem(null); this.setState({ item: null }); this.sfx.click(); return; }
     // a real 3D object in your hand: a model, one built in code, or the picture as a thick shaped piece
     const g = new THREE.Group();
