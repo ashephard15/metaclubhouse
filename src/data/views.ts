@@ -138,7 +138,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
       valley: {
         id: 'valley', image: 'views/whales/valley.jpg', left: 'cliff', right: 'trench',
         spots: [
-          { box: [643, 390, 1631, 563], action: 'say:A whale in the desert|This skeleton belongs to Basilosaurus, an early whale about 18 meters long. It swam in a warm, shallow sea that covered this valley 40 million years ago. When the sea dried up, its bones stayed behind in the sand.' },
+          { box: [643, 390, 1631, 563], action: 'whale:timeline' }, // Basilosaurus: how whales went back to the sea
           { box: [1493, 98, 1906, 459], action: 'say:Wind-carved rocks|Wind blows sand against the soft rock like sandpaper. Over thousands of years it carved these mushroom shapes: the narrow stems wear away faster, because blowing sand stays low to the ground.' },
           { box: [560, 40, 1400, 260], action: 'say:Layered cliffs|Every stripe in the cliffs is a layer of old sea floor. The lower layers are older, because each new layer settled on top of the one before.' },
           { box: [1180, 260, 1920, 380], action: 'turn:trench', label: 'To the excavation' },
@@ -151,8 +151,8 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
         spots: [
           { box: [1378, 379, 1539, 482], action: 'say:Tiny back legs!|Look near the tail: little leg bones, with a knee and even toes! They were far too small to walk on. Basilosaurus came from land animals whose legs got smaller over millions of years as their families lived more and more in the sea.' },
           { box: [80, 396, 482, 609], action: 'say:The skull and teeth|A long snout full of sharp, pointed teeth at the front and jagged cutting teeth at the back. Basilosaurus hunted fish and even smaller whales.' },
-          { box: [482, 333, 1378, 574], action: 'say:Backbone and ribs|Scientists count and measure each vertebra. Basilosaurus had a very long body made of many long vertebrae, so it swam by bending like a giant eel.' },
-          { box: [1091, 603, 1321, 706], action: 'say:Tape measure|The team measures every bone and records where it lies in the grid before anything is moved.' },
+          { box: [482, 333, 1378, 574], action: 'whale:measure' }, // measure the skeleton on the dig plan
+          { box: [1091, 603, 1321, 706], action: 'whale:measure' },
           { box: [1424, 505, 1768, 609], action: 'say:Field notebook|Each find gets a number, a sketch, its grid square and its measurements. A fossil without notes loses most of its story.' },
           { box: [11, 637, 367, 827], action: 'say:Sieve and bucket|Sand from the trench is shaken through a sieve so tiny teeth and bones are not lost.' },
         ],
@@ -160,12 +160,13 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
       cliff: {
         id: 'cliff', image: 'views/whales/cliff.jpg', left: 'trench', right: 'valley',
         spots: [
-          { box: [1321, 46, 1860, 161], action: 'say:Sand dollars|Sand dollars are flat relatives of sea urchins. They lived half-buried in the sandy sea floor.' },
-          { box: [1171, 207, 1573, 333], action: 'say:Shark teeth|Sharks lose and replace their teeth all their lives, so fossil shark teeth are very common. These sharks shared the sea with the whales.' },
-          { box: [620, 247, 907, 396], action: 'say:Spiral sea shells|Coiled shells of sea snails. Their spiral grows wider with each turn, so the animal always had room to grow.' },
-          { box: [471, 436, 815, 574], action: 'say:Sea urchins|Round sea urchins covered in tiny bumps where their spines used to be.' },
-          { box: [1194, 356, 1906, 517], action: 'say:Coral|Corals grow only in warm, clear, shallow sea water. Finding them here tells scientists what this sea was like.' },
-          { box: [1102, 551, 1920, 769], action: 'say:Mangrove roots|Fossil roots of mangrove trees, which grow where the sea meets the shore. So this layer was once a muddy coastline!' },
+          { box: [1321, 46, 1860, 161], action: 'photo:sanddollar' },
+          { box: [1171, 207, 1573, 333], action: 'photo:sharktooth' },
+          { box: [620, 247, 907, 396], action: 'photo:snail' },
+          { box: [471, 436, 815, 574], action: 'photo:urchin' },
+          { box: [1194, 356, 1906, 517], action: 'photo:coral' },
+          { box: [1102, 551, 1920, 769], action: 'photo:mangrove' },
+          { box: [861, 517, 1085, 873], action: 'whale:cliff' }, // up the ladder: read the rock layers
           { box: [241, 850, 815, 1028], action: 'say:Fossils on the ground|Wadi Al-Hitan is a protected World Heritage Site. Visitors may look, sketch and take photos, but every fossil stays where it is for scientists and future explorers.' },
         ],
       },

@@ -354,6 +354,31 @@ const ALL_ARTIFACTS: Artifact[] = [
     fieldNote: 'A metal water canteen in a padded cloth cover. The cloth can be wetted so evaporation keeps the water cooler. In the desert heat, an explorer needs about 4 liters of water every day!',
     quiz: { question: 'An explorer drinks 4 liters of water a day. How much for a 3-day trip to the Valley of the Whales?', options: ['7 liters', '12 liters', '43 liters'], answerIndex: 1 },
   },
+  // ---------- Valley of the Whales: records earned by finishing Dr. Nour's field tasks ----------
+  {
+    id: 'whale-measurements', name: 'Whale Measurements', zone: 'whales', shape: 'journal', earned: true,
+    cutout: 'whale-measurements.png', inspectImage: 'cutouts/whale-measurements.png', position: [0, 0, 0], color: 0xf4ead2,
+    fieldNote: 'Your notebook page from the trench: the Basilosaurus skull is 1.5 meters, its tiny back leg 0.5 meters (50 centimeters), and the whole whale 18 meters. Twelve skulls would fit along its body!',
+    quiz: { question: 'The whale is 18 meters long. Half of it is the tail end. How long is that?', options: ['6 meters', '9 meters', '36 meters'], answerIndex: 1 },
+  },
+  {
+    id: 'fossil-field-guide', name: 'Fossil Field Guide', zone: 'whales', shape: 'journal', earned: true,
+    cutout: 'fossil-field-guide.png', inspectImage: 'cutouts/fossil-field-guide.png', position: [0, 0, 0], color: 0xfbf8f0,
+    fieldNote: 'Your photos of six kinds of fossil from the cliff at Wadi Al-Hitan: sand dollars, shark teeth, sea snail shells, sea urchins, coral and mangrove roots. Every fossil stayed where it was found, for scientists and future explorers.',
+    quiz: { question: 'Why do visitors photograph fossils at Wadi Al-Hitan instead of taking them?', options: ['Fossils are too heavy', 'It is a protected site, so fossils stay in place', 'Photos are worth more money'], answerIndex: 1 },
+  },
+  {
+    id: 'cliff-layers-chart', name: 'Cliff Layers Chart', zone: 'whales', shape: 'journal', earned: true,
+    cutout: 'cliff-layers-chart.png', inspectImage: 'cutouts/cliff-layers-chart.png', position: [0, 0, 0], color: 0xd9a548,
+    fieldNote: 'Your chart of the cliff, oldest at the bottom: a muddy mangrove shoreline, then a warm shallow sea with coral, then a deeper sea with sharks, then a sandy sea floor with sand dollars. About a million years of history!',
+    quiz: { question: 'Which fossil tells you a layer was once a muddy shoreline?', options: ['Shark teeth', 'Mangrove roots', 'Sand dollars'], answerIndex: 1 },
+  },
+  {
+    id: 'whale-timeline-card', name: 'Whale Timeline', zone: 'whales', shape: 'journal', earned: true,
+    cutout: 'whale-timeline.png', inspectImage: 'cutouts/whale-timeline.png', position: [0, 0, 0], color: 0x6d7f8f,
+    fieldNote: 'Your timeline: Pakicetus (50 million years ago) walked on land, Ambulocetus (49) swam like an otter, Rodhocetus (47) lived mostly in the sea, Basilosaurus (40) had tiny back legs, and today\'s blue whale has none at all.',
+    quiz: { question: 'Which whale lived longest ago?', options: ['Basilosaurus', 'Pakicetus', 'Blue whale'], answerIndex: 1 },
+  },
   {
     id: 'dig-kit', name: 'Dig Tool Kit', zone: 'camp', shape: 'chest', earned: true,
     cutout: 'dig-kit.png', position: [0, 0, 0], color: 0x8a5a2e,

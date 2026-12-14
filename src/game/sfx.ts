@@ -41,6 +41,8 @@ export class Sfx {
     o.start(t0);
     o.stop(t0 + 0.75);
   }
+  /** A camera shutter: a quick click-clack. */
+  shutter() { this.unlock(); this.tone(2400, 0, 0.03, 'square', 0.05); this.tone(1200, 0.05, 0.05, 'square', 0.05); }
   /** A key turning in a padlock: two metal clicks and the shackle springing open. */
   padlock() { this.unlock(); this.tone(1400, 0, 0.05, 'square', 0.06); this.tone(900, 0.07, 0.07, 'square', 0.06); this.tone(160, 0.16, 0.25, 'triangle', 0.15); }
   fanfare() { this.unlock(); [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, i * 0.14, 0.4, 'triangle', 0.2)); }

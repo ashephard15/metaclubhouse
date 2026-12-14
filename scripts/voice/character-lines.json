@@ -711,6 +711,60 @@
   "voice": "af_nova",
   "speed": 1,
   "character": "Dr. Nour (Paleontologist)",
+  "text": "So much! Measure our whale in the trench, photograph the fossils on the cliff for our field guide, read the cliff layers from the ladder, and put the whale family in order on our timeline. Ask me about any of them, or just go and look!"
+ },
+ "c-nour-t5": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Here is our dig plan of the skeleton. Every square is one meter. Stretch the tape over the skull, a back leg and the whole whale, and write the numbers in the notebook."
+ },
+ "c-nour-t5-done": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Eighteen meters of whale, measured by you! Want to look at the plan again?"
+ },
+ "c-nour-t6": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Yes, please! We never take fossils from this valley, so we photograph them instead. Click each fossil on the cliff to take its picture, then tell me what it is. We need all six kinds."
+ },
+ "c-nour-t6-done": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Our field guide is complete, thanks to you! Here are your photos."
+ },
+ "c-nour-t7": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Every layer was once a different place. The fossils inside tell you what it was like: corals, roots, shark teeth. Match each layer to its place, then number them from oldest to youngest."
+ },
+ "c-nour-t7-done": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "You read the cliff like a book. Muddy coast, shallow sea, deep sea, sandy floor!"
+ },
+ "c-nour-t8": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Here are five whales from long ago to today. Put each one on the timeline. A clue: the longer ago a whale lived, the bigger its back legs were!"
+ },
+ "c-nour-t8-done": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "From walking on land to swimming in the deep sea. Your timeline shows it all!"
+ },
+ "c-nour-t9": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
   "text": "Not here. Wadi Al-Hitan is a protected World Heritage Site, so every fossil stays where it is. Scientists study them right where they lie, and visitors take photos and sketches instead. That way the next explorer can see them too!"
  },
  "c-nour-gift": {

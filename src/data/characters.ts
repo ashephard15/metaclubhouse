@@ -25,7 +25,7 @@ export interface Topic {
   /** Reward for asking (or for the correct answer). */
   reward?: { energyBars?: number; deben?: number };
   /** Opens a hands-on activity instead of answer buttons; `done` is what they say when you finish it. */
-  game?: 'scale' | 'hunt' | 'labels' | 'hint';
+  game?: 'scale' | 'hunt' | 'labels' | 'hint' | 'measure' | 'photos' | 'cliff' | 'timeline';
   done?: string;
   /** For a search: what they say while you are still looking. */
   progress?: string;
@@ -332,6 +332,11 @@ export const CHARACTERS: Character[] = [
           { text: '40 million years', say: 'That is when the whales lived. How far after the dinosaurs is it? Take 40 away from 66.' },
         ],
       },
+      { ask: 'What can I help with?', say: 'So much! Measure our whale in the trench, photograph the fossils on the cliff for our field guide, read the cliff layers from the ladder, and put the whale family in order on our timeline. Ask me about any of them, or just go and look!', subject: 'Science' },
+      { ask: 'Can I measure the whale skeleton?', say: 'Here is our dig plan of the skeleton. Every square is one meter. Stretch the tape over the skull, a back leg and the whole whale, and write the numbers in the notebook.', game: 'measure', sets: 'whale-measured', subject: 'Math', reward: { deben: 3 }, done: 'Eighteen meters of whale, measured by you! Want to look at the plan again?' },
+      { ask: 'Can I help with the fossil field guide?', say: 'Yes, please! We never take fossils from this valley, so we photograph them instead. Click each fossil on the cliff to take its picture, then tell me what it is. We need all six kinds.', game: 'photos', sets: 'whale-photos', subject: 'Science', reward: { deben: 3 }, done: 'Our field guide is complete, thanks to you! Here are your photos.' },
+      { ask: 'How do I read the cliff layers?', say: 'Every layer was once a different place. The fossils inside tell you what it was like: corals, roots, shark teeth. Match each layer to its place, then number them from oldest to youngest.', game: 'cliff', sets: 'whale-layers', subject: 'Science', reward: { deben: 2, energyBars: 1 }, done: 'You read the cliff like a book. Muddy coast, shallow sea, deep sea, sandy floor!' },
+      { ask: 'Can I make the whale timeline?', say: 'Here are five whales from long ago to today. Put each one on the timeline. A clue: the longer ago a whale lived, the bigger its back legs were!', game: 'timeline', sets: 'whale-timeline', subject: 'Science', reward: { deben: 3 }, done: 'From walking on land to swimming in the deep sea. Your timeline shows it all!' },
       { ask: 'Can I take a fossil home?', say: 'Not here. Wadi Al-Hitan is a protected World Heritage Site, so every fossil stays where it is. Scientists study them right where they lie, and visitors take photos and sketches instead. That way the next explorer can see them too!', subject: 'Science' },
     ],
     giftThanks: 'For me? How kind! I will keep it in my field bag for luck. Thank you, explorer.',
