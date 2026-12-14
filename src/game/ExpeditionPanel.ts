@@ -466,69 +466,63 @@ export class ExpeditionPanel {
   /** Dr. Selim's expedition trunk, opened with the golden key: the map to the next expedition. */
   private drawTrunk(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = '#2b2118'; ctx.fillRect(0, 0, PX, PH);
-    this.title(ctx, "Dr. Selim's expedition trunk", 'Opened with the Expedition Key');
-    // the open trunk: steel walls and a padded inside
-    const g = ctx.createLinearGradient(0, 110, 0, 900); g.addColorStop(0, '#6f7880'); g.addColorStop(1, '#3a4046');
-    ctx.fillStyle = g; roundRect(ctx, 60, 120, 1480, 740, 26); ctx.fill();
-    ctx.fillStyle = '#5a1c1c'; roundRect(ctx, 100, 160, 1400, 660, 18); ctx.fill();
-    for (const [x, y] of [[80, 140], [1500, 140], [80, 830], [1500, 830]]) { ctx.fillStyle = '#c9a441'; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill(); }
-    const taken = this.st.solved.has('trunk');
-    // what's inside: the whale book and Dr. Nour's letter, the map, the field radio and a canteen
-    {
-      const hov = this.reg([130, 185, 250, 290], 'book');
-      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 36; }
-      this.bookCover(ctx, 150, 195, 210, 270);
-      ctx.shadowBlur = 0;
+    this.title(ctx, "Dr. Selim's expedition chest", 'Opened with the Expedition Key');
+    const has = (k: string) => this.st.solved.has(k);
+    // ---- left: the open chest (render of the 3D model), with the radio and canteen sitting inside it ----
+    const S = 931 / 1025, OX = 30, OY = 112; // render px -> panel px
+    const P = (x: number, y: number): [number, number] => [OX + x * S, OY + y * S];
+    const chest = this.pic('props/chest-open-big.webp');
+    if (chest) ctx.drawImage(chest, OX, OY, 931, 860);
+    const radioR: Rect = [190, 220, 580, 400], canteenR: Rect = [100, 460, 200, 180];
+    const hovRadio = this.reg(radioR, 'radio');
+    const hovCanteen = !has('canteen') && this.reg(canteenR, 'takecanteen');
+    const glow = (on: boolean) => { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = on ? 40 : 0; };
+    if (!has('canteen')) { glow(hovCanteen); this.fit(ctx, 'props/canteen.png', 105, 470, 190, 290); }
+    if (!has('radio')) { glow(hovRadio); this.fit(ctx, 'props/radio-base.png', 190, 250, 580, 534); }
+    glow(false);
+    // the chest's front wall in front of whatever sits inside
+    if (chest) {
+      ctx.save(); ctx.beginPath();
+      const [ax, ay] = P(0, 592), [bx, by] = P(1025, 486), [cx, cy] = P(1025, 947), [dx, dy] = P(0, 947);
+      ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy); ctx.lineTo(dx, dy); ctx.closePath(); ctx.clip();
+      ctx.drawImage(chest, OX, OY, 931, 860); ctx.restore();
     }
-    {
-      const hov = this.reg([125, 500, 260, 300], 'letter');
-      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 36; }
-      ctx.save(); ctx.translate(255, 640); ctx.rotate(-0.06);
-      ctx.fillStyle = '#f1e4c2'; ctx.fillRect(-115, -110, 230, 220);
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(120,90,50,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-115, -20); ctx.lineTo(115, -20); ctx.stroke();
-      ctx.fillStyle = INK; ctx.font = `28px ${HAND}`; ctx.textAlign = 'center';
-      ctx.fillText('To the', 0, -72); ctx.fillText('Time Explorer', 0, -42);
-      ctx.font = `24px ${HAND}`; ctx.fillText('from Dr. Nour,', 0, 20); ctx.fillText('Wadi Al-Hitan', 0, 48);
-      ctx.fillStyle = '#9c2a22'; ctx.beginPath(); ctx.arc(0, 86, 20, 0, 7); ctx.fill();
-      ctx.fillStyle = '#c2493d'; ctx.beginPath(); ctx.arc(-3, 83, 11, 0, 7); ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 22px ${SANS}`; ctx.textAlign = 'center';
-      ctx.fillText(this.st.solved.has('letter') ? 'Read the letter again' : '✉ Read the letter', 255, 800);
+    // ---- right: what else is in the chest, as three neat cards ----
+    const X0 = 1000;
+    ctx.fillStyle = '#f2c25a'; ctx.font = `bold 30px ${SANS}`; ctx.textBaseline = 'alphabetic'; ctx.fillText('Also in the chest', X0, 146);
+    const cards: { id: string; label: string; r: Rect; draw: (r: Rect) => void; done?: boolean }[] = [
+      { id: 'book', label: 'Whale book', r: [X0, 166, 170, 230], draw: (r) => this.bookCover(ctx, r[0] + 10, r[1] + 10, r[2] - 20, r[3] - 20) },
+      { id: 'letter', label: has('letter') ? 'Letter (read)' : 'Letter: read me!', r: [X0 + 190, 166, 170, 230], draw: (r) => {
+        ctx.save(); ctx.translate(r[0] + r[2] / 2, r[1] + r[3] / 2); ctx.rotate(-0.04);
+        ctx.fillStyle = '#f1e4c2'; ctx.fillRect(-72, -96, 144, 192);
+        ctx.fillStyle = INK; ctx.font = `22px ${HAND}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        ctx.fillText('To the', 0, -52); ctx.fillText('Time Explorer', 0, -26);
+        ctx.font = `18px ${HAND}`; ctx.fillText('from Dr. Nour', 0, 16);
+        ctx.fillStyle = '#9c2a22'; ctx.beginPath(); ctx.arc(0, 60, 16, 0, 7); ctx.fill();
+        ctx.restore(); ctx.textAlign = 'left';
+      } },
+      { id: 'takemap', label: has('trunk') ? 'Map: in backpack' : 'Map: take it', r: [X0 + 380, 166, 170, 230], done: has('trunk'), draw: (r) => this.fit(ctx, 'cutouts/whale-map.png', r[0] + 8, r[1] + 40, r[2] - 16, r[3] - 80) },
+    ];
+    for (const c of cards) {
+      const hov = !c.done && this.reg(c.r, c.id);
+      ctx.fillStyle = hov ? 'rgba(255,220,120,0.22)' : 'rgba(255,255,255,0.06)'; roundRect(ctx, ...c.r, 16); ctx.fill();
+      if (hov) { ctx.strokeStyle = '#f7c95c'; ctx.lineWidth = 4; roundRect(ctx, ...c.r, 16); ctx.stroke(); }
+      ctx.globalAlpha = c.done ? 0.35 : 1; c.draw(c.r); ctx.globalAlpha = 1;
+      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 21px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(c.label, c.r[0] + c.r[2] / 2, c.r[1] + c.r[3] + 30); ctx.textAlign = 'left';
     }
-    // the canteen and the field radio: take them along (the radio can also be tried right here)
-    if (!this.st.solved.has('canteen')) {
-      const hov = this.reg([1150, 585, 170, 230], 'takecanteen');
-      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 36; }
-      this.fit(ctx, 'props/canteen.png', 1160, 590, 140, 190);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 20px ${SANS}`; ctx.textAlign = 'center';
-      ctx.fillText('Take the canteen', 1232, 805);
-    }
-    if (!this.st.solved.has('radio')) {
-      const hov = this.reg([1150, 180, 360, 400], 'radio');
-      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; }
-      this.fit(ctx, 'props/radio-base.png', 1150, 190, 360, 380);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 24px ${SANS}`; ctx.textAlign = 'center';
-      ctx.fillText('📻 Click to try the radio', 1330, 600);
-      this.button(ctx, [1335, 640, 170, 150], 'Take it', 'takeradio', '#6a8a5a');
-    } else {
-      ctx.fillStyle = '#e8d6b0'; ctx.font = `22px ${SANS}`; ctx.textAlign = 'center';
-      ctx.fillText('The radio is in your backpack.', 1330, 380);
-    }
-    ctx.textAlign = 'left';
-    if (!taken) {
-      const hov = this.reg([380, 170, 750, 540], 'takemap');
-      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; }
-      this.fit(ctx, 'cutouts/whale-map.png', 390, 180, 730, 520);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 30px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText('👆 Click the map to take it', 800, 790); ctx.textAlign = 'left';
-      this.button(ctx, [560, 880, 480, 84], 'Take the map', 'takemap', '#6aa85a');
-    } else {
-      ctx.fillStyle = '#e8d6b0'; ctx.font = `bold 32px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText('The expedition map is in your backpack.', 800, 470); ctx.textAlign = 'left';
-      this.button(ctx, [560, 880, 480, 84], 'Close the trunk', 'done', '#6aa85a');
-    }
+    // ---- actions ----
+    ctx.textBaseline = 'middle';
+    const B = (y: number, text: string, id: string, color: string) => this.button(ctx, [X0, y, 550, 78], text, id, color);
+    B(470, '📻 Use the field radio', 'radio', '#4f6f8f');
+    if (!has('radio')) B(564, 'Take the radio', 'takeradio', '#6a8a5a'); else this.doneLine(ctx, X0, 603, 'Radio: in your backpack');
+    if (!has('canteen')) B(658, 'Take the canteen', 'takecanteen', '#6a8a5a'); else this.doneLine(ctx, X0, 697, 'Canteen: in your backpack');
+    if (!has('trunk')) B(752, 'Take the map', 'takemap', '#6a8a5a'); else this.doneLine(ctx, X0, 791, 'Map: in your backpack');
+    this.button(ctx, [X0, 880, 550, 84], 'Close the chest', 'done', '#8a6a3e');
+  }
+
+  private doneLine(ctx: CanvasRenderingContext2D, x: number, y: number, text: string) {
+    ctx.fillStyle = '#9dff8a'; ctx.font = `bold 26px ${SANS}`; ctx.textBaseline = 'middle'; ctx.fillText(`✓ ${text}`, x + 20, y);
   }
 
   /** The whale book's cover (dark blue cloth, gold lettering, a whale skeleton). */
@@ -537,8 +531,9 @@ export class ExpeditionPanel {
     ctx.fillStyle = '#16263c'; ctx.fillRect(x, y, 18, h);
     ctx.strokeStyle = '#c9a441'; ctx.lineWidth = 3; roundRect(ctx, x + 28, y + 12, w - 40, h - 24, 6); ctx.stroke();
     ctx.fillStyle = '#e8c35a'; ctx.textAlign = 'center';
-    ctx.font = `bold 30px ${SANS}`; ctx.fillText('WHALES', x + w / 2 + 8, y + 56);
-    ctx.font = `20px ${SANS}`; ctx.fillText('of the Ancient Sea', x + w / 2 + 8, y + 86);
+    const f = w / 210;
+    ctx.font = `bold ${Math.round(30 * f)}px ${SANS}`; ctx.fillText('WHALES', x + w / 2 + 8, y + 56 * f);
+    ctx.font = `${Math.round(18 * f)}px ${SANS}`; ctx.fillText('of the Ancient Sea', x + w / 2 + 8, y + 84 * f);
     // a little whale skeleton: spine, ribs, skull
     ctx.strokeStyle = '#e8c35a'; ctx.lineWidth = 3;
     const cx = x + w / 2 + 8, cy = y + h * 0.62;
