@@ -2020,6 +2020,20 @@ export class Engine {
       this.hubTargets.push(arrow.mesh);
     }
 
+    // a sign at the bottom to turn straight around (the view behind is otherwise two turns away)
+    if (v.behind) {
+      const turn = makeLabel(`⟲ Turn around: ${v.behindLabel ?? 'behind you'}`, S(420));
+      turn.mesh.position.copy(P(960, 950)).setZ(0.3);
+      turn.mesh.userData.hudAt = turn.mesh.position.clone();
+      turn.mesh.userData.clubAction = `turn:${v.behind}`;
+      turn.mesh.userData.noBillboard = true;
+      turn.mesh.renderOrder = 8;
+      g.add(turn.mesh);
+      this.labels.push(turn);
+      this.hubTargets.push(turn.mesh);
+      this.hudNodes.push(turn.mesh);
+    }
+
     // after walking up to something: a sign to step back and see the whole room again
     {
       const back = makeLabel('⤺ Step back', S(300));

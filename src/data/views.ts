@@ -16,6 +16,9 @@ export interface SceneView {
   image: string;
   left?: string;
   right?: string;
+  /** The view behind you, reached with one click on a "Turn around" sign; `behindLabel` names what's there. */
+  behind?: string;
+  behindLabel?: string;
   spots: ViewSpot[];
   characters?: ViewCharacter[];
   props?: ViewProp[];
@@ -31,7 +34,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
     views: {
       // Ahead: the golden sarcophagus on its steps, guarded by two Anubis statues
       hall: {
-        id: 'hall', image: 'views/tomb/hall.jpg', left: 'left', right: 'right',
+        id: 'hall', image: 'views/tomb/hall.jpg', left: 'left', right: 'right', behind: 'back', behindLabel: 'Offering chest',
         spots: [
           { box: [792, 482, 1183, 700], action: 'mystery:sarcophagus', label: 'Golden sarcophagus' },
           { box: [0, 46, 230, 540], action: 'say:Anubis|Anubis, the jackal god, guarded tombs and the dead. Two statues of him watch over the sarcophagus.' },
@@ -42,7 +45,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
       },
       // Left: the wall of the gods above the canopic jars
       left: {
-        id: 'left', image: 'views/tomb/left.jpg', left: 'back', right: 'hall',
+        id: 'left', image: 'views/tomb/left.jpg', left: 'back', right: 'hall', behind: 'right', behindLabel: 'Way out',
         spots: [
           { box: [310, 11, 896, 379], action: 'mystery:wall', label: 'Wall of the gods' },
           { box: [413, 367, 735, 580], action: 'mystery:jars', label: 'Canopic jars' },
@@ -51,7 +54,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
       },
       // Right: the feather fan, scroll table and a way out
       right: {
-        id: 'right', image: 'views/tomb/right.jpg', left: 'hall', right: 'back',
+        id: 'right', image: 'views/tomb/right.jpg', left: 'hall', right: 'back', behind: 'left', behindLabel: 'Wall of the gods',
         spots: [
           { box: [138, 287, 310, 792], action: 'portal:pyramid', label: 'Passage back outside' },
           { box: [655, 580, 953, 850], action: 'say:Scroll table|Scrolls of papyrus held prayers and spells to help the pharaoh on his journey to the afterlife.' },
@@ -60,7 +63,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
       },
       // Behind: the offering shrine with its locked chest
       back: {
-        id: 'back', image: 'views/tomb/back.jpg', left: 'right', right: 'left',
+        id: 'back', image: 'views/tomb/back.jpg', left: 'right', right: 'left', behind: 'hall', behindLabel: 'Sarcophagus',
         spots: [
           { box: [988, 494, 1263, 683], action: 'mystery:table', label: 'Offering chest' },
           { box: [953, 115, 1286, 287], action: 'say:The winged scarab|The scarab beetle rolled dung into balls, so Egyptians imagined a giant scarab rolling the sun across the sky each day.' },
