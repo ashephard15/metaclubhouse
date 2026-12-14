@@ -63,7 +63,8 @@ lines['already'] = "You already found this one! Great memory, explorer!";
 // Expedition key -> Dr. Selim's trunk at the dig camp -> the Valley of the Whales
 lines['exp-celebrate'] = "You solved the Mystery of the Missing Expedition Key! The golden key and your three badges are in your backpack. The key opens Doctor Selim's locked expedition trunk at the Desert Dig Camp, in the finds tent. Travel there from the mission jar to see what is inside!";
 lines['mission-locked-whales'] = "Not yet! The Valley of the Whales is far out in the desert, and the team there must know you are coming. Open Doctor Selim's expedition trunk in the Desert Dig Camp's finds tent and call them on his field radio.";
+lines['trunk-need-key'] = "Doctor Selim's padlock has an ammonite spiral on it, just like the golden Expedition Key! Open your backpack and take out the key to hold it in your hand, then click the padlock.";
 lines['trunk-locked'] = 'A heavy steel trunk stamped: Property of Doctor Selim, Nile Museum. It is locked tight. Doctor Hassan might know who has the key.';
-lines['trunk-open'] = "Inside Doctor Selim's trunk: canteens, a field radio, permits and his expedition map. A red X marks Wadi Al-Hitan, the Valley of the Whales, where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. Try his field radio to call the team!";
+lines['trunk-open'] = "Inside Doctor Selim's trunk: a canteen, a field radio, a book about whales, a letter from Doctor Nour and his expedition map. A red X marks Wadi Al-Hitan, the Valley of the Whales, where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. Read Doctor Nour's letter, then use the field radio to call the team!";
 writeFileSync('scripts/voice/lines.json', JSON.stringify(lines, null, 2));
 console.log(Object.keys(lines).length, 'lines');

@@ -13,6 +13,8 @@
 
 /** Called the Valley of the Whales camp on Dr. Selim's field radio: the Valley's mission opens. */
 export const WHALE_RADIO = 'whale-radio';
+/** Dr. Selim's padlock on the trunk was opened with the key (held in the hand). */
+export const TRUNK_UNLOCKED = 'trunk-unlocked';
 
 export const EXP = {
   start: 'exp-start',
@@ -25,6 +27,10 @@ export const EXP = {
   key: 'exp-key-taken',
   /** Opened Dr. Selim's expedition trunk in the dig camp tent (with the key) and took the map. */
   trunk: 'trunk-open',
+  /** Read Dr. Nour's letter in the trunk (it has the radio channel). */
+  letter: 'nour-letter',
+  /** Read the whale book in the trunk. */
+  book: 'whale-book',
   /** Examined the fossil fish case (the other fossils use the treasures in the backpack). */
   fish: 'exp-seen-fish',
 } as const;

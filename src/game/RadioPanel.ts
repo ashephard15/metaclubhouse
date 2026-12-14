@@ -56,6 +56,7 @@ export class RadioPanel {
   private needle = NEEDLE.rest;
   private locked = false;
   private called = false;
+  private letterRead = false;
   private talkT = -1; // seconds since PTT was pressed
   private reply = '';
   private msg = '';
@@ -90,8 +91,8 @@ export class RadioPanel {
   get interactiveMeshes(): THREE.Object3D[] { return this.group.visible ? [this.x.mesh, this.top.mesh] : []; }
 
   /** `called`: the camp was already reached (the radio opens tuned in, with her reply). */
-  open(called: boolean, reply: string, position: THREE.Vector3, forward: THREE.Vector3) {
-    this.called = called; this.reply = reply;
+  open(called: boolean, letterRead: boolean, reply: string, position: THREE.Vector3, forward: THREE.Vector3) {
+    this.called = called; this.reply = reply; this.letterRead = letterRead;
     this.talkT = -1; this.drag = '';
     this.msg = called ? 'You already reached the whale camp. Over and out!' : 'Switch the radio on to begin.';
     this.group.position.copy(position);
@@ -193,7 +194,7 @@ export class RadioPanel {
 
   private pressPtt() {
     if (!this.power) { this.msg = 'The radio is off. Flip the POWER switch up first.'; this.dirty = true; return; }
-    if (!this.locked) { this.squelch(0.5); this.msg = 'Only static answers. Tune to the camp\'s frequency first: check Dr. Selim\'s note.'; this.dirty = true; return; }
+    if (!this.locked) { this.squelch(0.5); this.msg = 'Only static answers. Tune to the camp\'s frequency first: Dr. Nour\'s letter in the trunk tells you which one.'; this.dirty = true; return; }
     if (this.talkT >= 0) return;
     this.talkT = 0;
     this.squelch(1);
@@ -310,9 +311,15 @@ export class RadioPanel {
     ctx.fillStyle = '#f3e6c4'; ctx.fillRect(-Wd / 2, -80, Wd, 170);
     ctx.fillStyle = 'rgba(220,210,170,0.8)'; ctx.fillRect(-60, -96, 120, 30);
     ctx.fillStyle = '#2b3a78'; ctx.font = `34px ${HAND}`; ctx.textAlign = 'center';
-    ctx.fillText('Whale camp radio:', 0, -30);
-    ctx.font = `bold 46px ${HAND}`; ctx.fillText('7 × 3 MHz', 0, 26);
-    ctx.font = `28px ${HAND}`; ctx.fillText('Say "over" when you finish talking!  — S.', 0, 70);
+    if (this.letterRead) {
+      ctx.fillText("Dr. Nour's camp channel:", 0, -30);
+      ctx.font = `bold 46px ${HAND}`; ctx.fillText('7 × 3 MHz', 0, 26);
+      ctx.font = `28px ${HAND}`; ctx.fillText('(from her letter in the trunk)', 0, 70);
+    } else {
+      ctx.fillText("The whale camp's channel?", 0, -30);
+      ctx.font = `bold 36px ${HAND}`; ctx.fillText("Read Dr. Nour's letter!", 0, 22);
+      ctx.font = `28px ${HAND}`; ctx.fillText('It is in the trunk.  — S.', 0, 66);
+    }
     ctx.restore(); ctx.textAlign = 'left';
     // steps
     const steps: [string, boolean][] = [

@@ -10,7 +10,7 @@ const SANS = 'system-ui, sans-serif';
 const HAND = '"Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive';
 const INK = '#3b2412';
 
-export type ExpMode = 'labels' | 'layers' | 'note' | 'journal' | 'cabinet' | 'trunk';
+export type ExpMode = 'labels' | 'layers' | 'note' | 'journal' | 'cabinet' | 'trunk' | 'letter' | 'book';
 /** What the panel needs to know about the player's progress. */
 export interface ExpState {
   /** Specimens whose display case has been examined (their labels can be read). */
@@ -89,6 +89,7 @@ export class ExpeditionPanel {
       note: '', journal: '',
       cabinet: this.phase === 'done' ? 'The cabinet is open.' : 'Set the four dials, then turn the handle.',
       trunk: st.solved.has('trunk') ? 'The map is in your backpack.' : 'The golden key turns with a heavy clunk, and the lid creaks open!',
+      letter: '', book: '',
     }[mode];
     this.group.position.copy(position);
     this.group.lookAt(position.x - forward.x, position.y, position.z - forward.z);
@@ -125,6 +126,12 @@ export class ExpeditionPanel {
     const [x, y] = this.px(point);
     const id = this.regions.find((r) => inside(r.r, x, y))?.id;
     if (!id) return null;
+    if (id === 'letter' || id === 'book') {
+      this.onSound?.('click'); this.mode = id;
+      if (!this.st.solved.has(id)) { this.st.solved.add(id); this.onSolved?.(id); }
+      this.drawAll(); return null;
+    }
+    if (id === 'totrunk') { this.onSound?.('click'); this.mode = 'trunk'; this.drawAll(); return null; }
     if (id === 'radio') { this.onSound?.('click'); return 'radio'; }
     if (id === 'takemap') { this.st.solved.add('trunk'); this.onSound?.('good'); this.onSolved?.('trunk'); return 'close'; }
     if (id === 'take') { this.st.solved.add('key'); this.onSound?.('good'); this.onSolved?.('key'); return 'close'; }
@@ -273,6 +280,8 @@ export class ExpeditionPanel {
       else if (this.mode === 'note') this.drawNote(ctx);
       else if (this.mode === 'journal') this.drawJournal(ctx);
       else if (this.mode === 'trunk') this.drawTrunk(ctx);
+      else if (this.mode === 'letter') this.drawLetter(ctx);
+      else if (this.mode === 'book') this.drawBook(ctx);
       else this.drawCabinet(ctx);
     });
   }
@@ -460,17 +469,37 @@ export class ExpeditionPanel {
     ctx.fillStyle = '#5a1c1c'; roundRect(ctx, 100, 160, 1400, 660, 18); ctx.fill();
     for (const [x, y] of [[80, 140], [1500, 140], [80, 830], [1500, 830]]) { ctx.fillStyle = '#c9a441'; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill(); }
     const taken = this.st.solved.has('trunk');
-    // supplies around the map: Dr. Selim's canteen, the permits and his field radio
-    ctx.fillStyle = '#d9c8a0'; for (let i = 0; i < 3; i++) { roundRect(ctx, 140 + i * 26, 190 + i * 16, 190, 220, 8); ctx.fill(); }
-    ctx.fillStyle = INK; ctx.font = `26px ${HAND}`; ctx.textAlign = 'center'; ctx.fillText('Permits', 260, 320);
-    this.fit(ctx, 'props/canteen.png', 140, 470, 240, 340);
+    // what's inside: the whale book and Dr. Nour's letter, the map, the field radio and a canteen
     {
-      const hov = this.reg([1150, 200, 360, 600], 'radio');
-      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; }
-      this.fit(ctx, 'props/radio-base.png', 1150, 230, 360, 420);
+      const hov = this.reg([130, 185, 250, 290], 'book');
+      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 36; }
+      this.bookCover(ctx, 150, 195, 210, 270);
       ctx.shadowBlur = 0;
-      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 26px ${SANS}`;
-      ctx.fillText('📻 Field radio', 1345, 690); ctx.font = `22px ${SANS}`; ctx.fillText('Click to use it', 1345, 722);
+    }
+    {
+      const hov = this.reg([125, 500, 260, 300], 'letter');
+      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 36; }
+      ctx.save(); ctx.translate(255, 640); ctx.rotate(-0.06);
+      ctx.fillStyle = '#f1e4c2'; ctx.fillRect(-115, -110, 230, 220);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(120,90,50,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-115, -20); ctx.lineTo(115, -20); ctx.stroke();
+      ctx.fillStyle = INK; ctx.font = `28px ${HAND}`; ctx.textAlign = 'center';
+      ctx.fillText('To the', 0, -72); ctx.fillText('Time Explorer', 0, -42);
+      ctx.font = `24px ${HAND}`; ctx.fillText('from Dr. Nour,', 0, 20); ctx.fillText('Wadi Al-Hitan', 0, 48);
+      ctx.fillStyle = '#9c2a22'; ctx.beginPath(); ctx.arc(0, 86, 20, 0, 7); ctx.fill();
+      ctx.fillStyle = '#c2493d'; ctx.beginPath(); ctx.arc(-3, 83, 11, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 22px ${SANS}`; ctx.textAlign = 'center';
+      ctx.fillText(this.st.solved.has('letter') ? 'Read the letter again' : '✉ Read the letter', 255, 800);
+    }
+    this.fit(ctx, 'props/canteen.png', 1160, 590, 140, 220);
+    {
+      const hov = this.reg([1150, 180, 360, 470], 'radio');
+      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; }
+      this.fit(ctx, 'props/radio-base.png', 1150, 190, 360, 400);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 26px ${SANS}`; ctx.textAlign = 'center';
+      ctx.fillText('📻 Field radio', 1405, 640); ctx.font = `22px ${SANS}`; ctx.fillText('Click to use it', 1405, 672);
     }
     ctx.textAlign = 'left';
     if (!taken) {
@@ -484,6 +513,96 @@ export class ExpeditionPanel {
       ctx.fillStyle = '#e8d6b0'; ctx.font = `bold 32px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText('The expedition map is in your backpack.', 800, 470); ctx.textAlign = 'left';
       this.button(ctx, [560, 880, 480, 84], 'Close the trunk', 'done', '#6aa85a');
     }
+  }
+
+  /** The whale book's cover (dark blue cloth, gold lettering, a whale skeleton). */
+  private bookCover(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+    ctx.fillStyle = '#1f3552'; roundRect(ctx, x, y, w, h, 10); ctx.fill();
+    ctx.fillStyle = '#16263c'; ctx.fillRect(x, y, 18, h);
+    ctx.strokeStyle = '#c9a441'; ctx.lineWidth = 3; roundRect(ctx, x + 28, y + 12, w - 40, h - 24, 6); ctx.stroke();
+    ctx.fillStyle = '#e8c35a'; ctx.textAlign = 'center';
+    ctx.font = `bold 30px ${SANS}`; ctx.fillText('WHALES', x + w / 2 + 8, y + 56);
+    ctx.font = `20px ${SANS}`; ctx.fillText('of the Ancient Sea', x + w / 2 + 8, y + 86);
+    // a little whale skeleton: spine, ribs, skull
+    ctx.strokeStyle = '#e8c35a'; ctx.lineWidth = 3;
+    const cx = x + w / 2 + 8, cy = y + h * 0.62;
+    ctx.beginPath(); ctx.moveTo(cx - 70, cy + 6); ctx.quadraticCurveTo(cx - 10, cy - 10, cx + 50, cy); ctx.stroke();
+    for (let i = 0; i < 7; i++) { const rx = cx - 40 + i * 12; ctx.beginPath(); ctx.moveTo(rx, cy - 2); ctx.lineTo(rx - 4, cy + 22 - Math.abs(i - 3) * 3); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(cx + 62, cy + 2, 16, 9, 0, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 52, cy + 6); ctx.lineTo(cx - 56, cy + 22); ctx.stroke(); // tiny back leg
+    ctx.textAlign = 'left';
+  }
+
+  private drawLetter(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = '#2b2118'; ctx.fillRect(0, 0, PX, PH);
+    this.title(ctx, 'A letter from Dr. Nour', 'Found in Dr. Selim\'s trunk');
+    ctx.save(); ctx.translate(PX / 2, 520); ctx.rotate(-0.012);
+    ctx.fillStyle = '#f3e6c4'; ctx.fillRect(-560, -390, 1120, 760);
+    ctx.restore();
+    ctx.fillStyle = INK; ctx.font = `38px ${HAND}`;
+    const lines = [
+      'Dear Time Explorer,',
+      '',
+      'Greetings from Wadi Al-Hitan, the Valley of the Whales!',
+      'Dr. Selim says you are clever with numbers, so our',
+      'radio channel is a puzzle:',
+    ];
+    lines.forEach((ln, i) => ctx.fillText(ln, 300, 200 + i * 52));
+    ctx.font = `bold 60px ${HAND}`; ctx.fillStyle = '#2b3a78'; ctx.textAlign = 'center';
+    ctx.fillText('7 × 3 MHz', PX / 2, 482); ctx.textAlign = 'left';
+    ctx.fillStyle = INK; ctx.font = `38px ${HAND}`;
+    [
+      'Switch on his field radio, turn up the volume, tune to our',
+      'channel and press the button on the microphone to call us.',
+      'We have found a whale with LEGS. Come and see!',
+      '',
+      'Your friend,   Dr. Nour',
+    ].forEach((ln, i) => ctx.fillText(ln, 300, 560 + i * 52));
+    this.button(ctx, [560, 900, 480, 76], 'Back to the trunk', 'totrunk', '#6aa85a');
+  }
+
+  /** The whale book open at its best spread: how whales went back to the sea, step by step. */
+  private drawBook(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = '#2b2118'; ctx.fillRect(0, 0, PX, PH);
+    this.title(ctx, 'Whales of the Ancient Sea', 'A book from Dr. Selim\'s trunk');
+    ctx.fillStyle = '#1f3552'; roundRect(ctx, 50, 110, 1500, 770, 16); ctx.fill();
+    ctx.fillStyle = '#f4ead2'; ctx.fillRect(76, 128, 716, 734); ctx.fillRect(808, 128, 716, 734);
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(784, 128, 32, 734);
+    ctx.fillStyle = INK; ctx.font = `bold 34px ${SANS}`; ctx.fillText('How whales went back to the sea', 104, 176);
+    const steps: [string, string, string, number][] = [
+      ['50 million years ago', 'Pakicetus', 'A wolf-sized land animal that waded in streams. Four strong legs.', 1],
+      ['49 million years ago', 'Ambulocetus', 'The "walking whale": swam like an otter, still walked on land.', 0.8],
+      ['47 million years ago', 'Rodhocetus', 'Short legs. Spent most of its life in the sea.', 0.45],
+      ['40 million years ago', 'Basilosaurus', 'A long sea whale with tiny back legs. Found right here in Egypt!', 0.12],
+      ['Today', 'Blue whale', 'No back legs at all, just small hip bones hidden inside.', 0],
+    ];
+    steps.forEach(([when, name, text, leg], i) => {
+      const y = 226 + i * 126;
+      ctx.fillStyle = '#7a4a1a'; ctx.font = `bold 22px ${SANS}`; ctx.fillText(when, 104, y);
+      ctx.fillStyle = INK; ctx.font = `bold 28px ${SANS}`; ctx.fillText(name, 104, y + 34);
+      ctx.font = `22px ${SANS}`;
+      wrapText(ctx, text, 470).slice(0, 2).forEach((ln, j) => ctx.fillText(ln, 104, y + 64 + j * 26));
+      // how big the back legs were, compared with Pakicetus
+      ctx.fillStyle = 'rgba(59,36,18,0.15)'; ctx.fillRect(600, y + 22, 160, 22);
+      ctx.fillStyle = '#b5652a'; ctx.fillRect(600, y + 22, 160 * leg, 22);
+      ctx.fillStyle = '#7a4a1a'; ctx.font = `18px ${SANS}`; ctx.fillText(leg ? `back legs ${Math.round(leg * 100)}%` : 'no back legs', 600, y + 66);
+    });
+    const R = 840;
+    ctx.fillStyle = INK; ctx.font = `bold 34px ${SANS}`; ctx.fillText('Did you know?', R, 176);
+    ctx.font = `25px ${SANS}`;
+    const facts = [
+      'Whales breathe air, like you. Their nostrils moved to the top of the head and became the blowhole.',
+      'A whale\'s flipper has the same bones as your arm and hand, hidden inside.',
+      'Wadi Al-Hitan was a shallow sea 40 million years ago. Hundreds of whale skeletons have been found there.',
+      'Scientists measure each bone where it lies. Basilosaurus could grow to about 18 meters long!',
+    ];
+    let y = 230;
+    for (const f of facts) {
+      const ls = wrapText(ctx, f, 640);
+      ctx.fillStyle = '#b5652a'; ctx.beginPath(); ctx.arc(R + 8, y - 8, 7, 0, 7); ctx.fill();
+      ctx.fillStyle = INK; ls.forEach((ln, j) => ctx.fillText(ln, R + 28, y + j * 34)); y += ls.length * 34 + 30;
+    }
+    this.button(ctx, [560, 900, 480, 76], 'Back to the trunk', 'totrunk', '#6aa85a');
   }
 
   private drawCabinet(ctx: CanvasRenderingContext2D) {

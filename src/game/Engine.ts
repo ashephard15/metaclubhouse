@@ -39,7 +39,7 @@ import { Sfx } from './sfx';
 import { Narrator } from './narrator';
 import { KioskScreen } from './KioskScreen';
 import { RadioPanel } from './RadioPanel';
-import { WHALE_RADIO } from '../data/expedition';
+import { WHALE_RADIO, TRUNK_UNLOCKED } from '../data/expedition';
 import { ExpeditionPanel, type ExpMode } from './ExpeditionPanel';
 import { DigPanel } from './DigPanel';
 import { buildHandProc, thickCutout } from './handModels';
@@ -201,7 +201,7 @@ export class Engine {
   /** 3D characters: face shapes for talking and blinking, plus bones for idle motion. */
   private char3d = new Map<string, { root: THREE.Object3D; face: THREE.Mesh[]; jaw?: THREE.Bone; head?: THREE.Bone; spine?: THREE.Bone; jawRest?: THREE.Quaternion; headRest?: THREE.Quaternion; mixer?: THREE.AnimationMixer; acts?: Record<string, THREE.AnimationAction>; cur?: string; greetLen?: number; greetUntil?: number; talkCount?: number; talkIdx?: number; prop?: THREE.Object3D; propScale?: THREE.Vector3; propShow?: number; holdsProp?: boolean; talking?: boolean; hips?: THREE.Bone; hipsRest?: THREE.Vector3; hipsRestQ?: THREE.Quaternion; facing?: { bone: THREE.Bone; rest: THREE.Quaternion }[]; nextBlink: number; mouth: number; shape: number; nextShape: number }>();
   private speaking: { id: string; until: number; mouthUntil: number; boundaries: boolean; audio?: boolean } | null = null;
-  private flags = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-flags') ?? '[]'; } catch { return '[]'; } })()) as string[]);
+  private flags = new Set<string>(((f: string[]) => (f.includes('trunk-open') ? [...f, 'trunk-unlocked'] : f))(JSON.parse((() => { try { return localStorage.getItem('time-explorers-flags') ?? '[]'; } catch { return '[]'; } })()) as string[]));
   private asked = new Set<string>(JSON.parse((() => { try { return localStorage.getItem('time-explorers-asked') ?? '[]'; } catch { return '[]'; } })()) as string[]);
   /** Open task inside a conversation: which topic's answer choices are showing. */
   private pendingTask: number | null = null;
@@ -1098,7 +1098,18 @@ export class Engine {
         this.say('A locked metal trunk', 'A heavy steel trunk stamped "Property of Dr. Selim, Nile Museum". It is locked tight. Dr. Hassan might know who has the key.');
         this.narrator.play('trunk-locked'); this.sfx.wrong(); return;
       }
-      this.openExp('trunk'); return;
+      if (this.flags.has(TRUNK_UNLOCKED)) { this.openExp('trunk'); return; }
+      if (this.tools.item !== 'expedition-key') {
+        this.say('A padlocked trunk', 'Dr. Selim\'s padlock has an ammonite spiral on it, just like the golden Expedition Key! Open your backpack and take out the key to hold it in your hand, then click the padlock.');
+        this.narrator.play('trunk-need-key'); this.sfx.click(); return;
+      }
+      // the key turns: the padlock drops away and the lid opens
+      this.tools.setItem(null, null); this.backpack.setHeldItem(null); this.setState({ item: null });
+      this.sfx.padlock();
+      this.learn(TRUNK_UNLOCKED);
+      this.refreshProps();
+      setTimeout(() => this.openExp('trunk'), 700);
+      return;
     }
     if (action.startsWith('tablefind:')) { const f = this.allFinds().find((x) => x.id === action.slice(10)); if (f) { this.say(f.name, `${f.fact}\n\nTagged and laid out on the collection table, ready for Dr. Hassan's team to study.`); this.narrator.play(`hunt-${f.id}`); } return; }
     if (action.startsWith('exp:')) { this.expAction(action.slice(4)); return; }
@@ -2666,7 +2677,7 @@ export class Engine {
   // ---------- The Mystery of the Missing Expedition Key (Nile Fossil Exhibit) ----------
   private expState() {
     const readable = new Set(SPECIMENS.filter((sp) => (sp.seen.artifact && this.state.discovered.includes(sp.seen.artifact)) || (sp.seen.flag && this.flags.has(sp.seen.flag))).map((sp) => sp.id));
-    const solved = new Set((['labels', 'layers', 'note', 'journal', 'open', 'key', 'trunk'] as const).filter((p) => this.flags.has(EXP[p])));
+    const solved = new Set((['labels', 'layers', 'note', 'journal', 'open', 'key', 'trunk', 'letter', 'book'] as const).filter((p) => this.flags.has(EXP[p])));
     return { readable, solved };
   }
 
@@ -2698,7 +2709,7 @@ export class Engine {
       this.speakAs(nour, 'radio', nour.lines!.radio);
       if (this.learn(WHALE_RADIO)) this.sfx.fanfare();
     };
-    this.radio.open(this.flags.has(WHALE_RADIO), nour.lines!.radio, at, fwd);
+    this.radio.open(this.flags.has(WHALE_RADIO), this.flags.has(EXP.letter), nour.lines!.radio, at, fwd);
     this.setState({ inspecting: 'radio' });
   }
 
@@ -2710,7 +2721,7 @@ export class Engine {
     this.exp.hide();
     if (this.trunkNews) {
       this.trunkNews = false;
-      this.say('Map to the Valley of the Whales!', 'Inside Dr. Selim\'s trunk: canteens, a field radio, permits and his expedition map. A red X marks Wadi Al-Hitan, the "Valley of the Whales", where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. Try his field radio to call the team!');
+      this.say('Map to the Valley of the Whales!', 'Inside Dr. Selim\'s trunk: a canteen, a field radio, a book about whales, a letter from Dr. Nour and his expedition map. A red X marks Wadi Al-Hitan, the "Valley of the Whales", where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. Read Dr. Nour\'s letter, then use the field radio to call the team!');
       this.narrator.play('trunk-open');
     }
     const due = this.expRewards.splice(0);

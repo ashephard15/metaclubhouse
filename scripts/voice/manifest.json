@@ -126,7 +126,7 @@
  "say-gg085x": "3cc94bb849ab6b6b42d43368f78a0f3af67a5e3a",
  "artifact-whale-map": "8634f8e3914a8e479a05d414313e743ec41c1cc2",
  "trunk-locked": "292a458b92c0182eb827a1f517fc6d52e534b1f0",
- "trunk-open": "3da7ddf8ae067a9e89e53df939f9e11520cc0c46",
+ "trunk-open": "eb32a45465c936918f9f0733620243dd17aa1c67",
  "mission-whales": "09ddfef0a71dd3178116f33e9765e2f3e6f65bf6",
  "say-1ijarjk": "7e10f0aeb4ff05cecfc3fb08c867b87e210c26bd",
  "say-1pnb3fk": "0bac4bbc90a29f2c358e93466df1d0a43d595f5d",
@@ -144,5 +144,6 @@
  "say-1g80lhf": "630634e83e991dd18aa9b3a54b4319a1f5a566c7",
  "say-1k90dxy": "d71b455e5c4f33e59859765af2cdea2d4813e022",
  "say-1xq55s1": "35c02013894cce96fe72b1965d8e1e2be8bd393e",
- "mission-locked-whales": "3e60badf80529982fb95cbbdf9645045fb52ecd5"
+ "mission-locked-whales": "3e60badf80529982fb95cbbdf9645045fb52ecd5",
+ "trunk-need-key": "961699983ee68c46dffc09ecda25688a30ad6dad"
 }
