@@ -1897,6 +1897,10 @@ export class Engine {
         spark.position.copy(P(x1 - (x1 - x0) * 0.25, y0 + (y1 - y0) * 0.3)).setZ(0.2);
         spark.renderOrder = 6;
         spark.userData.size = S(Math.max(70, Math.min(140, Math.min(x1 - x0, y1 - y0) * 0.8)));
+        // a soft dark halo behind it, so it still shows on white or sunlit things (like the casing stone)
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.haloTexture(), transparent: true, depthWrite: false, depthTest: false }));
+        halo.scale.setScalar(1.9); halo.renderOrder = 5;
+        spark.add(halo);
         g.add(spark);
         this.artSparks.push({ id: sp.action.slice(9), node: spark });
       }
@@ -2120,6 +2124,19 @@ export class Engine {
     }
   }
 
+  private haloTex: THREE.Texture | null = null;
+  /** A soft dark disc that sits behind a sparkle for contrast. */
+  private haloTexture() {
+    if (this.haloTex) return this.haloTex;
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const ctx = c.getContext('2d')!;
+    const gr = ctx.createRadialGradient(64, 64, 0, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(40,18,0,0.7)'); gr.addColorStop(0.45, 'rgba(40,18,0,0.5)'); gr.addColorStop(1, 'rgba(40,18,0,0)');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, 128, 128);
+    this.haloTex = new THREE.CanvasTexture(c); this.haloTex.colorSpace = THREE.SRGBColorSpace;
+    return this.haloTex;
+  }
+
   private sparkTex: THREE.Texture | null = null;
   private shadowTex: THREE.Texture | null = null;
   /** Soft dark oval for shadows under people standing in the pictures. */
@@ -2288,11 +2305,12 @@ export class Engine {
         this.puzzleState = null;
         this.puzzle.set(this.puzzleView(step, { cartouche: [...NAME_ORDER], text: NAME_REVEAL, note: { text: `Mission complete! ${step.rewards.length} treasures were added to your backpack.`, good: true } }));
         this.spawnTreasury();
-        this.narrator.play('mission-done');
+        this.narrator.play('tomb-reveal');
       } else {
         this.sfx.wrong();
         ps.cartouche = [];
         this.puzzle.set(this.puzzleView(step, { cartouche: [], symbols: order, text: step.intro + ' Tap the signs in order.', note: { text: 'The lid does not move. Try a different order. Hint: ask Meritamun which part of a royal name comes first.', good: false } }));
+        this.narrator.play('tomb-cartouche-wrong');
       }
       return;
     }
@@ -2303,16 +2321,19 @@ export class Engine {
         ps.q++;
         const nq = step.questions[ps.q];
         this.puzzle.set(this.puzzleView(step, { text: nq.text, options: nq.options, note: { text: q.right, good: true } }));
+        this.narrator.play(`tomb-${step.id}-q${ps.q}`);
         return;
       }
       this.learn(step.flag);
       for (const id of step.rewards) { const a = ARTIFACTS.find((x) => x.id === id); if (a) this.discover(a); }
       this.puzzleState = null;
       this.puzzle.set(this.puzzleView(step, { text: step.intro, note: { text: q.right + (step.rewards.length ? ' A treasure was added to your backpack.' : ''), good: true } }));
+      this.narrator.play(`tomb-${step.id}-done`);
     } else {
       this.sfx.wrong();
       this.setVitals({ hearts: Math.max(0, this.state.hearts - 1) });
       this.puzzle.set(this.puzzleView(step, { text: q.text, options: q.options, note: { text: q.wrong, good: false } }));
+      this.narrator.play(`tomb-${step.id}-wrong${ps.q}`);
     }
   }
 
@@ -3870,6 +3891,8 @@ export class Engine {
       const k = Math.max(0, Math.sin(t * 2.2 + i * 1.3));
       sp.node.scale.setScalar(sp.node.userData.size * (0.35 + k * 0.75));
       (sp.node.material as THREE.SpriteMaterial).opacity = 0.25 + k * 0.75;
+      const halo = sp.node.children[0] as THREE.Sprite | undefined;
+      if (halo) (halo.material as THREE.SpriteMaterial).opacity = k * 0.85;
     }
     let gi = 0;
     for (const tw of this.hubGlows.values()) {

@@ -31,7 +31,19 @@ for (const z of order) {
 const mout = join(dir, 'mystery.mjs');
 await build({ entryPoints: ['src/data/mystery.ts'], bundle: true, format: 'esm', outfile: mout, logLevel: 'silent' });
 const { MYSTERY } = await import(pathToFileURL(mout).href);
-for (const m of MYSTERY) lines[`tomb-${m.id}`] = `${m.title}. ${m.intro}${m.questions[0] ? ' ' + m.questions[0].text : ''}`;
+const { NAME_REVEAL } = await import(pathToFileURL(mout).href);
+for (const m of MYSTERY) {
+  lines[`tomb-${m.id}`] = `${m.title}. ${m.intro}${m.questions[0] ? ' ' + m.questions[0].text : ''}`;
+  // every later question (with the praise for the one before), each "try again", and the finish
+  m.questions.forEach((q, i) => {
+    if (i > 0) lines[`tomb-${m.id}-q${i}`] = `${m.questions[i - 1].right} ${q.text}`;
+    lines[`tomb-${m.id}-wrong${i}`] = q.wrong;
+  });
+  const last = m.questions[m.questions.length - 1];
+  if (last) lines[`tomb-${m.id}-done`] = last.right + (m.rewards.length ? ' A treasure was added to your backpack.' : '');
+}
+lines['tomb-reveal'] = NAME_REVEAL + ' Mission complete! Six treasures were added to your backpack.';
+lines['tomb-cartouche-wrong'] = 'The lid does not move. Try a different order. Hint: ask Meritamun which part of a royal name comes first.';
 lines['mission-done'] = `Wow, you did it! Every mission is complete. You are a Master Time Explorer! I am so proud of you!`;
 const correct = [
   "That's right! Amazing job! It's going in your backpack!",
