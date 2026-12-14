@@ -11,6 +11,9 @@
  * All flags are saved, so the mystery can be finished over several visits.
  */
 
+/** Called the Valley of the Whales camp on Dr. Selim's field radio: the Valley's mission opens. */
+export const WHALE_RADIO = 'whale-radio';
+
 export const EXP = {
   start: 'exp-start',
   labels: 'exp-labels',

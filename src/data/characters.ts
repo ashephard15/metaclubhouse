@@ -222,7 +222,7 @@ export const CHARACTERS: Character[] = [
       // the expedition key from the Nile Fossil Exhibit opens Dr. Selim's trunk in the tent
       { ask: 'What is in the locked metal trunk?', say: 'That is Dr. Selim\'s expedition trunk, under my worktable. The supplies for our next expedition are inside, but he locked it and took the only key back to his museum. If you visit the Nile Fossil Exhibit, maybe you can help him find it!', hideWhen: 'exp-key-taken' },
       { ask: 'I have Dr. Selim\'s expedition key!', say: 'Splendid! That trunk has been locked all season. Go on, open it! It is under my worktable in the finds tent.', requires: 'exp-key-taken', hideWhen: 'trunk-open' },
-      { ask: 'Where is the Valley of the Whales?', say: 'Wadi Al-Hitan, out in the Western Desert, west of the Fayoum oasis. About 40 million years ago it was a shallow sea, and early whales swam there. Their skeletons still lie in the sand, and some even have little back legs! Our team is setting up camp there now. It will be your next expedition.', requires: 'trunk-open', subject: 'Science' },
+      { ask: 'Where is the Valley of the Whales?', say: 'Wadi Al-Hitan, out in the Western Desert, west of the Fayoum oasis. About 40 million years ago it was a shallow sea, and early whales swam there. Their skeletons still lie in the sand, and some even have little back legs! Dr. Nour\'s team is camped there now. Open Dr. Selim\'s trunk and call them on his field radio!', requires: 'trunk-open', subject: 'Science' },
     ],
     giftThanks: 'A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!',
   },
@@ -303,6 +303,38 @@ export const CHARACTERS: Character[] = [
       { ask: 'What are the canopic jars for?', say: 'They held the organs of the pharaoh, each guarded by one of the four sons of Horus. Egyptians believed the body was needed in the afterlife. Look closely at them. There is a secret beneath the last jar.', subject: 'Science' },
     ],
     giftThanks: 'Blue faience, the color of new life. You have a generous heart, explorer. Thank you.',
+  },
+  {
+    id: 'nour', voice: 'af_nova', voiceSpeed: 1.0, image: 'nour.png', talkImage: 'nour-talk.png', name: 'Dr. Nour', role: 'Paleontologist', zone: 'whales', polar: [20, 2.6], emoji: '👩🏽‍🔬', robe: '#b8a06a', voicePitch: 1.1,
+    greeting: 'Welcome to Wadi Al-Hitan, the Valley of the Whales! I am Dr. Nour. Forty million years ago, all of this sand was the bottom of a warm, shallow sea.',
+    lines: {
+      radio: 'Wadi Al-Hitan camp here. This is Dr. Nour! We hear you loud and clear, Time Explorer. Dr. Selim said you would call. Our camp is ready, and we just uncovered a whale with tiny legs! Pick the Valley of the Whales from your mission jar and come meet me. Over and out!',
+    },
+    topics: [
+      { ask: 'Why are there whales in the desert?', say: 'Because this desert used to be a sea! About 40 million years ago, a sea called the Tethys covered northern Egypt. Whales, sharks and sea cows lived here. When they died, sand and mud buried their bones. Later the sea dried up, and the wind is slowly uncovering them again.', subject: 'Science' },
+      { ask: 'Did whales really have legs?', say: 'Yes! The ancestors of whales were land animals that walked on four legs. Over millions of years their families spent more time in the water. Their front legs became flippers and their back legs got smaller and smaller. Basilosaurus still had tiny back legs, with knees and toes, but it could not walk on them.', sets: 'whale-legs', subject: 'Science' },
+      {
+        ask: 'Can I help measure the whale?', say: 'Please do! The skeleton in our trench stretches across 3 grid sections, and each section is 6 meters long. How long was this Basilosaurus?',
+        subject: 'Math', sets: 'whale-length', reward: { deben: 3 },
+        visual: { kind: 'steps', steps: 3, each: 6, unit: 'm', stepLabel: 'Section', caption: '3 grid sections, 6 meters each', equation: '3 × 6 = 18 meters' },
+        options: [
+          { text: '9 meters', say: 'That is 3 plus 6. The whale covers three whole sections, and each one is 6 meters long.' },
+          { text: '18 meters', correct: true, say: 'Exactly! 3 sections times 6 meters is 18 meters, about as long as four cars in a row. Here are 3 deben for our new measuring expert!' },
+          { text: '36 meters', say: 'Too long! That would be 6 sections. Count again: there are 3 sections of 6 meters.' },
+        ],
+      },
+      {
+        ask: 'Did these whales meet dinosaurs?', say: 'Good question! The big dinosaurs died out about 66 million years ago. These whales lived about 40 million years ago. How many million years after the dinosaurs is that?',
+        subject: 'Math', sets: 'whale-time', reward: { energyBars: 1 },
+        options: [
+          { text: '26 million years', correct: true, say: 'Right! 66 minus 40 is 26 million years. The dinosaurs were long gone when these whales swam here. Have an Energy Bar!' },
+          { text: '106 million years', say: 'That is 66 plus 40. We want the difference between them, so subtract.' },
+          { text: '40 million years', say: 'That is when the whales lived. How far after the dinosaurs is it? Take 40 away from 66.' },
+        ],
+      },
+      { ask: 'Can I take a fossil home?', say: 'Not here. Wadi Al-Hitan is a protected World Heritage Site, so every fossil stays where it is. Scientists study them right where they lie, and visitors take photos and sketches instead. That way the next explorer can see them too!', subject: 'Science' },
+    ],
+    giftThanks: 'For me? How kind! I will keep it in my field bag for luck. Thank you, explorer.',
   },
 ];
 

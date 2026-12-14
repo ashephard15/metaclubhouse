@@ -7,6 +7,8 @@ export interface MissionChoice {
   blurb: string;
   found: number;
   total: number;
+  /** Why it cannot be picked yet (shown instead of the blurb). */
+  locked?: string;
 }
 
 const PX = 1024;
@@ -23,12 +25,12 @@ export class MissionPanel {
   private chosen = '';
   private hovered: THREE.Object3D | null = null;
 
-  constructor(slots = 6) {
+  constructor(slots = 7) {
     this.group.visible = false;
     this.group.add(this.bg.mesh);
     for (let i = 0; i < slots; i++) {
-      const b = new CanvasPlane(PX, 122, toM(900));
-      b.mesh.position.set(0, M / 2 - toM(190 + i * 132 + 61), 0.004);
+      const b = new CanvasPlane(PX, 108, toM(900));
+      b.mesh.position.set(0, M / 2 - toM(186 + i * 116 + 54), 0.004);
       b.mesh.userData.missionAction = { type: 'pick', index: i };
       this.buttons.push(b);
       this.group.add(b.mesh);
@@ -106,10 +108,10 @@ export class MissionPanel {
       b.mesh.visible = !!c;
       if (!c) return;
       const hover = this.hovered === b.mesh;
-      const done = c.found === c.total;
+      const done = c.total > 0 && c.found === c.total;
       const picked = c.zone === this.chosen;
       b.draw((ctx, w, h) => {
-        ctx.fillStyle = hover ? '#8a5ab8' : picked ? '#6a3f94' : '#4a2a66';
+        ctx.fillStyle = c.locked ? '#3a2a44' : hover ? '#8a5ab8' : picked ? '#6a3f94' : '#4a2a66';
         roundRect(ctx, 4, 4, w - 8, h - 8, 30);
         ctx.fill();
         ctx.strokeStyle = hover || picked ? '#f7c95c' : 'rgba(247,201,92,0.4)';
@@ -117,16 +119,16 @@ export class MissionPanel {
         roundRect(ctx, 7, 7, w - 14, h - 14, 27);
         ctx.stroke();
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#fff8e1';
-        ctx.font = 'bold 44px system-ui, sans-serif';
-        ctx.fillText(c.title, 40, 52);
-        ctx.fillStyle = '#e8c8ff';
-        ctx.font = '28px system-ui, sans-serif';
-        ctx.fillText(c.blurb, 40, 100, w - 300);
+        ctx.fillStyle = c.locked ? '#b8a8c8' : '#fff8e1';
+        ctx.font = 'bold 40px system-ui, sans-serif';
+        ctx.fillText(c.locked ? `🔒 ${c.title}` : c.title, 40, 40);
+        ctx.fillStyle = c.locked ? '#f7c95c' : '#e8c8ff';
+        ctx.font = '26px system-ui, sans-serif';
+        ctx.fillText(c.locked ?? c.blurb, 40, 82, w - 260);
         ctx.textAlign = 'right';
         ctx.fillStyle = done ? '#7ee08a' : '#f7c95c';
-        ctx.font = 'bold 40px system-ui, sans-serif';
-        ctx.fillText(done ? `✓ ${c.found}/${c.total}` : `${c.found}/${c.total}`, w - 40, h / 2 + 2);
+        ctx.font = 'bold 38px system-ui, sans-serif';
+        ctx.fillText(c.locked ? '' : c.total === 0 ? 'New!' : done ? `✓ ${c.found}/${c.total}` : `${c.found}/${c.total}`, w - 40, h / 2 + 2);
         ctx.textAlign = 'left';
       });
     });

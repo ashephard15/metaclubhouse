@@ -16,7 +16,7 @@ import { buildArtifactModel, pedestal, roundTable, std } from './models';
 import { buildZone, PORTALS, SPAWN, WALK_AREA } from './zones';
 import { layoutPositions } from './layout';
 
-const MISSION_ORDER: ZoneId[] = ['egypt', 'nile', 'camp', 'river', 'pyramid', 'tomb'];
+const MISSION_ORDER: ZoneId[] = ['egypt', 'nile', 'camp', 'whales', 'river', 'pyramid', 'tomb'];
 /** Direction of the painted portal in the Clubhouse panorama, degrees right of straight ahead at spawn. */
 const CLUB_PORTAL_DEG = 70;
 import { InfoPanel } from './InfoPanel';
@@ -38,6 +38,8 @@ import { CanvasPlane, makeLabel, roundRect, wrapText } from './canvasText';
 import { Sfx } from './sfx';
 import { Narrator } from './narrator';
 import { KioskScreen } from './KioskScreen';
+import { RadioPanel } from './RadioPanel';
+import { WHALE_RADIO } from '../data/expedition';
 import { ExpeditionPanel, type ExpMode } from './ExpeditionPanel';
 import { DigPanel } from './DigPanel';
 import { buildHandProc, thickCutout } from './handModels';
@@ -173,6 +175,7 @@ export class Engine {
   private scale = new ScalePanel();
   private journal = new JournalPanel();
   private exp = new ExpeditionPanel();
+  private radio = new RadioPanel();
   private dig = new DigPanel();
   private shop = new ShopPanel();
   private topicPage = 0;
@@ -256,7 +259,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group, this.exp.group, this.dig.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group, this.exp.group, this.dig.group, this.radio.group);
     window.addEventListener('pagehide', () => this.claimPickups()); // never lose an earned Energy Bar
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
@@ -628,7 +631,7 @@ export class Engine {
     // Stand under the artifact, styled per zone
     const standH = a.standHeight ?? (a.zone === 'nile' ? 0.8 : 0.75);
     if (standH > 0) {
-      const style = { treehouse: [0x8e5a2b, 0.7, false], egypt: [0xc2a26a, 0.6, false], nile: [0x9a7a52, 0.6, true], camp: [0x9a7a52, 0.6, false], river: [0x7a4f2a, 0.55, false], pyramid: [0xd8c39a, 0.6, false], tomb: [0xc9a676, 0.6, false] } as const;
+      const style = { treehouse: [0x8e5a2b, 0.7, false], egypt: [0xc2a26a, 0.6, false], nile: [0x9a7a52, 0.6, true], camp: [0x9a7a52, 0.6, false], river: [0x7a4f2a, 0.55, false], pyramid: [0xd8c39a, 0.6, false], tomb: [0xc9a676, 0.6, false], whales: [0xc9a676, 0.6, false] } as const;
       const [color, width, glass] = style[a.zone];
       const stand =
         a.zone === 'treehouse' ? this.sprite('props/tree-stump.png', standH + 0.12, { billboard: true, shadow: true })
@@ -1364,14 +1367,30 @@ export class Engine {
       river: 'Sail the Nile on a wooden boat',
       pyramid: 'Learn how the Great Pyramid was built',
       tomb: "Step inside the pharaoh's secret tomb",
+      whales: 'Find whale skeletons with legs in the desert',
     };
     return MISSION_ORDER.map((z) => {
       const all = artifactsInZone(z);
-      return { zone: z, title: ZONES[z].name, blurb: blurbs[z] ?? '', found: all.filter((a) => this.state.discovered.includes(a.id)).length, total: all.length };
+      const locked = this.zoneLock(z);
+      return { zone: z, title: ZONES[z].name, blurb: blurbs[z] ?? '', found: all.filter((a) => this.state.discovered.includes(a.id)).length, total: all.length, locked };
     });
   }
 
+  /** Why a destination cannot be picked yet, if it can't. */
+  private zoneLock(z: ZoneId): string | undefined {
+    if (z === 'whales' && !this.flags.has(WHALE_RADIO)) return "Call the camp on Dr. Selim's field radio first";
+    return undefined;
+  }
+
   private chooseMission(z: ZoneId) {
+    const lock = this.zoneLock(z);
+    if (lock) {
+      this.sfx.wrong();
+      this.missions.hide(); this.mapMode = false;
+      this.say('Not yet!', 'The Valley of the Whales is far out in the desert, and the team there must know you are coming. Open Dr. Selim\'s expedition trunk in the Desert Dig Camp\'s finds tent and call them on his field radio.');
+      this.narrator.play('mission-locked-whales');
+      return;
+    }
     if (this.mapMode) {
       this.mapMode = false;
       this.missions.hide();
@@ -1395,6 +1414,7 @@ export class Engine {
     const left = artifactsInZone(z).filter((a) => !this.state.discovered.includes(a.id)).length;
     const clubLeft = artifactsInZone('treehouse').filter((a) => !this.state.discovered.includes(a.id)).length;
     const allDone = this.state.discovered.length === ARTIFACTS.length;
+    if (z === 'whales') return 'Your mission: step into the Time Portal to travel to the Valley of the Whales. Meet Dr. Nour, explore the excavation and the fossil cliff, and find out how whales once had legs! When you are done, head back through the portal to come home to the Clubhouse.';
     if (allDone) return 'Every mission is complete. You are a Master Time Explorer! Step into the Time Portal any time to visit Ancient Egypt again.';
     return `Your mission: step into the Time Portal to travel to ${ZONES[z === 'tomb' ? 'pyramid' : z].name}${z === 'tomb' ? ', then go through the doorway into the Pharaoh\'s Tomb' : ''}. Find the ${left} glowing artifact${left === 1 ? '' : 's'} still waiting there and answer each question to fill your backpack. When you are done, head back through the portal to come home to the Clubhouse.` +
       (clubLeft ? ` Before you go, check the explorer tools on this table: ${clubLeft} still to collect!` : '');
@@ -1594,8 +1614,8 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.exp.interactiveMeshes, ...this.dig.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
-    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen && !this.journal.isOpen && !this.exp.isOpen && !this.dig.isOpen) {
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.exp.interactiveMeshes, ...this.dig.interactiveMeshes, ...this.radio.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen && !this.journal.isOpen && !this.exp.isOpen && !this.dig.isOpen && !this.radio.isOpen) {
       t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible), ...this.mysteryNodes);
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
@@ -1678,8 +1698,14 @@ export class Engine {
       if (this.dig.click(hit.object, hit.point) === 'close') { this.sfx.click(); this.dig.hide(); this.setState({ inspecting: null }); }
       return;
     }
+    if (hit.kind === 'panel' && hit.object.userData.radioAction) {
+      if (this.radio.click(hit.object, hit.point) === 'close') { this.sfx.click(); this.radio.hide(); this.setState({ inspecting: null }); }
+      return;
+    }
     if (hit.kind === 'panel' && hit.object.userData.expAction) {
-      if (this.exp.click(hit.object, hit.point) === 'close') this.closeExp();
+      const r = this.exp.click(hit.object, hit.point);
+      if (r === 'radio') { this.openRadio(); return; }
+      if (r === 'close') this.closeExp();
       return;
     }
     if (hit.kind === 'panel' && hit.object.userData.scaleAction) { this.scaleAction(hit.object); return; }
@@ -2658,6 +2684,24 @@ export class Engine {
     this.setState({ inspecting: this.state.inspecting?.startsWith('talk:') ? this.state.inspecting : `exp:${mode}` });
   }
 
+  /** Dr. Selim's field radio, opened from his trunk: tune in and call the whale camp. */
+  private openRadio() {
+    const { pos, dir } = this.headPose();
+    const fwd = dir.clone().setY(0).normalize();
+    const at = pos.clone().addScaledVector(fwd, 1.25);
+    at.y = pos.y - 0.08;
+    this.exp.hide();
+    this.sfx.click();
+    const nour = CHARACTERS.find((c) => c.id === 'nour')!;
+    this.radio.onBack = () => { this.radio.hide(); this.openExp('trunk'); };
+    this.radio.onCall = () => {
+      this.speakAs(nour, 'radio', nour.lines!.radio);
+      if (this.learn(WHALE_RADIO)) this.sfx.fanfare();
+    };
+    this.radio.open(this.flags.has(WHALE_RADIO), nour.lines!.radio, at, fwd);
+    this.setState({ inspecting: 'radio' });
+  }
+
   private expRewards: { deben?: number; energyBars?: number }[] = [];
   private trunkNews = false;
   private closeExp() {
@@ -2666,7 +2710,7 @@ export class Engine {
     this.exp.hide();
     if (this.trunkNews) {
       this.trunkNews = false;
-      this.say('Map to the Valley of the Whales!', 'Inside Dr. Selim\'s trunk: canteens, a field radio, permits and his expedition map. A red X marks Wadi Al-Hitan, the "Valley of the Whales", where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. It will be your next expedition! Ask Dr. Hassan about it.');
+      this.say('Map to the Valley of the Whales!', 'Inside Dr. Selim\'s trunk: canteens, a field radio, permits and his expedition map. A red X marks Wadi Al-Hitan, the "Valley of the Whales", where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. Try his field radio to call the team!');
       this.narrator.play('trunk-open');
     }
     const due = this.expRewards.splice(0);
@@ -3392,6 +3436,7 @@ export class Engine {
     this.journal.hide();
     this.exp.hide();
     this.dig.hide();
+    this.radio.hide();
     this.stopVoice();
     this.phone.hide();
     this.tablet.hide();
@@ -3580,10 +3625,11 @@ export class Engine {
       lm.color.set(hit && hit.kind !== 'floor' ? 0x7ee08a : 0xf7c95c);
       c.reticle.visible = hit?.kind === 'floor' && !this.panel.isOpen && !this.backpack.isOpen;
       if (hit?.kind === 'floor') c.reticle.position.copy(hit.point).setY(0.01);
-      if (hit?.kind === 'panel') { panelHovers.push(hit.object); if (!expHover && (hit.object.userData.expAction || hit.object.userData.digAction)) expHover = hit; }
+      if (hit?.kind === 'panel') { panelHovers.push(hit.object); if (!expHover && (hit.object.userData.expAction || hit.object.userData.digAction || hit.object.userData.radioAction)) expHover = hit; }
     }
     this.exp.setHover(expHover?.object ?? null, expHover?.point ?? null);
     this.dig.setHover(expHover?.object ?? null, expHover?.point ?? null);
+    this.radio.setHover(expHover?.object ?? null, expHover?.point ?? null);
     this.panel.setHovered(panelHovers[0] ?? null);
     this.backpack.setHovered(panelHovers[0] ?? null);
     this.missions.setHovered(panelHovers[0] ?? null);
@@ -3704,6 +3750,7 @@ export class Engine {
     this.journal.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.exp.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
     this.dig.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
+    this.radio.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
     this.shop.setHovered(hit?.kind === 'panel' ? hit.object : null);
     for (const p of this.pickups) p.setHovered(hit?.kind === 'panel' && p.plane.mesh === hit.object);
     // what glows: the thing pointed at (all of the Time Portal's pieces glow together)
@@ -3760,6 +3807,7 @@ export class Engine {
     this.scale.update(dt);
     this.exp.update(dt);
     this.dig.update(dt);
+    this.radio.update(dt);
     // tape measure over the dig grid: follow the pointer
     if (this.measureOverlay) {
       let hp: THREE.Vector3 | null = null;
@@ -3773,6 +3821,11 @@ export class Engine {
     if (this.dig.isOpen) {
       if (!this.renderer.xr.isPresenting && this.dragging && this.desktopHover?.kind === 'panel' && this.desktopHover.object === this.dig.canvasMesh) this.dig.scrub(this.desktopHover.point, dt);
       for (const c of this.controllers) if (c.held && c.hovered?.kind === 'panel' && c.hovered.object === this.dig.canvasMesh) this.dig.scrub(c.hovered.point, dt);
+    }
+    // the radio's knobs follow the pointer while the button or trigger is held
+    if (this.radio.isOpen) {
+      if (!this.renderer.xr.isPresenting && this.dragging && this.desktopHover?.kind === 'panel' && this.desktopHover.object === this.radio.canvasMesh) this.radio.scrub(this.desktopHover.point);
+      for (const c of this.controllers) if (c.held && c.hovered?.kind === 'panel' && c.hovered.object === this.radio.canvasMesh) this.radio.scrub(c.hovered.point);
     }
     this.updatePickups(dt);
     this.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.12, 1));
@@ -3804,7 +3857,7 @@ export class Engine {
       const inXR = this.renderer.xr.isPresenting;
       const anchor: THREE.Object3D = inXR ? (this.hands().right?.grip ?? this.camera) : this.camera;
       this.tools.updateItem(t, anchor, inXR);
-      const panelOpen = this.panel.isOpen || this.puzzle.isOpen || this.dialogue.isOpen || this.missions.isOpen || this.phone.isOpen || this.tablet.isOpen || this.backpack.isOpen || this.exp.isOpen;
+      const panelOpen = this.panel.isOpen || this.puzzle.isOpen || this.dialogue.isOpen || this.missions.isOpen || this.phone.isOpen || this.tablet.isOpen || this.backpack.isOpen || this.exp.isOpen || this.radio.isOpen;
       this.tools.itemHolder.visible = inXR || !panelOpen;
     }
 

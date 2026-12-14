@@ -1,4 +1,4 @@
-export type ZoneId = 'treehouse' | 'egypt' | 'nile' | 'camp' | 'river' | 'pyramid' | 'tomb';
+export type ZoneId = 'treehouse' | 'egypt' | 'nile' | 'camp' | 'river' | 'pyramid' | 'tomb' | 'whales';
 
 export type ArtifactShape =
   | 'compass' | 'map' | 'lantern' | 'journal'
@@ -150,6 +150,14 @@ export const ZONES: Record<ZoneId, Zone> = {
     fog: 0xf2dcae,
     panorama: 'panoramas/great_pyramid_360.png',
     panoramaYaw: 0,
+  },
+  whales: {
+    id: 'whales',
+    name: 'Valley of the Whales',
+    subtitle: 'Wadi Al-Hitan, Egypt: fossils 40 million years old',
+    sky: 0x8fc8ee,
+    ground: 0xe0b66a,
+    fog: 0xf2d6a0,
   },
   tomb: {
     id: 'tomb',

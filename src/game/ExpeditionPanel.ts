@@ -120,11 +120,12 @@ export class ExpeditionPanel {
   }
 
   /** Returns 'close' when the ✕ (or a closing button) was pressed. */
-  click(obj: THREE.Object3D, point: THREE.Vector3): 'close' | null {
+  click(obj: THREE.Object3D, point: THREE.Vector3): 'close' | 'radio' | null {
     if (obj === this.x.mesh) return 'close';
     const [x, y] = this.px(point);
     const id = this.regions.find((r) => inside(r.r, x, y))?.id;
     if (!id) return null;
+    if (id === 'radio') { this.onSound?.('click'); return 'radio'; }
     if (id === 'takemap') { this.st.solved.add('trunk'); this.onSound?.('good'); this.onSolved?.('trunk'); return 'close'; }
     if (id === 'take') { this.st.solved.add('key'); this.onSound?.('good'); this.onSolved?.('key'); return 'close'; }
     if (id === 'done') return 'close';
@@ -459,20 +460,23 @@ export class ExpeditionPanel {
     ctx.fillStyle = '#5a1c1c'; roundRect(ctx, 100, 160, 1400, 660, 18); ctx.fill();
     for (const [x, y] of [[80, 140], [1500, 140], [80, 830], [1500, 830]]) { ctx.fillStyle = '#c9a441'; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill(); }
     const taken = this.st.solved.has('trunk');
-    // supplies around the map
-    ctx.fillStyle = '#3f5a3a'; roundRect(ctx, 140, 560, 220, 220, 30); ctx.fill(); // canteen
-    ctx.fillStyle = '#c9a441'; ctx.fillRect(230, 530, 40, 40);
-    ctx.fillStyle = '#e8d6b0'; ctx.font = `bold 24px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText('canteen', 250, 680);
-    ctx.fillStyle = '#2a2a2a'; roundRect(ctx, 1240, 520, 220, 260, 20); ctx.fill(); // field radio
-    ctx.fillStyle = '#8a8a8a'; ctx.fillRect(1330, 430, 10, 100);
-    ctx.fillStyle = '#e8d6b0'; ctx.fillText('field radio', 1350, 680);
-    ctx.fillStyle = '#d9c8a0'; for (let i = 0; i < 3; i++) { roundRect(ctx, 150 + i * 30, 200 + i * 20, 200, 280, 8); ctx.fill(); }
-    ctx.fillStyle = INK; ctx.font = `26px ${HAND}`; ctx.fillText('Permits', 260, 360);
+    // supplies around the map: Dr. Selim's canteen, the permits and his field radio
+    ctx.fillStyle = '#d9c8a0'; for (let i = 0; i < 3; i++) { roundRect(ctx, 140 + i * 26, 190 + i * 16, 190, 220, 8); ctx.fill(); }
+    ctx.fillStyle = INK; ctx.font = `26px ${HAND}`; ctx.textAlign = 'center'; ctx.fillText('Permits', 260, 320);
+    this.fit(ctx, 'props/canteen.png', 140, 470, 240, 340);
+    {
+      const hov = this.reg([1150, 200, 360, 600], 'radio');
+      if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; }
+      this.fit(ctx, 'props/radio-base.png', 1150, 230, 360, 420);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = hov ? '#ffe9a8' : '#e8d6b0'; ctx.font = `bold 26px ${SANS}`;
+      ctx.fillText('📻 Field radio', 1345, 690); ctx.font = `22px ${SANS}`; ctx.fillText('Click to use it', 1345, 722);
+    }
     ctx.textAlign = 'left';
     if (!taken) {
-      const hov = this.reg([400, 170, 800, 560], 'takemap');
+      const hov = this.reg([380, 170, 750, 540], 'takemap');
       if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; }
-      this.fit(ctx, 'cutouts/whale-map.png', 410, 180, 780, 540);
+      this.fit(ctx, 'cutouts/whale-map.png', 390, 180, 730, 520);
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 30px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText('👆 Click the map to take it', 800, 790); ctx.textAlign = 'left';
       this.button(ctx, [560, 880, 480, 84], 'Take the map', 'takemap', '#6aa85a');

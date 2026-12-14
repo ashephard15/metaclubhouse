@@ -22,9 +22,10 @@ for (const p of INFO_POINTS) {
   if (p.kind === 'jar') continue;
   lines[`info-${p.id}`] = `${p.title} ${p.body}`;
 }
-const order = ['egypt', 'nile', 'camp', 'river', 'pyramid', 'tomb'];
+const order = ['egypt', 'nile', 'camp', 'whales', 'river', 'pyramid', 'tomb'];
 for (const z of order) {
   const place = z === 'tomb' ? `the Great Pyramid, then go through the glowing portal into the Pharaoh's Tomb` : ZONES[z].name;
+  if (z === 'whales') { lines['mission-whales'] = "Here's your mission, Time Explorer! Step into the Time Portal to travel to the Valley of the Whales. Meet Doctor Nour, explore the excavation and the fossil cliff, and find out how whales once had legs! When you're done, head back through the portal to come home to the Clubhouse."; continue; }
   lines[`mission-${z}`] = `Here's your mission, Time Explorer! Step into the Time Portal to travel to ${place}. Find the glowing artifacts waiting there, and answer each question to fill your backpack. When you're done, head back through the portal to come home to the Clubhouse. You can do it!`;
 }
 const mout = join(dir, 'mystery.mjs');
@@ -61,7 +62,8 @@ lines['hint-lantern-find'] = "It's too dark in here! Go back to the Clubhouse an
 lines['already'] = "You already found this one! Great memory, explorer!";
 // Expedition key -> Dr. Selim's trunk at the dig camp -> the Valley of the Whales
 lines['exp-celebrate'] = "You solved the Mystery of the Missing Expedition Key! The golden key and your three badges are in your backpack. The key opens Doctor Selim's locked expedition trunk at the Desert Dig Camp, in the finds tent. Travel there from the mission jar to see what is inside!";
+lines['mission-locked-whales'] = "Not yet! The Valley of the Whales is far out in the desert, and the team there must know you are coming. Open Doctor Selim's expedition trunk in the Desert Dig Camp's finds tent and call them on his field radio.";
 lines['trunk-locked'] = 'A heavy steel trunk stamped: Property of Doctor Selim, Nile Museum. It is locked tight. Doctor Hassan might know who has the key.';
-lines['trunk-open'] = "Inside Doctor Selim's trunk: canteens, a field radio, permits and his expedition map. A red X marks Wadi Al-Hitan, the Valley of the Whales, where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. It will be your next expedition! Ask Doctor Hassan about it.";
+lines['trunk-open'] = "Inside Doctor Selim's trunk: canteens, a field radio, permits and his expedition map. A red X marks Wadi Al-Hitan, the Valley of the Whales, where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. Try his field radio to call the team!";
 writeFileSync('scripts/voice/lines.json', JSON.stringify(lines, null, 2));
 console.log(Object.keys(lines).length, 'lines');
