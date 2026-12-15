@@ -404,5 +404,18 @@
  "c-tape-4": "afabe46f133ce4256fc5cf0a67d9c2897f25bc80",
  "c-tape-5": "63407445e6cbc80fdf3db3a0faee9090516139c5",
  "c-player-girl-thought-case-tape": "2d4a995e6e14d53eadb5a80eb82da3a9bea1999e|p1.13",
- "c-player-boy-thought-case-tape": "7f6179c0a3245ca5e3bb2618c12213f99c4afb7a|p1.2"
+ "c-player-boy-thought-case-tape": "7f6179c0a3245ca5e3bb2618c12213f99c4afb7a|p1.2",
+ "c-phone-malik-greet": "583763ced846d3ad8c6f93c1a2a682434bfdede3|p1.15",
+ "c-phone-malik-bye": "a6d6d1fb0f1909797d2fd379abc6240b0e93779a|p1.15",
+ "c-phone-malik-tell-start": "c0ac38ee4c191ab2daa4159936790b8db73faa87|p1.15",
+ "c-phone-malik-tell-market": "214d7753049e3021a21bb3e0841aeeb31f4c21fd|p1.15",
+ "c-phone-malik-tell-museum": "ae952ae4f216aff756dd1bf28df6cddb350559f6|p1.15",
+ "c-phone-malik-tell-camp": "10892c14d40c7fb5905fb4acddf8cce1cb75d3ca|p1.15",
+ "c-phone-malik-tell-radio": "4f67cb1283188fe0c6d51cedfc8c59de0341d2cf|p1.15",
+ "c-phone-malik-tell-whales": "1c9c9be7f3a8abd088a0008cb7340392d7f41397|p1.15",
+ "c-phone-malik-tell-river": "45961c754d70863cbee2037b9ca4350a7505b9c7|p1.15",
+ "c-phone-malik-tell-pyramid": "553f2769c0afad94e257bea632b5223fb8ea6818|p1.15",
+ "c-phone-malik-tell-case": "4cb6d3ae07f83d991ffb9bc473e25edb64e722ea|p1.15",
+ "c-phone-malik-tell-tomb": "f058c02f05fc6771fa6104fb2aefeb55d18d924d|p1.15",
+ "c-phone-malik-stuck": "982ba58b98ec320335c516136cdb6e6ccfbc1b4b|p1.15"
 }

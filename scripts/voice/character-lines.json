@@ -1847,6 +1847,97 @@
   "character": "Bella (Best Friend, phone)",
   "text": "Don't give up! Every explorer gets stuck sometimes. Ask the people around you for a hint, or call Grandpa Leo. He knows everything about digs!"
  },
+ "c-phone-malik-greet": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "Hey, it is Malik! Where are you right now? Tell me everything!",
+  "pitch": 1.15
+ },
+ "c-phone-malik-bye": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "Later! Be careful out there, okay?",
+  "pitch": 1.15
+ },
+ "c-phone-malik-tell-start": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "That is so exciting! Call me when you find your first treasure!",
+  "pitch": 1.15
+ },
+ "c-phone-malik-tell-market": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "You can read hieroglyphs now? You have to write my name in them!",
+  "pitch": 1.15
+ },
+ "c-phone-malik-tell-museum": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "You cracked a secret code? That is amazing!",
+  "pitch": 1.15
+ },
+ "c-phone-malik-tell-camp": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "You got to dig in the desert? I am so jealous!",
+  "pitch": 1.15
+ },
+ "c-phone-malik-tell-radio": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "Over and out! That is so cool!",
+  "pitch": 1.15
+ },
+ "c-phone-malik-tell-whales": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "A whale with legs? No way! Send me a picture!",
+  "pitch": 1.15
+ },
+ "c-phone-malik-tell-river": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "A boat ride on the Nile? Did you see any crocodiles?",
+  "pitch": 1.15
+ },
+ "c-phone-malik-tell-pyramid": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "You were at the pyramids? That is the best thing ever!",
+  "pitch": 1.15
+ },
+ "c-phone-malik-tell-case": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "You caught a real thief? You are like a famous detective!",
+  "pitch": 1.15
+ },
+ "c-phone-malik-tell-tomb": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "That is spooky and awesome at the same time!",
+  "pitch": 1.15
+ },
+ "c-phone-malik-stuck": {
+  "voice": "am_echo",
+  "speed": 1,
+  "character": "Malik (Best Friend, phone)",
+  "text": "Don't give up! Every explorer gets stuck sometimes. Ask the people around you for a hint, or call Grandpa Leo. He knows everything about digs!",
+  "pitch": 1.15
+ },
  "c-tape-0": {
   "voice": "bm_daniel",
   "speed": 1,

@@ -14,7 +14,19 @@ export interface DeviceContent {
   /** Label for the bottom button (Back, or Hang up on a call). */
   backLabel?: string;
   footer?: string;
+  /** A painted screen (assets path) drawn over the whole phone; rows become its painted cards (ART_ROWS). */
+  art?: string;
+  /** With art: the small "who am I" label under the phone icon (the last row). */
+  me?: string;
 }
+
+/** On the painted Contacts screen (930×1650 art drawn at 620×1100): the 4 contact cards, then the phone icon (Me). */
+const ART_K = 620 / 941;
+const ART_ROWS: [number, number, number, number][] = [
+  ...[527, 787, 1047, 1307].map((cy) => [40, cy - 112, 895, cy + 112] as [number, number, number, number]),
+  [36, 44, 176, 230],
+];
+const ART_CLOSE: [number, number] = [851, 96];
 export type DeviceAction = { type: 'tab'; index: number } | { type: 'row'; index: number } | { type: 'back' } | { type: 'close' } | { type: 'none' };
 
 const ROWS = 6;
@@ -33,6 +45,9 @@ export class DevicePanel {
   private close: CanvasPlane;
   private content: DeviceContent = { title: '' };
   private photos = new Map<string, HTMLImageElement>();
+  private rowHome: THREE.Vector3[] = [];
+  private closeHome = new THREE.Vector3();
+  private rowSize = { w: 1, h: 1 };
   private hovered: THREE.Object3D | null = null;
   private W: number;
   private H: number;
@@ -69,6 +84,9 @@ export class DevicePanel {
     this.close = new CanvasPlane(110, 110, 110 * k);
     this.close.mesh.userData.deviceAction = { type: 'close' };
     at(this.W - left - 30, 95, this.close);
+    this.rowHome = this.rows.map((r) => r.mesh.position.clone());
+    this.rowSize = { w: inner, h: rowH - 10 };
+    this.closeHome = this.close.mesh.position.clone();
     this.group.visible = false;
     this.group.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
@@ -105,6 +123,56 @@ export class DevicePanel {
     if (this.group.visible) this.redraw();
   }
 
+  /** Rows and the close button sit on the painted cards when the art is shown, else back in the list. */
+  private layoutArt(on: boolean) {
+    const k = this.M / this.W;
+    this.rows.forEach((r, i) => {
+      const b = ART_ROWS[i];
+      if (on && b) {
+        const x0 = b[0] * ART_K, y0 = b[1] * ART_K, x1 = b[2] * ART_K, y1 = b[3] * ART_K;
+        r.mesh.position.set(((x0 + x1) / 2 - this.W / 2) * k, (this.H / 2 - (y0 + y1) / 2) * k, 0.004);
+        r.mesh.scale.set((x1 - x0) / this.rowSize.w, (y1 - y0) / this.rowSize.h, 1);
+      } else { r.mesh.position.copy(this.rowHome[i]); r.mesh.scale.set(1, 1, 1); }
+    });
+    if (on) this.close.mesh.position.set((ART_CLOSE[0] * ART_K - this.W / 2) * k, (this.H / 2 - ART_CLOSE[1] * ART_K) * k, 0.004);
+    else this.close.mesh.position.copy(this.closeHome);
+  }
+
+  private redrawArt(art: HTMLImageElement, c: DeviceContent) {
+    this.frame.draw((ctx, w, h) => {
+      ctx.save(); roundRect(ctx, 0, 0, w, h, 60); ctx.clip();
+      ctx.drawImage(art, 0, 0, w, h);
+      ctx.restore();
+      // a little name tag under the phone icon: tap it to change who you are
+      if (c.me) {
+        const x = 106 * ART_K, y = 205 * ART_K;
+        ctx.font = 'bold 22px system-ui, sans-serif';
+        const tw = ctx.measureText(c.me).width + 28;
+        ctx.fillStyle = 'rgba(60,20,70,0.85)'; roundRect(ctx, x - tw / 2, y - 17, tw, 34, 17); ctx.fill();
+        ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#fff3c4'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.me, x, y + 1);
+      }
+    });
+    this.tabs.forEach((t) => { t.mesh.visible = false; });
+    this.back.mesh.visible = false;
+    // the cards are painted: the hit areas only glow when pointed at
+    this.rows.forEach((r, i) => {
+      r.mesh.visible = !!c.rows?.[i] && i < ART_ROWS.length; // 4 contact cards, then Me
+      const hov = this.hovered === r.mesh;
+      r.draw((ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        if (!hov) return;
+        ctx.strokeStyle = 'rgba(255,226,120,0.95)'; ctx.lineWidth = 8; roundRect(ctx, 6, 6, w - 12, h - 12, 40); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,230,150,0.16)'; ctx.fill();
+      });
+    });
+    const hc = this.hovered === this.close.mesh;
+    this.close.draw((ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      if (hc) { ctx.strokeStyle = 'rgba(255,226,120,0.95)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 - 6, 0, Math.PI * 2); ctx.stroke(); }
+    });
+  }
+
   private photo(name: string): HTMLImageElement | null {
     let im = this.photos.get(name);
     if (!im) { im = new Image(); im.onload = () => this.group.visible && this.redraw(); im.onerror = () => { /* no picture yet: the emoji shows */ }; im.src = `${import.meta.env.BASE_URL}assets/${name}`; this.photos.set(name, im); }
@@ -114,6 +182,9 @@ export class DevicePanel {
   private redraw() {
     const c = this.content;
     const phone = this.kind === 'phone';
+    const art = c.art && !c.detail && !c.call ? this.photo(c.art) : null;
+    this.layoutArt(!!art);
+    if (art) { this.redrawArt(art, c); return; }
     this.frame.draw((ctx, w, h) => {
       // device body
       ctx.fillStyle = phone ? '#2b2350' : '#3a2a1a';
@@ -149,7 +220,7 @@ export class DevicePanel {
         const cx = w / 2, cy = 225, R = 95;
         ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#4a3a8a'; ctx.fill(); ctx.clip();
         const im = k.photo ? this.photo(k.photo) : null;
-        if (im) { const s = (R * 2) / Math.min(im.width, im.height * 0.75); ctx.drawImage(im, cx - (im.width * s) / 2, cy - R, im.width * s, im.height * s); }
+        if (im) { const s = (R * 2) / Math.min(im.width, im.height); ctx.drawImage(im, cx - (im.width * s) / 2, cy - (im.height * s) / 2, im.width * s, im.height * s); }
         else { ctx.font = '120px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(k.icon, cx, cy + 8); }
         ctx.restore();
         ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();

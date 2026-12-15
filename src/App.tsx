@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ADVENTURE, SERIES } from './data/adventure';
 import { Backpack, Compass, Gamepad2, MousePointerClick, RotateCcw, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import VRSceneCanvas from './components/VRSceneCanvas';
 import type { Engine, GameState } from './game/Engine';
@@ -44,8 +45,9 @@ export default function App() {
           <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 transition-opacity ${state.inspecting || state.zone === 'treehouse' ? 'invisible opacity-0' : ''}`}>
             <div className="pointer-events-auto rounded-2xl bg-stone-950/75 px-5 py-3 shadow-xl backdrop-blur">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-400">
-                <Compass size={14} /> Time Explorers VR
+                <Compass size={14} /> {SERIES}
               </div>
+              <div className="text-xs font-semibold text-amber-200/80">{ADVENTURE.title}</div>
               <div className="text-xl font-bold">{ZONES[state.zone].name}</div>
               <div className="text-sm text-amber-100/70">{ZONES[state.zone].subtitle}</div>
               <div className="mt-2 flex items-center gap-3 text-sm">

@@ -55,22 +55,23 @@ export const PLAYER_PHONE: Record<string, string> = {
 };
 
 /** Big moments the player can tell friends about (the latest one is told). */
-export type Milestone = { id: string; done: Cond | null; tell: string; leo: string; bella: string };
+export type Milestone = { id: string; done: Cond | null; tell: string; leo: string; friend: string };
 export const MILESTONES: Milestone[] = [
-  { id: 'start', done: null, tell: 'I just started my adventure in the Clubhouse!', leo: 'Every great explorer starts somewhere. Look carefully, and ask lots of questions!', bella: 'That is so exciting! Call me when you find your first treasure!' },
-  { id: 'market', done: { artifacts: ['golden-scarab', 'papyrus-scroll', 'bastet-statue', 'hieroglyphic-tablet'] }, tell: 'I explored an ancient Egyptian market, and I learned to read hieroglyphs!', leo: 'Hieroglyphs! When I read my first cartouche, I got goosebumps. Well done!', bella: 'You can read hieroglyphs now? You have to write my name in them!' },
-  { id: 'museum', done: { flag: 'exp-open' }, tell: 'I solved the mystery of the missing expedition key at the fossil museum!', leo: 'Clues, codes and fossils. You are a real detective, and Dr. Selim must be so grateful.', bella: 'You cracked a secret code? That is amazing!' },
-  { id: 'camp', done: { flag: 'dig-hunt' }, tell: 'I dug up fossils at a real dig camp, and found buried treasures by measuring!', leo: 'Recording exactly where every find lies is the mark of a true archaeologist. I am proud of you.', bella: 'You got to dig in the desert? I am so jealous!' },
-  { id: 'radio', done: { flag: 'whale-radio' }, tell: 'I tuned an old field radio and called a camp out in the desert!', leo: 'A field radio! On my expeditions, the radio was our lifeline to the rest of the world.', bella: 'Over and out! That is so cool!' },
-  { id: 'whales', done: { flags: ['whale-measured', 'whale-photos', 'whale-layers', 'whale-timeline'] }, tell: 'I measured a whale with legs in the Valley of the Whales!', leo: 'Wadi Al-Hitan! One of the most amazing fossil places on Earth. What a find!', bella: 'A whale with legs? No way! Send me a picture!' },
-  { id: 'river', done: { artifacts: ['steering-oar', 'nilometer', 'shaduf', 'papyrus-reeds', 'fishing-net'] }, tell: 'I sailed on an ancient boat down the Nile, and I saw a nilometer!', leo: 'The Nile was the heart of Egypt. Every flood brought rich mud for the farms.', bella: 'A boat ride on the Nile? Did you see any crocodiles?' },
-  { id: 'pyramid', done: { artifacts: ['limestone-block', 'copper-chisel', 'cubit-rod', 'casing-stone', 'pyramidion'] }, tell: 'I helped the builders at the Great Pyramid!', leo: 'More than two million stone blocks, all moved without modern machines. Incredible, isn\'t it?', bella: 'You were at the pyramids? That is the best thing ever!' },
-  { id: 'case', done: { flag: 'case-closed' }, tell: 'I caught a fossil thief! It was Dr. Hassan, and all the fossils are going back to the valley.', leo: 'A real detective! Protecting fossils protects history for everyone. I am so proud of you.', bella: 'You caught a real thief? You are like a famous detective!' },
-  { id: 'tomb', done: { flag: 'tomb-open' }, tell: "I opened a pharaoh's golden sarcophagus by writing his name in hieroglyphs!", leo: 'Ramesses! You have done what archaeologists dream of. Bravo, explorer!', bella: 'That is spooky and awesome at the same time!' },
+  { id: 'start', done: null, tell: 'I just started my adventure in the Clubhouse!', leo: 'Every great explorer starts somewhere. Look carefully, and ask lots of questions!', friend: 'That is so exciting! Call me when you find your first treasure!' },
+  { id: 'market', done: { artifacts: ['golden-scarab', 'papyrus-scroll', 'bastet-statue', 'hieroglyphic-tablet'] }, tell: 'I explored an ancient Egyptian market, and I learned to read hieroglyphs!', leo: 'Hieroglyphs! When I read my first cartouche, I got goosebumps. Well done!', friend: 'You can read hieroglyphs now? You have to write my name in them!' },
+  { id: 'museum', done: { flag: 'exp-open' }, tell: 'I solved the mystery of the missing expedition key at the fossil museum!', leo: 'Clues, codes and fossils. You are a real detective, and Dr. Selim must be so grateful.', friend: 'You cracked a secret code? That is amazing!' },
+  { id: 'camp', done: { flag: 'dig-hunt' }, tell: 'I dug up fossils at a real dig camp, and found buried treasures by measuring!', leo: 'Recording exactly where every find lies is the mark of a true archaeologist. I am proud of you.', friend: 'You got to dig in the desert? I am so jealous!' },
+  { id: 'radio', done: { flag: 'whale-radio' }, tell: 'I tuned an old field radio and called a camp out in the desert!', leo: 'A field radio! On my expeditions, the radio was our lifeline to the rest of the world.', friend: 'Over and out! That is so cool!' },
+  { id: 'whales', done: { flags: ['whale-measured', 'whale-photos', 'whale-layers', 'whale-timeline'] }, tell: 'I measured a whale with legs in the Valley of the Whales!', leo: 'Wadi Al-Hitan! One of the most amazing fossil places on Earth. What a find!', friend: 'A whale with legs? No way! Send me a picture!' },
+  { id: 'river', done: { artifacts: ['steering-oar', 'nilometer', 'shaduf', 'papyrus-reeds', 'fishing-net'] }, tell: 'I sailed on an ancient boat down the Nile, and I saw a nilometer!', leo: 'The Nile was the heart of Egypt. Every flood brought rich mud for the farms.', friend: 'A boat ride on the Nile? Did you see any crocodiles?' },
+  { id: 'pyramid', done: { artifacts: ['limestone-block', 'copper-chisel', 'cubit-rod', 'casing-stone', 'pyramidion'] }, tell: 'I helped the builders at the Great Pyramid!', leo: 'More than two million stone blocks, all moved without modern machines. Incredible, isn\'t it?', friend: 'You were at the pyramids? That is the best thing ever!' },
+  { id: 'case', done: { flag: 'case-closed' }, tell: 'I caught a fossil thief! It was Dr. Hassan, and all the fossils are going back to the valley.', leo: 'A real detective! Protecting fossils protects history for everyone. I am so proud of you.', friend: 'You caught a real thief? You are like a famous detective!' },
+  { id: 'tomb', done: { flag: 'tomb-open' }, tell: "I opened a pharaoh's golden sarcophagus by writing his name in hieroglyphs!", leo: 'Ramesses! You have done what archaeologists dream of. Bravo, explorer!', friend: 'That is spooky and awesome at the same time!' },
 ];
 
-export type ContactId = 'leo' | 'ada' | 'rivera' | 'bella';
-export type Contact = { id: ContactId; name: string; role: string; icon: string; photo: string; voice: string; greet: string; bye: string; can: ('hint' | 'tell' | 'science' | 'math' | 'stuck')[] };
+export type ContactId = 'leo' | 'ada' | 'rivera' | 'bella' | 'malik';
+/** friend: the best friend (Bella when you play as a girl, Malik as a boy). pitch: a younger-sounding voice. */
+export type Contact = { id: ContactId; name: string; role: string; icon: string; photo: string; voice: string; pitch?: number; friend?: Gender; greet: string; bye: string; can: ('hint' | 'tell' | 'science' | 'math' | 'stuck')[] };
 export const CONTACTS: Contact[] = [
   { id: 'leo', name: 'Grandpa Leo', role: 'Archaeologist', icon: '👴', photo: 'contacts/leo.png', voice: 'bm_lewis',
     greet: 'Hello, my favorite explorer! It is Grandpa Leo. How is the adventure going?', bye: 'Keep your eyes open and your notebook handy. Talk soon!', can: ['hint', 'tell'] },
@@ -78,11 +79,19 @@ export const CONTACTS: Contact[] = [
     greet: 'Dr. Ada here, in the lab! Ready for some science?', bye: 'Stay curious! Call me anytime.', can: ['science'] },
   { id: 'rivera', name: 'Ms. Rivera', role: 'Math Teacher', icon: '👩‍🏫', photo: 'contacts/rivera.png', voice: 'af_jessica',
     greet: 'Hi, it is Ms. Rivera! Let us find the math in your adventure.', bye: 'Great thinking today. Bye for now!', can: ['math'] },
-  { id: 'bella', name: 'Bella', role: 'Best Friend', icon: '👧', photo: 'contacts/bella.png', voice: 'af_bella',
+  { id: 'bella', name: 'Bella', role: 'Best Friend', icon: '👧', photo: 'contacts/bella.png', voice: 'af_bella', friend: 'girl',
     greet: 'Hey, it is Bella! Where are you right now? Tell me everything!', bye: 'Bye! Be careful out there, okay?', can: ['tell', 'stuck'] },
+  { id: 'malik', name: 'Malik', role: 'Best Friend', icon: '👦', photo: 'contacts/malik.png', voice: 'am_echo', pitch: 1.15, friend: 'boy',
+    greet: 'Hey, it is Malik! Where are you right now? Tell me everything!', bye: 'Later! Be careful out there, okay?', can: ['tell', 'stuck'] },
 ];
 
-export const BELLA_STUCK = "Don't give up! Every explorer gets stuck sometimes. Ask the people around you for a hint, or call Grandpa Leo. He knows everything about digs!";
+/** The phone's contacts: everyone, with the best friend that goes with the explorer. */
+export const contactsFor = (g: Gender | undefined) => CONTACTS.filter((c) => !c.friend || c.friend === (g ?? 'girl'));
+
+/** The painted Contacts screen for each explorer. */
+export const CONTACTS_ART: Record<Gender, string> = { girl: 'phone/contacts-girl.webp', boy: 'phone/contacts-boy.webp' };
+
+export const FRIEND_STUCK = "Don't give up! Every explorer gets stuck sometimes. Ask the people around you for a hint, or call Grandpa Leo. He knows everything about digs!";
 
 /** Dr. Ada: the science of each place. */
 export const ZONE_SCIENCE: Record<ZoneId, string> = {

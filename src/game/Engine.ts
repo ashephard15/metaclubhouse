@@ -41,9 +41,10 @@ import { KioskScreen } from './KioskScreen';
 import { RadioPanel } from './RadioPanel';
 import { WhalePanel } from './WhalePanel';
 import { CasePanel, type CaseMode } from './CasePanel';
+import { ADVENTURE, SERIES } from '../data/adventure';
 import { CASE, CASE_BADGE, CASE_LINES, EVIDENCE, EVIDENCE_ITEM, DENIALS as DENIALS_TEXT, type EvidenceId } from '../data/case';
 import { HINTS_ALL, HINT_DONE, type Cond, type Hint } from '../data/hints';
-import { type Gender, PLAYER_NAME, THOUGHTS, PLAYER_PHONE, MILESTONES, CONTACTS, type Contact, BELLA_STUCK, ZONE_SCIENCE, ZONE_MATH } from '../data/story';
+import { type Gender, PLAYER_NAME, THOUGHTS, PLAYER_PHONE, MILESTONES, contactsFor, CONTACTS_ART, type Contact, FRIEND_STUCK, ZONE_SCIENCE, ZONE_MATH } from '../data/story';
 import { type WhaleMode, WHALE_FLAGS, WHALE_RECORDS, WHALE_REWARD, photoFlag } from '../data/whales';
 import { WHALE_RADIO, TRUNK_UNLOCKED } from '../data/expedition';
 import { ExpeditionPanel, type ExpMode } from './ExpeditionPanel';
@@ -347,8 +348,13 @@ export class Engine {
   resetProgress() {
     this.tools.putAway();
     this.backpack.setHeld(null);
-    this.flags.clear(); this.asked.clear();
-    try { localStorage.removeItem('time-explorers-flags'); localStorage.removeItem('time-explorers-asked'); } catch { /* storage unavailable */ }
+    this.flags.clear(); this.asked.clear(); this.seenThoughts.clear();
+    this.milestoneOrder = []; this.chosenMission = null; this.chestReady = true; this.bagPage = 0;
+    try {
+      for (const k of ['flags', 'asked', 'thoughts', 'milestones', 'hints', 'mission', 'vitals']) localStorage.removeItem(`time-explorers-${k}`);
+    } catch { /* storage unavailable */ }
+    // a fresh start: full hearts and energy, 3 Energy Bars, no deben
+    this.setVitals({ hearts: 5, energy: 5, energyBars: 3, deben: 0, pouch: {} });
     this.setState({ discovered: [], tool: null });
     this.saveProgress();
     this.refreshRings();
@@ -366,7 +372,7 @@ export class Engine {
     this.mapMode = false;
     this.narrator.stop();
     this.missions.hide();
-    this.phone.hide();
+    this.phone.hide(); this.sfx.stopRing();
     this.tablet.hide();
     this.dialogue.hide();
     this.board.hide();
@@ -805,8 +811,9 @@ export class Engine {
         ctx.fillStyle = g; roundRect(ctx, ex0, ey0, full, ey1 - ey0, (ey1 - ey0) / 2); ctx.fill();
       }
       hubText(ctx, `${st.energy} / 5`, (ex0 + ex1) / 2, (ey0 + ey1) / 2, ex1 - ex0, (ey1 - ey0) * 0.75, '#fff8e1', true);
-      const [rx, ry] = R(0.205, 0.875);
-      hubText(ctx, 'EXPLORER', rx, ry, 0.2 * r.w, 0.075 * r.h, '#fff3d0', true);
+      // the word follows the ribbon's curve
+      const [rx, ry] = R(0.213, 0.885);
+      arcText(ctx, 'EXPLORER', rx, ry, -0.2 * r.w, 0.19 * r.w, 0.075 * r.h, '#fff3d0');
     }, { action: 'status' });
     art(600, 226, 886, 290, (ctx, r, hov) => {
       this.guiDraw(ctx, 'dialogue-box', r, hov);
@@ -819,12 +826,17 @@ export class Engine {
     }, { action: 'status' });
     art(1560, 10, 1906, 261, (ctx, r, hov) => {
       this.guiDraw(ctx, 'mission-scroll', r, hov);
-      const z = this.currentMission(), all = artifactsInZone(z), got = all.filter((x) => this.state.discovered.includes(x.id)).length;
-      const L = r.x + r.w * 0.17, M = r.w * 0.6;
-      hubText(ctx, 'Your Mission:', L, r.y + r.h * 0.2, M, r.h * 0.11, '#5a2e0c', true, 'left');
-      hubText(ctx, ZONES[z].name, L, r.y + r.h * 0.38, M, r.h * 0.12, '#7a2a10', true, 'left');
-      hubWrap(ctx, ZONES[z].subtitle, L, r.y + r.h * 0.53, M, r.h * 0.075, '#4a2a12', 2);
-      hubText(ctx, `Treasures found: ${got} of ${all.length}`, L, r.y + r.h * 0.8, M, r.h * 0.075, '#3a5a1a', true, 'left');
+      // this adventure's name and how far along the player is (the Mission Jar picks the next place)
+      const got = this.state.discovered.length, all = ARTIFACTS.length;
+      const cx = r.x + r.w * 0.48, M = r.w * 0.56;
+      hubText(ctx, `${SERIES} Adventure`.toUpperCase(), cx, r.y + r.h * 0.2, M, r.h * 0.06, '#8a4a1a', true);
+      hubWrap(ctx, ADVENTURE.title, cx - M / 2, r.y + r.h * 0.28, M, r.h * 0.13, '#7a2a10', 2, true, 'center');
+      const bx = cx - M * 0.42, bw = M * 0.84, by = r.y + r.h * 0.63, bh = r.h * 0.07;
+      ctx.fillStyle = 'rgba(90,46,12,0.25)'; roundRect(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
+      if (got > 0) { ctx.fillStyle = '#c98a1c'; roundRect(ctx, bx, by, Math.max(bh, (bw * got) / all), bh, bh / 2); ctx.fill(); }
+      hubText(ctx, `Treasures: ${got} of ${all}`, cx, r.y + r.h * 0.76, M, r.h * 0.07, '#3a5a1a', true);
+      const solved = this.flags.has(CASE.solved);
+      hubText(ctx, solved ? 'Mystery solved! ★' : 'Mystery: not solved yet', cx, r.y + r.h * 0.85, M, r.h * 0.06, solved ? '#3a5a1a' : '#6a3a12', true);
     }, { action: 'mission' });
 
     // ---- Tools & Menu board ----
@@ -889,12 +901,11 @@ export class Engine {
     this.hubTargets.push(swirl);
     this.hubSwirl = swirl;
     art(1440, 290, 1910, 776, (ctx, r, hov) => this.guiDraw(ctx, 'portal-arch', r, hov), { portal: true });
-    art(1500, 770, 1830, 885, (ctx, r, hov) => {
-      this.guiDraw(ctx, hov ? 'btn-menu-hover' : 'btn-menu', r, false);
-      const sw = this.guiImg('portal-swirl'), isz = r.h * 0.5;
-      if (sw?.complete && sw.width) ctx.drawImage(sw, r.x + r.w * 0.19 - isz / 2, r.y + r.h * 0.5 - isz / 2, isz, isz);
-      hubText(ctx, 'Go!', r.x + r.w * 0.6, r.y + r.h * 0.36, r.w * 0.5, r.h * 0.22, '#fff3c4', true);
-      hubText(ctx, `➜ ${ZONES[this.currentMission()].name}`, r.x + r.w * 0.6, r.y + r.h * 0.62, r.w * 0.56, r.h * 0.17, '#ffe7b0', true);
+    // a small sign on the portal step says where it goes (choose the place in the Mission Jar)
+    art(1545, 776, 1815, 846, (ctx, r, hov) => {
+      this.guiDraw(ctx, 'dialogue-box', r, hov);
+      hubText(ctx, 'This portal goes to:', r.x + r.w / 2, r.y + r.h * 0.33, r.w * 0.8, r.h * 0.24, '#ffe7b0', true);
+      hubText(ctx, ZONES[this.currentMission()].name, r.x + r.w / 2, r.y + r.h * 0.64, r.w * 0.84, r.h * 0.32, '#fff3c4', true);
     }, { portal: true });
 
     // ---- geocache chest ----
@@ -903,27 +914,13 @@ export class Engine {
       const ch = { x: r.x, y: r.y + r.h * 0.22, w: r.w, h: r.h * 0.78 };
       this.guiDraw(ctx, ready ? 'chest-open' : 'chest-closed', ch, hov);
       ctx.fillStyle = 'rgba(40,24,12,0.88)'; roundRect(ctx, r.x + r.w * 0.12, r.y, r.w * 0.76, r.h * 0.17, r.h * 0.085); ctx.fill();
-      hubText(ctx, 'Geocache!', r.x + r.w / 2, r.y + r.h * 0.088, r.w * 0.7, r.h * 0.11, '#ffd36b', true);
+      hubText(ctx, 'Treasure Chest!', r.x + r.w / 2, r.y + r.h * 0.088, r.w * 0.7, r.h * 0.11, '#ffd36b', true);
       if (ready) { const b = this.guiImg('alert-badge'), bs = r.w * 0.2; if (b?.complete && b.width) ctx.drawImage(b, r.x + r.w * 0.8, r.y + r.h * 0.2, bs, bs); }
     }, { action: 'chest' });
 
     // ---- backpack with the latest finds ----
     art(14, 690, 314, 964, (ctx, r, hov) => {
-      const st = this.state;
-      this.guiDraw(ctx, 'backpack-panel', r, hov);
-      hubText(ctx, `Backpack (${st.discovered.length}/${ARTIFACTS.length})`, r.x + r.w / 2, r.y + r.h * 0.212, r.w * 0.44, r.h * 0.07, '#5a2e0c', true);
-      const found = st.discovered.map((id) => ARTIFACTS.find((x) => x.id === id)).filter((x): x is Artifact => !!x);
-      const pages = Math.max(1, Math.ceil(found.length / 9));
-      this.bagPage = ((this.bagPage % pages) + pages) % pages;
-      const page = found.slice(this.bagPage * 9, this.bagPage * 9 + 9);
-      [0.315, 0.5, 0.684].forEach((fx, c) => [0.388, 0.575, 0.755].forEach((fy, rr) => {
-        const a = page[rr * 3 + c];
-        const img = a && this.thumb(a);
-        if (!img || !img.complete || !img.width) return;
-        const sw = r.w * 0.14, sh = r.h * 0.15, s = Math.min(sw / img.width, sh / img.height);
-        ctx.drawImage(img, r.x + fx * r.w - (img.width * s) / 2, r.y + fy * r.h - (img.height * s) / 2, img.width * s, img.height * s);
-      }));
-      if (pages > 1) hubText(ctx, `${this.bagPage + 1}/${pages}`, r.x + r.w / 2, r.y + r.h * 0.9, r.w * 0.2, r.h * 0.06, '#fff3d0', true);
+      this.paintBag(ctx, r, hov, false);
     }, { action: 'backpack' });
     art(70, 966, 128, 1018, (ctx, r, hov) => this.guiDraw(ctx, 'arrow-left', r, hov), { action: 'bag:prev', px: 256 });
     art(200, 966, 258, 1018, (ctx, r, hov) => this.guiDraw(ctx, 'arrow-right', r, hov), { action: 'bag:next', px: 256 });
@@ -932,13 +929,18 @@ export class Engine {
     const LOOP: [string, string][] = [['mission-jar', 'Choose'], ['portal-swirl', 'Travel'], ['icon-magnifier', 'Find Clues'], ['?', 'Answer'], ['icon-backpack', 'Collect'], ['icon-energy-bar', 'Energy'], ['★', 'Learn!']];
     art(560, 836, 1280, 1075, (ctx, r, hov) => {
       this.guiDraw(ctx, 'adventure-loop', r, hov);
-      hubText(ctx, 'The Adventure Loop', r.x + r.w * 0.502, r.y + r.h * 0.2, r.w * 0.36, r.h * 0.12, '#5a2e0c', true);
+      arcText(ctx, 'The Adventure Loop', r.x + r.w * 0.502, r.y + r.h * 0.21, 1.1 * r.w, r.w * 0.34, r.h * 0.12, '#5a2e0c');
       [0.1445, 0.263, 0.381, 0.499, 0.617, 0.734, 0.861].forEach((fx, i) => {
         const [icon, cap] = LOOP[i];
-        const cx = r.x + fx * r.w, cy = r.y + 0.572 * r.h, rad = r.w * (i === 6 ? 0.05 : 0.04);
-        if (icon === '?' || icon === '★') hubText(ctx, icon, cx, icon === '★' ? cy - rad * 0.25 : cy, rad * 1.6, icon === '★' ? rad * 1.1 : rad * 1.4, icon === '?' ? '#b8741a' : '#e9a920', true);
+        const last = i === 6, cx = r.x + (last ? 0.866 : fx) * r.w, cy = r.y + (last ? 0.55 : 0.572) * r.h, rad = r.w * (last ? 0.05 : 0.04);
+        if (last) { hubText(ctx, cap, cx, cy, rad * 1.55, r.h * 0.085, '#4a2a12', true); return; } // the big gold ring has its own star
+        if (icon === '?') hubText(ctx, icon, cx, cy, rad * 1.6, rad * 1.4, '#b8741a', true);
         else { const im = this.guiImg(icon); if (im?.complete && im.width) { const s = (rad * 1.5) / Math.max(im.width, im.height); ctx.drawImage(im, cx - (im.width * s) / 2, cy - (im.height * s) / 2, im.width * s, im.height * s); } }
-        hubText(ctx, cap, cx, i === 6 ? cy + rad * 0.5 : r.y + r.h * 0.78, r.w * (i === 6 ? 0.075 : 0.1), r.h * 0.065, '#4a2a12', true);
+        // each word on its own little parchment tag, centred under its circle (the painted scroll can't hide it)
+        const ty = r.y + r.h * 0.775, tw = r.w * 0.098, th = r.h * 0.085;
+        ctx.fillStyle = 'rgba(250,232,190,0.96)'; roundRect(ctx, cx - tw / 2, ty - th / 2, tw, th, th / 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(150,100,40,0.7)'; ctx.lineWidth = Math.max(1, th * 0.06); ctx.stroke();
+        hubText(ctx, cap, cx, ty, tw * 0.88, r.h * 0.06, '#4a2a12', true);
       });
     }, { action: 'loop' });
 
@@ -1026,6 +1028,25 @@ export class Engine {
     a.plane.draw((ctx) => a.paint(ctx, a.inner, a.hov));
   }
 
+  /** The painted backpack with your finds: pages of 9 in the Clubhouse, the 9 latest everywhere else. */
+  private paintBag(ctx: CanvasRenderingContext2D, r: HubBox, hov: boolean, latest: boolean) {
+    const st = this.state;
+    this.guiDraw(ctx, 'backpack-panel', r, hov);
+    hubText(ctx, `Backpack (${st.discovered.length}/${ARTIFACTS.length})`, r.x + r.w / 2, r.y + r.h * 0.212, r.w * 0.44, r.h * 0.07, '#5a2e0c', true);
+    const found = st.discovered.map((id) => ARTIFACTS.find((x) => x.id === id)).filter((x): x is Artifact => !!x);
+    const pages = Math.max(1, Math.ceil(found.length / 9));
+    this.bagPage = ((this.bagPage % pages) + pages) % pages;
+    const page = latest ? found.slice(-9).reverse() : found.slice(this.bagPage * 9, this.bagPage * 9 + 9);
+    [0.315, 0.5, 0.684].forEach((fx, c) => [0.388, 0.575, 0.755].forEach((fy, rr) => {
+      const a = page[rr * 3 + c];
+      const img = a && this.thumb(a);
+      if (!img || !img.complete || !img.width) return;
+      const sw = r.w * 0.14, sh = r.h * 0.15, s = Math.min(sw / img.width, sh / img.height);
+      ctx.drawImage(img, r.x + fx * r.w - (img.width * s) / 2, r.y + fy * r.h - (img.height * s) / 2, img.width * s, img.height * s);
+    }));
+    if (!latest && pages > 1) hubText(ctx, `${this.bagPage + 1}/${pages}`, r.x + r.w / 2, r.y + r.h * 0.9, r.w * 0.2, r.h * 0.06, '#fff3d0', true);
+  }
+
   private guiImgs = new Map<string, HTMLImageElement>();
   /** A GUI picture from assets/gui (loaded once; the hub repaints when it arrives). */
   private guiImg(name: string): HTMLImageElement | null {
@@ -1084,7 +1105,7 @@ export class Engine {
   }
 
   eatEnergyBar() {
-    if (this.state.energyBars <= 0) { this.say('No Energy Bars left', 'Check the geocache treasure chest in the Clubhouse. It has new Energy Bars after every trip through time.'); return; }
+    if (this.state.energyBars <= 0) { this.say('No Energy Bars left', 'Check the Treasure Chest in the Clubhouse. It has new Energy Bars after every trip through time.'); return; }
     if (this.state.energy >= 5) { this.say('Full of energy!', 'Your energy bar is already full. Save your Energy Bar for later.'); return; }
     this.sfx.correct();
     this.setVitals({ energy: 5, energyBars: this.state.energyBars - 1 });
@@ -1170,8 +1191,8 @@ export class Engine {
         this.say('Hearts and Energy', `Hearts: ${this.state.hearts} of 5. A wrong answer costs a heart, and they all come back when you return to the Clubhouse.\n\nEnergy: ${this.state.energy} of 5. Each trip through the Time Portal uses 1. Energy Bars fill it back up (you have ${this.state.energyBars}).`);
         break;
       case 'mission': {
-        const all = artifactsInZone(z), got = all.filter((x) => has(x.id)).length;
-        this.say('Your Mission', `${ZONES[z].name}: ${ZONES[z].subtitle}.\n\nTreasures found: ${got} of ${all.length}. Talk to the people you meet, solve their puzzles, and fill your backpack. Tap the Mission Jar to choose a different mission.`);
+        const got = this.state.discovered.length;
+        this.say(ADVENTURE.title, `A ${SERIES} adventure. ${ADVENTURE.blurb}\n\nTreasures found: ${got} of ${ARTIFACTS.length}. ${this.flags.has(CASE.solved) ? 'You solved the mystery!' : 'The mystery is not solved yet.'}\n\nNext stop: ${ZONES[z].name}. Tap the Mission Jar to choose a different place, then step into the Time Portal.`);
         break;
       }
       case 'loop':
@@ -1199,7 +1220,7 @@ export class Engine {
         if (this.chestReady) {
           this.chestReady = false;
           this.sfx.fanfare();
-          this.say('Geocache found!', 'You found 2 Energy Bars hidden in the treasure chest! Click them to put them in your backpack. The chest is restocked after every trip through time.');
+          this.say('Treasure Chest!', 'You found 2 Energy Bars hidden in the treasure chest! Click them to put them in your backpack. The chest is restocked after every trip through time.');
           this.offerEnergyBars(2);
         } else this.say('The chest is empty', 'You already took the Energy Bars. Go on a mission and check again when you come back!');
         break;
@@ -1244,14 +1265,15 @@ export class Engine {
   private playerClip(key: string) { return `player-${this.player?.gender ?? 'girl'}-${key}`; }
 
   /** Play recorded lines one after another (e.g. you, then your friend on the phone). */
-  private playClips(keys: string[]) {
+  /** Plays voice clips one after another; done runs after the last one (or straight away with the voice off). */
+  private playClips(keys: string[], done?: () => void) {
     this.stopVoice(); this.narrator.stop();
-    if (!this.narrator.enabled || !keys.length) return;
+    if (!this.narrator.enabled || !keys.length) { done?.(); return; }
     const [first, ...rest] = keys;
     this.voice.src = `${BASE}assets/voice/characters/c-${first}.mp3`;
     this.voice.onplaying = null;
-    this.voice.onended = () => this.playClips(rest);
-    void this.voice.play().catch(() => { /* missing clip */ });
+    this.voice.onended = () => this.playClips(rest, done);
+    void this.voice.play().catch(() => { done?.(); /* missing clip */ });
   }
 
   /** Self-talk: a thought bubble and the explorer's own voice (each thought once; zone-done once per place). */
@@ -1310,8 +1332,27 @@ export class Engine {
 
   private phoneContent(): DeviceContent {
     if (this.phoneMode === 'who') return { title: '🪪 Who are you?', rows: [{ icon: '👧', label: `${PLAYER_NAME.girl}, girl explorer`, sub: 'Play as Maya' }, { icon: '👦', label: `${PLAYER_NAME.boy}, boy explorer`, sub: 'Play as Sam' }], footer: 'You can change this later in Contacts' };
-    const rows = CONTACTS.map((c) => ({ icon: c.icon, label: c.name, sub: `${c.role} · tap to call` }));
-    return { title: '📱 Contacts', rows: [...rows, { icon: '🪪', label: this.player ? `Me: ${this.player.name}` : 'Me', sub: 'Tap to change who you are' }], footer: 'Call a friend for help' };
+    // the painted Contacts screen (its best friend matches the explorer); the last spot changes who you are
+    const rows = this.contacts().map((c) => ({ icon: c.icon, label: c.name, sub: `${c.role} · tap to call` }));
+    return { title: '📱 Contacts', art: CONTACTS_ART[this.player?.gender ?? 'girl'], me: this.player ? `Me: ${this.player.name}` : 'Me', rows: [...rows, { icon: '🪪', label: 'Me', sub: 'Tap to change who you are' }], footer: 'Call a friend for help' };
+  }
+
+  private contacts() { return contactsFor(this.player?.gender); }
+
+  /** A call: it rings, then the friend picks up and says hello. */
+  private callToken = 0;
+  private placeCall(c: Contact) {
+    this.phoneMode = 'call'; this.callWith = c;
+    this.stopVoice();
+    const token = ++this.callToken;
+    this.phone.set(this.callContent(c, 'Calling...'));
+    const ringFor = this.sfx.ring(2);
+    setTimeout(() => {
+      if (token !== this.callToken || this.callWith !== c || !this.phone.isOpen) return;
+      this.sfx.pickUp();
+      this.phone.set(this.callContent(c, c.greet));
+      this.playClips([`phone-${c.id}-greet`]);
+    }, ringFor * 1000);
   }
 
   /** On a call: the friend's latest line and your replies (rows 3-5). */
@@ -1332,23 +1373,22 @@ export class Engine {
       return;
     }
     if (this.phoneMode === 'contacts') {
-      if (i === CONTACTS.length) { this.phoneMode = 'who'; this.phone.set(this.phoneContent()); return; }
-      const c = CONTACTS[i]; if (!c) return;
-      this.phoneMode = 'call'; this.callWith = c;
-      this.phone.set(this.callContent(c, c.greet));
-      this.sfx.click();
-      this.playClips([`phone-${c.id}-greet`]);
+      const list = this.contacts();
+      if (i === list.length) { this.phoneMode = 'who'; this.phone.set(this.phoneContent()); return; }
+      const c = list[i]; if (!c) return;
+      this.placeCall(c);
       return;
     }
     const c = this.callWith; if (!c) return;
+    if (this.sfx.ringing) return; // they haven't picked up yet
     const what = c.can[i - 3]; if (!what) return;
     const zone = this.state.zone;
     let line = '', key = '';
     if (what === 'hint') { const h = this.zoneHint(zone); line = h ? h.text : HINT_DONE; key = h ? `phone-${c.id}-hint-${h.id}` : `phone-${c.id}-hint-done`; }
-    else if (what === 'tell') { const m = this.latestMilestone(); line = c.id === 'bella' ? m.bella : m.leo; key = `phone-${c.id}-tell-${m.id}`; this.phone.set(this.callContent(c, line, m.tell)); this.playClips([this.playerClip(`tell-${m.id}`), key]); return; }
+    else if (what === 'tell') { const m = this.latestMilestone(); line = c.friend ? m.friend : m.leo; key = `phone-${c.id}-tell-${m.id}`; this.phone.set(this.callContent(c, line, m.tell)); this.playClips([this.playerClip(`tell-${m.id}`), key]); return; }
     else if (what === 'science') { line = ZONE_SCIENCE[zone]; key = `phone-ada-science-${zone}`; }
     else if (what === 'math') { line = ZONE_MATH[zone]; key = `phone-rivera-math-${zone}`; }
-    else { line = BELLA_STUCK; key = 'phone-bella-stuck'; }
+    else { line = FRIEND_STUCK; key = `phone-${c.id}-stuck`; }
     this.phone.set(this.callContent(c, line, PLAYER_PHONE[what]));
     this.playClips([this.playerClip(what), key]);
   }
@@ -1356,7 +1396,9 @@ export class Engine {
   private phoneBack() {
     if (this.phoneMode === 'call' && this.callWith) {
       const c = this.callWith;
-      this.playClips([this.playerClip('bye'), `phone-${c.id}-bye`]);
+      this.callToken++;
+      if (this.sfx.ringing) { this.sfx.stopRing(); this.stopVoice(); this.sfx.hangUp(); } // hung up before they answered
+      else this.playClips([this.playerClip('bye'), `phone-${c.id}-bye`], () => this.sfx.hangUp());
     } else this.stopVoice();
     this.phoneMode = this.player ? 'contacts' : 'who';
     this.callWith = null;
@@ -1450,7 +1492,7 @@ export class Engine {
     this.backpack.hide();
     this.panel.hide();
     this.missions.hide();
-    this.phone.hide();
+    this.phone.hide(); this.sfx.stopRing();
     this.levelDesktopView();
     const c = this.tabletContent();
     if (this.tablet.isOpen) this.tablet.set(c); else { this.releaseDevice(this.tablet); this.tablet.open(c, pos, dir); this.holdDevice(this.tablet); }
@@ -1933,7 +1975,7 @@ export class Engine {
       const dest = hit.target === 'mission' ? this.currentMission() : hit.target;
       if (hit.target === 'mission') {
         // Each trip back in time uses 1 energy
-        if (this.state.energy <= 0) { this.say('Too tired to time travel!', `You're out of energy. Eat an Energy Bar from the Tools & Menu board (you have ${this.state.energyBars}), or find more in the geocache chest.`); return; }
+        if (this.state.energy <= 0) { this.say('Too tired to time travel!', `You're out of energy. Eat an Energy Bar from the Tools & Menu board (you have ${this.state.energyBars}), or find more in the Treasure Chest in the Clubhouse.`); return; }
         this.setVitals({ energy: this.state.energy - 1 });
       }
       this.travelTo(hit.target === 'mission' && dest === 'tomb' ? 'pyramid' : dest); // the tomb is reached through the pyramid
@@ -2169,6 +2211,27 @@ export class Engine {
       this.labels.push(turn);
       this.hubTargets.push(turn.mesh);
       this.hudNodes.push(turn.mesh);
+    }
+
+    // the backpack with your latest finds, in the corner of every place (like in the Clubhouse)
+    this.hubArt = [];
+    {
+      const bw = 210, bh = 192, pad = 12, pw = bw + pad * 2, ph = bh + pad * 2;
+      const plane = new CanvasPlane(Math.round(pw * 1.6), Math.round(ph * 1.6), S(pw));
+      const cw = plane.canvas.width, chh = plane.canvas.height;
+      const bag: HubArtPiece = { plane, paint: (ctx, r, hov) => this.paintBag(ctx, r, hov, true), hov: false, row: -1, inner: { x: (pad / pw) * cw, y: (pad / ph) * chh, w: (bw / pw) * cw, h: (bh / ph) * chh } };
+      plane.mesh.position.copy(P(48 + pw / 2, 1068 - 80 - ph / 2)).setZ(0.32);
+      plane.mesh.userData.hudAt = plane.mesh.position.clone();
+      plane.mesh.userData.clubAction = 'backpack';
+      plane.mesh.userData.noBillboard = true;
+      plane.mesh.userData.hoverDraw = (h: boolean) => { bag.hov = h; this.paintHubArt(bag); };
+      plane.mesh.renderOrder = 8;
+      g.add(plane.mesh);
+      this.labels.push(plane);
+      this.hubTargets.push(plane.mesh);
+      this.hudNodes.push(plane.mesh);
+      this.hubArt.push(bag);
+      this.paintHubArt(bag);
     }
 
     // after walking up to something: a sign to step back and see the whole room again
@@ -3370,7 +3433,7 @@ export class Engine {
     const e3 = this.char3d.get(c.id);
     if (e3?.greetLen) e3.greetUntil = performance.now() / 1000 + e3.greetLen;
     const { pos, dir } = this.headPose();
-    this.panel.hide(); this.backpack.hide(); this.missions.hide(); this.phone.hide(); this.tablet.hide();
+    this.panel.hide(); this.backpack.hide(); this.missions.hide(); this.phone.hide(); this.sfx.stopRing(); this.tablet.hide();
     // Put the conversation next to the person, flat to your view, never covering them
     const node = this.characterNodes.find((n) => n.userData.character === c);
     const S = 0.92;
@@ -3764,7 +3827,7 @@ export class Engine {
     this.whale.hide();
     this.casePanel.hide();
     this.stopVoice();
-    this.phone.hide();
+    this.phone.hide(); this.sfx.stopRing();
     this.tablet.hide();
     window.speechSynthesis?.cancel();
     this.narrator.stop();
@@ -4244,6 +4307,30 @@ function hubText(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
   while (ctx.measureText(text).width > maxW && sz > 8) { sz *= 0.94; ctx.font = `${bold ? '800 ' : ''}${Math.round(sz)}px "Trebuchet MS", system-ui, sans-serif`; }
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y);
+}
+
+/**
+ * One line of text bent along a curve, centred on (x, y). radius > 0 bends it like an arch (a plaque),
+ * radius < 0 like a smile (a hanging ribbon). Shrinks to fit maxW.
+ */
+function arcText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, radius: number, maxW: number, size: number, color: string) {
+  let sz = size;
+  const font = () => { ctx.font = `800 ${Math.round(sz)}px "Trebuchet MS", system-ui, sans-serif`; };
+  font();
+  while (ctx.measureText(text).width > maxW && sz > 8) { sz *= 0.94; font(); }
+  const R = Math.abs(radius), up = radius > 0 ? 1 : -1;
+  const total = ctx.measureText(text).width;
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let at = -total / 2;
+  for (const ch of text) {
+    const w = ctx.measureText(ch).width, a = (at + w / 2) / R;
+    ctx.save();
+    ctx.translate(x + R * Math.sin(a), y + up * R * (1 - Math.cos(a)));
+    ctx.rotate(up * a);
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+    at += w;
+  }
 }
 
 /** Wrapped text (top-left at x, y unless align is 'center', then x is the centre). */

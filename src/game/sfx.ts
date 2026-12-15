@@ -45,5 +45,40 @@ export class Sfx {
   shutter() { this.unlock(); this.tone(2400, 0, 0.03, 'square', 0.05); this.tone(1200, 0.05, 0.05, 'square', 0.05); }
   /** A key turning in a padlock: two metal clicks and the shackle springing open. */
   padlock() { this.unlock(); this.tone(1400, 0, 0.05, 'square', 0.06); this.tone(900, 0.07, 0.07, 'square', 0.06); this.tone(160, 0.16, 0.25, 'triangle', 0.15); }
+  /** Phone ringing on the other end: two-tone rings (440 + 480 Hz). Returns how long it rings, in seconds. */
+  ringing = false;
+  private ringNodes: OscillatorNode[] = [];
+  private ringTimer = 0;
+  ring(times = 2): number {
+    this.unlock();
+    const on = 1.2, gap = 0.9, total = times * (on + gap);
+    this.stopRing();
+    if (!this.ctx) return 0.5;
+    const t0 = this.ctx.currentTime + 0.15;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t0);
+    for (let i = 0; i < times; i++) {
+      const s = t0 + i * (on + gap);
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.07, s + 0.03);
+      g.gain.setValueAtTime(0.07, s + on - 0.03); g.gain.linearRampToValueAtTime(0, s + on);
+    }
+    g.connect(this.ctx.destination);
+    this.ringNodes = [440, 480].map((f) => { const o = this.ctx!.createOscillator(); o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + total); return o; });
+    this.ringing = true;
+    this.ringTimer = window.setTimeout(() => { this.ringing = false; }, (total + 0.15) * 1000);
+    return total + 0.15;
+  }
+  stopRing() {
+    for (const o of this.ringNodes) { try { o.stop(); } catch { /* already stopped */ } }
+    this.ringNodes = []; this.ringing = false; window.clearTimeout(this.ringTimer);
+  }
+  /** The friend picks up: a soft click. */
+  pickUp() { this.unlock(); this.tone(1500, 0, 0.04, 'square', 0.05); this.tone(700, 0.05, 0.05, 'square', 0.04); }
+  /** Hanging up: a click, then three short "call ended" beeps. */
+  hangUp() {
+    this.unlock(); this.stopRing();
+    this.tone(900, 0, 0.05, 'square', 0.06); this.tone(400, 0.06, 0.06, 'square', 0.05);
+    for (let i = 0; i < 3; i++) this.tone(620, 0.35 + i * 0.3, 0.18, 'sine', 0.09);
+  }
   fanfare() { this.unlock(); [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, i * 0.14, 0.4, 'triangle', 0.2)); }
 }

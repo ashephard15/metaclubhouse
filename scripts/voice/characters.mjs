@@ -42,10 +42,10 @@ for (const c of S.CONTACTS) {
   say(`phone-${c.id}-greet`, c.voice, who, c.greet);
   say(`phone-${c.id}-bye`, c.voice, who, c.bye);
   if (c.can.includes('hint')) { for (const h of HINTS_ALL) say(`phone-${c.id}-hint-${h.id}`, c.voice, who, h.text); say(`phone-${c.id}-hint-done`, c.voice, who, HINT_DONE); }
-  if (c.can.includes('tell')) for (const m of S.MILESTONES) say(`phone-${c.id}-tell-${m.id}`, c.voice, who, c.id === 'bella' ? m.bella : m.leo);
+  if (c.can.includes('tell')) for (const m of S.MILESTONES) say(`phone-${c.id}-tell-${m.id}`, c.voice, who, c.friend ? m.friend : m.leo);
   if (c.can.includes('science')) for (const [z, t] of Object.entries(S.ZONE_SCIENCE)) say(`phone-${c.id}-science-${z}`, c.voice, who, t);
   if (c.can.includes('math')) for (const [z, t] of Object.entries(S.ZONE_MATH)) say(`phone-${c.id}-math-${z}`, c.voice, who, t);
-  if (c.can.includes('stuck')) say(`phone-${c.id}-stuck`, c.voice, who, S.BELLA_STUCK);
+  if (c.can.includes('stuck')) say(`phone-${c.id}-stuck`, c.voice, who, S.FRIEND_STUCK);
 }
 // Amira's secret tape: each line recorded separately, then mixed into one recording (scripts/voice/tape_mix.sh)
 await build({ entryPoints: ['src/data/case.ts'], bundle: true, format: 'esm', outfile: join(dir, 'case.mjs'), logLevel: 'silent' });
@@ -58,6 +58,7 @@ for (const g of ['girl', 'boy']) {
   for (const m of S.MILESTONES) say(`player-${g}-tell-${m.id}`, v, who, m.tell);
   for (const t of S.THOUGHTS) say(`player-${g}-thought-${t.id}`, v, who, t.text);
 }
+for (const c of S.CONTACTS) if (c.pitch) for (const k of Object.keys(lines)) if (k.startsWith(`c-phone-${c.id}-`)) lines[k].pitch = c.pitch;
 for (const k of Object.keys(lines)) for (const g of ['girl', 'boy']) if (k.startsWith(`c-player-${g}-`)) lines[k].pitch = S.PLAYER_PITCH[g];
 writeFileSync('scripts/voice/character-lines.json', JSON.stringify(lines, null, 1));
 console.log(Object.keys(lines).length, 'lines');
