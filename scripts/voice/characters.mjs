@@ -47,11 +47,17 @@ for (const c of S.CONTACTS) {
   if (c.can.includes('math')) for (const [z, t] of Object.entries(S.ZONE_MATH)) say(`phone-${c.id}-math-${z}`, c.voice, who, t);
   if (c.can.includes('stuck')) say(`phone-${c.id}-stuck`, c.voice, who, S.BELLA_STUCK);
 }
+// Amira's secret tape: each line recorded separately, then mixed into one recording (scripts/voice/tape_mix.sh)
+await build({ entryPoints: ['src/data/case.ts'], bundle: true, format: 'esm', outfile: join(dir, 'case.mjs'), logLevel: 'silent' });
+const CS = await import(pathToFileURL(join(dir, 'case.mjs')).href);
+const hassanVoice = CHARACTERS.find((c) => c.id === 'hassan').voice;
+CS.TAPE_SCRIPT.forEach((l, i) => say(`tape-${i}`, l.who === 'V.' ? CS.TAPE_VOICE_V : hassanVoice, l.who === 'V.' ? 'V. (on the tape)' : 'Dr. Hassan (on the tape)', l.text));
 for (const g of ['girl', 'boy']) {
-  const v = S.PLAYER_VOICE[g], who = `The explorer (${g})`;
+  const v = S.PLAYER_VOICE[g], who = `The explorer (${g}, ${S.PLAYER_NAME[g]})`;
   for (const [k, t] of Object.entries(S.PLAYER_PHONE)) say(`player-${g}-${k}`, v, who, t);
   for (const m of S.MILESTONES) say(`player-${g}-tell-${m.id}`, v, who, m.tell);
   for (const t of S.THOUGHTS) say(`player-${g}-thought-${t.id}`, v, who, t.text);
 }
+for (const k of Object.keys(lines)) for (const g of ['girl', 'boy']) if (k.startsWith(`c-player-${g}-`)) lines[k].pitch = S.PLAYER_PITCH[g];
 writeFileSync('scripts/voice/character-lines.json', JSON.stringify(lines, null, 1));
 console.log(Object.keys(lines).length, 'lines');

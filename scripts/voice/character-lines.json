@@ -95,6 +95,12 @@
   "character": "Amira (Museum Tour Guide)",
   "text": "That is a lot of trilobites! Count 5 on each of the 4 shelves."
  },
+ "c-amira-t8": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Actually... yes. Last month I stayed late to record a new audio guide on my old cassette recorder. Two men were talking in the fossil hall after closing. I never saw their faces, but what they said frightened me, so I kept the tape. Here, take my recorder and listen for yourself."
+ },
  "c-amira-gift": {
   "voice": "af_heart",
   "speed": 1,
@@ -435,7 +441,7 @@
   "voice": "bm_george",
   "speed": 0.95,
   "character": "Dr. Hassan (Paleontologist)",
-  "text": "You... found my note, my crate, and that letter. Yes. It was me. The museum stopped paying for my dig, and a collector offered me a fortune for a whale skull. I hid Dr. Selim's key so his team could not reach the valley before me. It was wrong. Fossils belong to everyone, not to one rich collector. I will give back every bone, and tell Dr. Selim everything. I am sorry, explorer."
+  "text": "Me? A thief? That is a serious thing to say, explorer. If you are so sure, show me your evidence."
  },
  "c-hassan-t9": {
   "voice": "bm_george",
@@ -454,6 +460,48 @@
   "speed": 0.95,
   "character": "Dr. Hassan (Paleontologist)",
   "text": "This is the night digger. The buyer wants the skull by Friday. Keep the curator's key hidden until the job is done. Nobody suspects a thing. Over."
+ },
+ "c-hassan-confess": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Stop. Please. My note, the radio, the crate, the letter, my calendar, and that tape. Yes. It was me. The museum stopped paying for my dig, and a collector offered me a fortune for a whale skull. I hid Dr. Selim's key so his team could not reach the valley before me. It was wrong. Fossils belong to everyone, not to one rich collector. I will give back every bone, and tell Dr. Selim everything. I am sorry, explorer."
+ },
+ "c-hassan-deny-note": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Capital letters? Plenty of people write in capital letters!"
+ },
+ "c-hassan-deny-radio": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Radios out here pick up all sorts of chatter. That proves nothing."
+ },
+ "c-hassan-deny-crate": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Those are machine parts! I... I do not know how that bone got in there."
+ },
+ "c-hassan-deny-letter": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Where did you get that? That letter is private!"
+ },
+ "c-hassan-deny-calendar": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "A meeting? I meet lots of people. That is not a crime."
+ },
+ "c-hassan-deny-tape": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "That... that could be anybody's voice."
  },
  "c-ramses-greet": {
   "voice": "am_onyx",
@@ -833,6 +881,12 @@
   "character": "Amira (Museum Tour Guide)",
   "text": "Some fossils in the hall still sparkle. Look in the glass case on the far left, at the big crocodile skeleton, and at the right edge of the hall."
  },
+ "c-amira-hint-case-tape": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Amira has seemed nervous lately. Ask her if she has noticed anything strange."
+ },
  "c-amira-hint-nile-trilobite": {
   "voice": "af_heart",
   "speed": 1,
@@ -1169,6 +1223,12 @@
   "character": "Dr. Nour (Paleontologist)",
   "text": "Some evidence is far from here. Search the Desert Dig Camp and its finds tent carefully, and listen on the field radio at 14 megahertz."
  },
+ "c-nour-hint-case-museum": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Someone at the Nile Fossil Exhibit may know more than she has said. Go and talk to Amira."
+ },
  "c-nour-hint-case-board": {
   "voice": "af_nova",
   "speed": 1,
@@ -1265,6 +1325,12 @@
   "character": "Grandpa Leo (Archaeologist, phone)",
   "text": "Some fossils in the hall still sparkle. Look in the glass case on the far left, at the big crocodile skeleton, and at the right edge of the hall."
  },
+ "c-phone-leo-hint-case-tape": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Amira has seemed nervous lately. Ask her if she has noticed anything strange."
+ },
  "c-phone-leo-hint-nile-trilobite": {
   "voice": "bm_lewis",
   "speed": 1,
@@ -1360,6 +1426,12 @@
   "speed": 1,
   "character": "Grandpa Leo (Archaeologist, phone)",
   "text": "Some evidence is far from here. Search the Desert Dig Camp and its finds tent carefully, and listen on the field radio at 14 megahertz."
+ },
+ "c-phone-leo-hint-case-museum": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Someone at the Nile Fossil Exhibit may know more than she has said. Go and talk to Amira."
  },
  "c-phone-leo-hint-case-board": {
   "voice": "bm_lewis",
@@ -1775,472 +1847,600 @@
   "character": "Bella (Best Friend, phone)",
   "text": "Don't give up! Every explorer gets stuck sometimes. Ask the people around you for a hint, or call Grandpa Leo. He knows everything about digs!"
  },
+ "c-tape-0": {
+  "voice": "bm_daniel",
+  "speed": 1,
+  "character": "V. (on the tape)",
+  "text": "You are late, Doctor."
+ },
+ "c-tape-1": {
+  "voice": "bm_george",
+  "speed": 1,
+  "character": "Dr. Hassan (on the tape)",
+  "text": "The guard nearly saw me. I have done it. Dr. Selim's key is locked away here in the museum, where nobody will think to look."
+ },
+ "c-tape-2": {
+  "voice": "bm_daniel",
+  "speed": 1,
+  "character": "V. (on the tape)",
+  "text": "Good. Without that key, his team cannot reach the valley. And the skull?"
+ },
+ "c-tape-3": {
+  "voice": "bm_george",
+  "speed": 1,
+  "character": "Dr. Hassan (on the tape)",
+  "text": "Two more weeks. I will move it at night, in a crate marked machine parts."
+ },
+ "c-tape-4": {
+  "voice": "bm_daniel",
+  "speed": 1,
+  "character": "V. (on the tape)",
+  "text": "My buyer pays when it reaches the harbor at Alexandria. Not one day before."
+ },
+ "c-tape-5": {
+  "voice": "bm_george",
+  "speed": 1,
+  "character": "Dr. Hassan (on the tape)",
+  "text": "Fine. But nobody can ever know about this."
+ },
  "c-player-girl-hint": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "Can you give me a hint?"
+  "character": "The explorer (girl, Maya)",
+  "text": "Can you give me a hint?",
+  "pitch": 1.13
  },
  "c-player-girl-tell": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "Guess what I did!"
+  "character": "The explorer (girl, Maya)",
+  "text": "Guess what I did!",
+  "pitch": 1.13
  },
  "c-player-girl-science": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "What's the science here?"
+  "character": "The explorer (girl, Maya)",
+  "text": "What's the science here?",
+  "pitch": 1.13
  },
  "c-player-girl-math": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "Can you help me with the math here?"
+  "character": "The explorer (girl, Maya)",
+  "text": "Can you help me with the math here?",
+  "pitch": 1.13
  },
  "c-player-girl-stuck": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I'm stuck, and I don't know what to do next."
+  "character": "The explorer (girl, Maya)",
+  "text": "I'm stuck, and I don't know what to do next.",
+  "pitch": 1.13
  },
  "c-player-girl-bye": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "Thanks! Talk to you later!"
+  "character": "The explorer (girl, Maya)",
+  "text": "Thanks! Talk to you later!",
+  "pitch": 1.13
  },
  "c-player-girl-tell-start": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I just started my adventure in the Clubhouse!"
+  "character": "The explorer (girl, Maya)",
+  "text": "I just started my adventure in the Clubhouse!",
+  "pitch": 1.13
  },
  "c-player-girl-tell-market": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I explored an ancient Egyptian market, and I learned to read hieroglyphs!"
+  "character": "The explorer (girl, Maya)",
+  "text": "I explored an ancient Egyptian market, and I learned to read hieroglyphs!",
+  "pitch": 1.13
  },
  "c-player-girl-tell-museum": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I solved the mystery of the missing expedition key at the fossil museum!"
+  "character": "The explorer (girl, Maya)",
+  "text": "I solved the mystery of the missing expedition key at the fossil museum!",
+  "pitch": 1.13
  },
  "c-player-girl-tell-camp": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I dug up fossils at a real dig camp, and found buried treasures by measuring!"
+  "character": "The explorer (girl, Maya)",
+  "text": "I dug up fossils at a real dig camp, and found buried treasures by measuring!",
+  "pitch": 1.13
  },
  "c-player-girl-tell-radio": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I tuned an old field radio and called a camp out in the desert!"
+  "character": "The explorer (girl, Maya)",
+  "text": "I tuned an old field radio and called a camp out in the desert!",
+  "pitch": 1.13
  },
  "c-player-girl-tell-whales": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I measured a whale with legs in the Valley of the Whales!"
+  "character": "The explorer (girl, Maya)",
+  "text": "I measured a whale with legs in the Valley of the Whales!",
+  "pitch": 1.13
  },
  "c-player-girl-tell-river": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I sailed on an ancient boat down the Nile, and I saw a nilometer!"
+  "character": "The explorer (girl, Maya)",
+  "text": "I sailed on an ancient boat down the Nile, and I saw a nilometer!",
+  "pitch": 1.13
  },
  "c-player-girl-tell-pyramid": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I helped the builders at the Great Pyramid!"
+  "character": "The explorer (girl, Maya)",
+  "text": "I helped the builders at the Great Pyramid!",
+  "pitch": 1.13
  },
  "c-player-girl-tell-case": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I caught a fossil thief! It was Dr. Hassan, and all the fossils are going back to the valley."
+  "character": "The explorer (girl, Maya)",
+  "text": "I caught a fossil thief! It was Dr. Hassan, and all the fossils are going back to the valley.",
+  "pitch": 1.13
  },
  "c-player-girl-tell-tomb": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "I opened a pharaoh's golden sarcophagus by writing his name in hieroglyphs!"
+  "character": "The explorer (girl, Maya)",
+  "text": "I opened a pharaoh's golden sarcophagus by writing his name in hieroglyphs!",
+  "pitch": 1.13
  },
  "c-player-girl-thought-first": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "My first treasure! I'd better keep my eyes open for more."
+  "character": "The explorer (girl, Maya)",
+  "text": "My first treasure! I'd better keep my eyes open for more.",
+  "pitch": 1.13
  },
  "c-player-girl-thought-lantern": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "An oil lantern. This could come in handy somewhere dark..."
+  "character": "The explorer (girl, Maya)",
+  "text": "An oil lantern. This could come in handy somewhere dark...",
+  "pitch": 1.13
  },
  "c-player-girl-thought-key": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "A key! I wonder what it opens..."
+  "character": "The explorer (girl, Maya)",
+  "text": "A key! I wonder what it opens...",
+  "pitch": 1.13
  },
  "c-player-girl-thought-cabinet": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "The cabinet is open! I knew those clues fit together."
+  "character": "The explorer (girl, Maya)",
+  "text": "The cabinet is open! I knew those clues fit together.",
+  "pitch": 1.13
  },
  "c-player-girl-thought-trunk-locked": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "Locked tight. There must be a key somewhere..."
+  "character": "The explorer (girl, Maya)",
+  "text": "Locked tight. There must be a key somewhere...",
+  "pitch": 1.13
  },
  "c-player-girl-thought-kit": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "Brushes, a trowel and picks. Now I can dig properly!"
+  "character": "The explorer (girl, Maya)",
+  "text": "Brushes, a trowel and picks. Now I can dig properly!",
+  "pitch": 1.13
  },
  "c-player-girl-thought-tape": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "A tape measure. Dr. Hassan's notes say to measure from the corner stake..."
+  "character": "The explorer (girl, Maya)",
+  "text": "A tape measure. Dr. Hassan's notes say to measure from the corner stake...",
+  "pitch": 1.13
  },
  "c-player-girl-thought-map": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "A map with a red X... the Valley of the Whales! I think I know where I'm going next."
+  "character": "The explorer (girl, Maya)",
+  "text": "A map with a red X... the Valley of the Whales! I think I know where I'm going next.",
+  "pitch": 1.13
  },
  "c-player-girl-thought-letter": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "A letter from Dr. Nour. Her radio channel is a math puzzle!"
+  "character": "The explorer (girl, Maya)",
+  "text": "A letter from Dr. Nour. Her radio channel is a math puzzle!",
+  "pitch": 1.13
  },
  "c-player-girl-thought-radio": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "A field radio! Maybe I can call the whale camp with this."
+  "character": "The explorer (girl, Maya)",
+  "text": "A field radio! Maybe I can call the whale camp with this.",
+  "pitch": 1.13
  },
  "c-player-girl-thought-called": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "They heard me! Next stop: the Valley of the Whales."
+  "character": "The explorer (girl, Maya)",
+  "text": "They heard me! Next stop: the Valley of the Whales.",
+  "pitch": 1.13
  },
  "c-player-girl-thought-dark": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "It's so dark in here... I need some light."
+  "character": "The explorer (girl, Maya)",
+  "text": "It's so dark in here... I need some light.",
+  "pitch": 1.13
  },
  "c-player-girl-thought-sealed": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "A riddle on a sealed lid... I'll need all three parts of the pharaoh's name."
+  "character": "The explorer (girl, Maya)",
+  "text": "A riddle on a sealed lid... I'll need all three parts of the pharaoh's name.",
+  "pitch": 1.13
  },
  "c-player-girl-thought-opened": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "Ramesses! I did it... the sarcophagus is open!"
+  "character": "The explorer (girl, Maya)",
+  "text": "Ramesses! I did it... the sarcophagus is open!",
+  "pitch": 1.13
  },
  "c-player-girl-thought-zone-done": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "That's everything here. Time to check the Mission Jar!"
+  "character": "The explorer (girl, Maya)",
+  "text": "That's everything here. Time to check the Mission Jar!",
+  "pitch": 1.13
  },
  "c-player-girl-thought-case-start": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "A fossil thief! Now this is a real mystery."
+  "character": "The explorer (girl, Maya)",
+  "text": "A fossil thief! Now this is a real mystery.",
+  "pitch": 1.13
  },
  "c-player-girl-thought-case-note": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "All capital letters, and a line through the seven. Where have I seen writing like this?"
+  "character": "The explorer (girl, Maya)",
+  "text": "All capital letters, and a line through the seven. Where have I seen writing like this?",
+  "pitch": 1.13
  },
  "c-player-girl-thought-case-radio": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "That voice... I'm sure I've heard it somewhere before."
+  "character": "The explorer (girl, Maya)",
+  "text": "That voice... I'm sure I've heard it somewhere before.",
+  "pitch": 1.13
  },
  "c-player-girl-thought-case-crate": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "Machine parts? That's a whale bone in a plaster jacket!"
+  "character": "The explorer (girl, Maya)",
+  "text": "Machine parts? That's a whale bone in a plaster jacket!",
+  "pitch": 1.13
  },
  "c-player-girl-thought-case-letter": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "A letter from someone called V... paying for a whale skull?"
+  "character": "The explorer (girl, Maya)",
+  "text": "A letter from someone called V... paying for a whale skull?",
+  "pitch": 1.13
  },
  "c-player-girl-thought-case-calendar": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "Meet V. at Alexandria harbor... the same place as in the letter!"
+  "character": "The explorer (girl, Maya)",
+  "text": "Meet V. at Alexandria harbor... the same place as in the letter!",
+  "pitch": 1.13
+ },
+ "c-player-girl-thought-case-tape": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl, Maya)",
+  "text": "That man's voice on the tape... I'm sure I've heard it before. And there's V. again!",
+  "pitch": 1.13
  },
  "c-player-girl-thought-case-solved": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "It was Dr. Hassan all along. I'd better go and talk to him."
+  "character": "The explorer (girl, Maya)",
+  "text": "It was Dr. Hassan all along. I'd better go and talk to him.",
+  "pitch": 1.13
  },
  "c-player-girl-thought-case-closed": {
   "voice": "af_sky",
   "speed": 1,
-  "character": "The explorer (girl)",
-  "text": "Case closed! The fossils are going back where they belong."
+  "character": "The explorer (girl, Maya)",
+  "text": "Case closed! The fossils are going back where they belong.",
+  "pitch": 1.13
  },
  "c-player-boy-hint": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "Can you give me a hint?"
+  "character": "The explorer (boy, Sam)",
+  "text": "Can you give me a hint?",
+  "pitch": 1.2
  },
  "c-player-boy-tell": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "Guess what I did!"
+  "character": "The explorer (boy, Sam)",
+  "text": "Guess what I did!",
+  "pitch": 1.2
  },
  "c-player-boy-science": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "What's the science here?"
+  "character": "The explorer (boy, Sam)",
+  "text": "What's the science here?",
+  "pitch": 1.2
  },
  "c-player-boy-math": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "Can you help me with the math here?"
+  "character": "The explorer (boy, Sam)",
+  "text": "Can you help me with the math here?",
+  "pitch": 1.2
  },
  "c-player-boy-stuck": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I'm stuck, and I don't know what to do next."
+  "character": "The explorer (boy, Sam)",
+  "text": "I'm stuck, and I don't know what to do next.",
+  "pitch": 1.2
  },
  "c-player-boy-bye": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "Thanks! Talk to you later!"
+  "character": "The explorer (boy, Sam)",
+  "text": "Thanks! Talk to you later!",
+  "pitch": 1.2
  },
  "c-player-boy-tell-start": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I just started my adventure in the Clubhouse!"
+  "character": "The explorer (boy, Sam)",
+  "text": "I just started my adventure in the Clubhouse!",
+  "pitch": 1.2
  },
  "c-player-boy-tell-market": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I explored an ancient Egyptian market, and I learned to read hieroglyphs!"
+  "character": "The explorer (boy, Sam)",
+  "text": "I explored an ancient Egyptian market, and I learned to read hieroglyphs!",
+  "pitch": 1.2
  },
  "c-player-boy-tell-museum": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I solved the mystery of the missing expedition key at the fossil museum!"
+  "character": "The explorer (boy, Sam)",
+  "text": "I solved the mystery of the missing expedition key at the fossil museum!",
+  "pitch": 1.2
  },
  "c-player-boy-tell-camp": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I dug up fossils at a real dig camp, and found buried treasures by measuring!"
+  "character": "The explorer (boy, Sam)",
+  "text": "I dug up fossils at a real dig camp, and found buried treasures by measuring!",
+  "pitch": 1.2
  },
  "c-player-boy-tell-radio": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I tuned an old field radio and called a camp out in the desert!"
+  "character": "The explorer (boy, Sam)",
+  "text": "I tuned an old field radio and called a camp out in the desert!",
+  "pitch": 1.2
  },
  "c-player-boy-tell-whales": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I measured a whale with legs in the Valley of the Whales!"
+  "character": "The explorer (boy, Sam)",
+  "text": "I measured a whale with legs in the Valley of the Whales!",
+  "pitch": 1.2
  },
  "c-player-boy-tell-river": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I sailed on an ancient boat down the Nile, and I saw a nilometer!"
+  "character": "The explorer (boy, Sam)",
+  "text": "I sailed on an ancient boat down the Nile, and I saw a nilometer!",
+  "pitch": 1.2
  },
  "c-player-boy-tell-pyramid": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I helped the builders at the Great Pyramid!"
+  "character": "The explorer (boy, Sam)",
+  "text": "I helped the builders at the Great Pyramid!",
+  "pitch": 1.2
  },
  "c-player-boy-tell-case": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I caught a fossil thief! It was Dr. Hassan, and all the fossils are going back to the valley."
+  "character": "The explorer (boy, Sam)",
+  "text": "I caught a fossil thief! It was Dr. Hassan, and all the fossils are going back to the valley.",
+  "pitch": 1.2
  },
  "c-player-boy-tell-tomb": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "I opened a pharaoh's golden sarcophagus by writing his name in hieroglyphs!"
+  "character": "The explorer (boy, Sam)",
+  "text": "I opened a pharaoh's golden sarcophagus by writing his name in hieroglyphs!",
+  "pitch": 1.2
  },
  "c-player-boy-thought-first": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "My first treasure! I'd better keep my eyes open for more."
+  "character": "The explorer (boy, Sam)",
+  "text": "My first treasure! I'd better keep my eyes open for more.",
+  "pitch": 1.2
  },
  "c-player-boy-thought-lantern": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "An oil lantern. This could come in handy somewhere dark..."
+  "character": "The explorer (boy, Sam)",
+  "text": "An oil lantern. This could come in handy somewhere dark...",
+  "pitch": 1.2
  },
  "c-player-boy-thought-key": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "A key! I wonder what it opens..."
+  "character": "The explorer (boy, Sam)",
+  "text": "A key! I wonder what it opens...",
+  "pitch": 1.2
  },
  "c-player-boy-thought-cabinet": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "The cabinet is open! I knew those clues fit together."
+  "character": "The explorer (boy, Sam)",
+  "text": "The cabinet is open! I knew those clues fit together.",
+  "pitch": 1.2
  },
  "c-player-boy-thought-trunk-locked": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "Locked tight. There must be a key somewhere..."
+  "character": "The explorer (boy, Sam)",
+  "text": "Locked tight. There must be a key somewhere...",
+  "pitch": 1.2
  },
  "c-player-boy-thought-kit": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "Brushes, a trowel and picks. Now I can dig properly!"
+  "character": "The explorer (boy, Sam)",
+  "text": "Brushes, a trowel and picks. Now I can dig properly!",
+  "pitch": 1.2
  },
  "c-player-boy-thought-tape": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "A tape measure. Dr. Hassan's notes say to measure from the corner stake..."
+  "character": "The explorer (boy, Sam)",
+  "text": "A tape measure. Dr. Hassan's notes say to measure from the corner stake...",
+  "pitch": 1.2
  },
  "c-player-boy-thought-map": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "A map with a red X... the Valley of the Whales! I think I know where I'm going next."
+  "character": "The explorer (boy, Sam)",
+  "text": "A map with a red X... the Valley of the Whales! I think I know where I'm going next.",
+  "pitch": 1.2
  },
  "c-player-boy-thought-letter": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "A letter from Dr. Nour. Her radio channel is a math puzzle!"
+  "character": "The explorer (boy, Sam)",
+  "text": "A letter from Dr. Nour. Her radio channel is a math puzzle!",
+  "pitch": 1.2
  },
  "c-player-boy-thought-radio": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "A field radio! Maybe I can call the whale camp with this."
+  "character": "The explorer (boy, Sam)",
+  "text": "A field radio! Maybe I can call the whale camp with this.",
+  "pitch": 1.2
  },
  "c-player-boy-thought-called": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "They heard me! Next stop: the Valley of the Whales."
+  "character": "The explorer (boy, Sam)",
+  "text": "They heard me! Next stop: the Valley of the Whales.",
+  "pitch": 1.2
  },
  "c-player-boy-thought-dark": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "It's so dark in here... I need some light."
+  "character": "The explorer (boy, Sam)",
+  "text": "It's so dark in here... I need some light.",
+  "pitch": 1.2
  },
  "c-player-boy-thought-sealed": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "A riddle on a sealed lid... I'll need all three parts of the pharaoh's name."
+  "character": "The explorer (boy, Sam)",
+  "text": "A riddle on a sealed lid... I'll need all three parts of the pharaoh's name.",
+  "pitch": 1.2
  },
  "c-player-boy-thought-opened": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "Ramesses! I did it... the sarcophagus is open!"
+  "character": "The explorer (boy, Sam)",
+  "text": "Ramesses! I did it... the sarcophagus is open!",
+  "pitch": 1.2
  },
  "c-player-boy-thought-zone-done": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "That's everything here. Time to check the Mission Jar!"
+  "character": "The explorer (boy, Sam)",
+  "text": "That's everything here. Time to check the Mission Jar!",
+  "pitch": 1.2
  },
  "c-player-boy-thought-case-start": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "A fossil thief! Now this is a real mystery."
+  "character": "The explorer (boy, Sam)",
+  "text": "A fossil thief! Now this is a real mystery.",
+  "pitch": 1.2
  },
  "c-player-boy-thought-case-note": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "All capital letters, and a line through the seven. Where have I seen writing like this?"
+  "character": "The explorer (boy, Sam)",
+  "text": "All capital letters, and a line through the seven. Where have I seen writing like this?",
+  "pitch": 1.2
  },
  "c-player-boy-thought-case-radio": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "That voice... I'm sure I've heard it somewhere before."
+  "character": "The explorer (boy, Sam)",
+  "text": "That voice... I'm sure I've heard it somewhere before.",
+  "pitch": 1.2
  },
  "c-player-boy-thought-case-crate": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "Machine parts? That's a whale bone in a plaster jacket!"
+  "character": "The explorer (boy, Sam)",
+  "text": "Machine parts? That's a whale bone in a plaster jacket!",
+  "pitch": 1.2
  },
  "c-player-boy-thought-case-letter": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "A letter from someone called V... paying for a whale skull?"
+  "character": "The explorer (boy, Sam)",
+  "text": "A letter from someone called V... paying for a whale skull?",
+  "pitch": 1.2
  },
  "c-player-boy-thought-case-calendar": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "Meet V. at Alexandria harbor... the same place as in the letter!"
+  "character": "The explorer (boy, Sam)",
+  "text": "Meet V. at Alexandria harbor... the same place as in the letter!",
+  "pitch": 1.2
+ },
+ "c-player-boy-thought-case-tape": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy, Sam)",
+  "text": "That man's voice on the tape... I'm sure I've heard it before. And there's V. again!",
+  "pitch": 1.2
  },
  "c-player-boy-thought-case-solved": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "It was Dr. Hassan all along. I'd better go and talk to him."
+  "character": "The explorer (boy, Sam)",
+  "text": "It was Dr. Hassan all along. I'd better go and talk to him.",
+  "pitch": 1.2
  },
  "c-player-boy-thought-case-closed": {
   "voice": "am_puck",
   "speed": 1,
-  "character": "The explorer (boy)",
-  "text": "Case closed! The fossils are going back where they belong."
+  "character": "The explorer (boy, Sam)",
+  "text": "Case closed! The fossils are going back where they belong.",
+  "pitch": 1.2
  }
 }

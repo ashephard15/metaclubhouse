@@ -1,5 +1,5 @@
 import type { ZoneId } from './artifacts';
-import { CASE_LINES } from './case';
+import { CASE_LINES, DENIALS } from './case';
 
 /**
  * People you meet on your adventures (inspired by the conversations in the Nancy Drew games).
@@ -26,7 +26,7 @@ export interface Topic {
   /** Reward for asking (or for the correct answer). */
   reward?: { energyBars?: number; deben?: number };
   /** Opens a hands-on activity instead of answer buttons; `done` is what they say when you finish it. */
-  game?: 'scale' | 'hunt' | 'labels' | 'hint' | 'measure' | 'photos' | 'cliff' | 'timeline' | 'caseboard' | 'confess';
+  game?: 'scale' | 'hunt' | 'labels' | 'hint' | 'measure' | 'photos' | 'cliff' | 'timeline' | 'caseboard' | 'confess' | 'tape';
   done?: string;
   /** For a search: what they say while you are still looking. */
   progress?: string;
@@ -139,6 +139,8 @@ export const CHARACTERS: Character[] = [
           { text: '45 trilobites', say: 'That is a lot of trilobites! Count 5 on each of the 4 shelves.' },
         ],
       },
+      // The Fossil Thief: she has been keeping a secret recording
+      { ask: 'Have you noticed anything strange lately?', say: CASE_LINES.amiraTape, requires: 'case-start', hideWhen: 'ev-tape', game: 'tape' },
     ],
     giftThanks: 'For me? A faience necklace! The blue beads are the color of the Nile. Thank you, that is so kind!',
   },
@@ -191,7 +193,7 @@ export const CHARACTERS: Character[] = [
   {
     id: 'hassan', voice: 'bm_george', voiceSpeed: 0.95, image: 'hassan.png', talkImage: 'hassan-talk.png', name: 'Dr. Hassan', role: 'Paleontologist', zone: 'camp', polar: [34, 2.4], emoji: '👨🏽‍🔬', robe: '#8a6a3e', voicePitch: 0.95,
     greeting: 'Ah, a fellow fossil hunter! Mind the brushes. Some of these bones are millions of years old.',
-    lines: { intercept: CASE_LINES.intercept },
+    lines: { intercept: CASE_LINES.intercept, confess: CASE_LINES.confess, ...Object.fromEntries(Object.entries(DENIALS).map(([k, v]) => [`deny-${k}`, v])) },
     topics: [
       { ask: 'How do you know how old a fossil is?', say: 'Rock forms in layers, like a stack of pancakes. New layers land on top, so the deepest layers are the oldest. That helps us date the fossils inside.', sets: 'rock-layers', subject: 'Science' },
       {
@@ -226,7 +228,7 @@ export const CHARACTERS: Character[] = [
       { ask: 'I have Dr. Selim\'s expedition key!', say: 'Splendid! That trunk has been locked all season. Go on, open it! It is the metal chest by my worktable in the finds tent. Hold the key up to the padlock.', requires: 'exp-key-taken', hideWhen: 'trunk-open' },
       { ask: 'Where is the Valley of the Whales?', say: 'Wadi Al-Hitan, out in the Western Desert, west of the Fayoum oasis. About 40 million years ago it was a shallow sea, and early whales swam there. Their skeletons still lie in the sand, and some even have little back legs! Dr. Nour\'s team is camped there now. Open Dr. Selim\'s trunk and call them on his field radio!', requires: 'trunk-open', subject: 'Science' },
       // The Fossil Thief (he is the culprit)
-      { ask: 'I know you are the fossil thief, Dr. Hassan.', say: CASE_LINES.confess, requires: 'case-solved', hideWhen: 'case-closed', game: 'confess' },
+      { ask: 'I know you are the fossil thief, Dr. Hassan.', say: CASE_LINES.challenge, requires: 'case-solved', hideWhen: 'case-closed', game: 'confess' },
       { ask: 'What happens now?', say: CASE_LINES.after, requires: 'case-closed' },
     ],
     giftThanks: 'A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!',

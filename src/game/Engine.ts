@@ -41,9 +41,9 @@ import { KioskScreen } from './KioskScreen';
 import { RadioPanel } from './RadioPanel';
 import { WhalePanel } from './WhalePanel';
 import { CasePanel, type CaseMode } from './CasePanel';
-import { CASE, CASE_BADGE, CASE_LINES } from '../data/case';
+import { CASE, CASE_BADGE, CASE_LINES, EVIDENCE, EVIDENCE_ITEM, DENIALS as DENIALS_TEXT, type EvidenceId } from '../data/case';
 import { HINTS_ALL, HINT_DONE, type Cond, type Hint } from '../data/hints';
-import { type Gender, PLAYER_NAMES, THOUGHTS, PLAYER_PHONE, MILESTONES, CONTACTS, type Contact, BELLA_STUCK, ZONE_SCIENCE, ZONE_MATH } from '../data/story';
+import { type Gender, PLAYER_NAME, THOUGHTS, PLAYER_PHONE, MILESTONES, CONTACTS, type Contact, BELLA_STUCK, ZONE_SCIENCE, ZONE_MATH } from '../data/story';
 import { type WhaleMode, WHALE_FLAGS, WHALE_RECORDS, WHALE_REWARD, photoFlag } from '../data/whales';
 import { WHALE_RADIO, TRUNK_UNLOCKED } from '../data/expedition';
 import { ExpeditionPanel, type ExpMode } from './ExpeditionPanel';
@@ -132,10 +132,9 @@ export class Engine {
   private thoughtPlaying = false;
   private seenThoughts = new Set<string>((() => { try { return JSON.parse(localStorage.getItem('time-explorers-thoughts') ?? '[]') as string[]; } catch { return []; } })());
   /** Who the player is (chosen at the start): girl or boy, and a name. */
-  private player: { gender: Gender; name: string } | null = (() => { try { return JSON.parse(localStorage.getItem('time-explorers-player') ?? 'null'); } catch { return null; } })();
-  private phoneMode: 'contacts' | 'call' | 'who' | 'who-name' = 'contacts';
+  private player: { gender: Gender; name: string } | null = (() => { try { const p = JSON.parse(localStorage.getItem('time-explorers-player') ?? 'null') as { gender: Gender } | null; return p ? { gender: p.gender, name: PLAYER_NAME[p.gender] } : null; } catch { return null; } })();
+  private phoneMode: 'contacts' | 'call' | 'who' = 'contacts';
   private callWith: Contact | null = null;
-  private whoGender: Gender = 'girl';
   private milestoneOrder: string[] = (() => { try { return JSON.parse(localStorage.getItem('time-explorers-milestones') ?? '[]') as string[]; } catch { return []; } })();
   private phone = new DevicePanel('phone');
   private tablet = new DevicePanel('tablet');
@@ -1310,8 +1309,7 @@ export class Engine {
   }
 
   private phoneContent(): DeviceContent {
-    if (this.phoneMode === 'who') return { title: '🪪 Who are you?', rows: [{ icon: '👧', label: "I'm a girl explorer", sub: 'Choose your voice' }, { icon: '👦', label: "I'm a boy explorer", sub: 'Choose your voice' }], footer: 'You can change this later in Contacts' };
-    if (this.phoneMode === 'who-name') return { title: '🪪 Your name', rows: PLAYER_NAMES[this.whoGender].map((n) => ({ icon: this.whoGender === 'girl' ? '👧' : '👦', label: n })), footer: 'Pick the name you like best' };
+    if (this.phoneMode === 'who') return { title: '🪪 Who are you?', rows: [{ icon: '👧', label: `${PLAYER_NAME.girl}, girl explorer`, sub: 'Play as Maya' }, { icon: '👦', label: `${PLAYER_NAME.boy}, boy explorer`, sub: 'Play as Sam' }], footer: 'You can change this later in Contacts' };
     const rows = CONTACTS.map((c) => ({ icon: c.icon, label: c.name, sub: `${c.role} · tap to call` }));
     return { title: '📱 Contacts', rows: [...rows, { icon: '🪪', label: this.player ? `Me: ${this.player.name}` : 'Me', sub: 'Tap to change who you are' }], footer: 'Call a friend for help' };
   }
@@ -1324,10 +1322,10 @@ export class Engine {
   }
 
   private phoneRow(i: number) {
-    if (this.phoneMode === 'who') { this.whoGender = i === 0 ? 'girl' : 'boy'; this.phoneMode = 'who-name'; this.phone.set(this.phoneContent()); return; }
-    if (this.phoneMode === 'who-name') {
-      const name = PLAYER_NAMES[this.whoGender][i]; if (!name) return;
-      this.player = { gender: this.whoGender, name };
+    if (this.phoneMode === 'who') {
+      if (i > 1) return;
+      const gender: Gender = i === 0 ? 'girl' : 'boy';
+      this.player = { gender, name: PLAYER_NAME[gender] };
       try { localStorage.setItem('time-explorers-player', JSON.stringify(this.player)); } catch { /* storage unavailable */ }
       this.sfx.correct();
       this.phoneMode = 'contacts'; this.phone.set(this.phoneContent());
@@ -1372,7 +1370,7 @@ export class Engine {
     this.missions.hide();
     this.tablet.hide();
     this.levelDesktopView();
-    if (!this.player && this.phoneMode !== 'who-name') this.phoneMode = 'who';
+    if (!this.player) this.phoneMode = 'who';
     else if (this.phoneMode === 'call') this.phoneMode = 'contacts';
     const content = this.phoneContent();
     if (this.phone.isOpen) this.phone.set(content); else { this.releaseDevice(this.phone); this.phone.open(content, pos, dir); this.holdDevice(this.phone); }
@@ -2958,14 +2956,42 @@ export class Engine {
     if (this.dialogue.isOpen) this.dialogue.group.visible = false; else this.closePanel();
     this.casePanel.onSound = (snd) => { if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else if (snd === 'fanfare') this.sfx.fanfare(); else this.sfx.click(); };
     this.casePanel.onSolved = () => this.learn(CASE.solved);
+    this.casePanel.onTakeTape = () => this.learn(CASE.tape);
+    this.casePanel.onPlayTape = () => {
+      this.stopVoice(); this.narrator.stop();
+      const v = this.voice;
+      v.src = `${BASE}assets/voice/characters/c-tape-recording.mp3`;
+      v.onplaying = null;
+      v.ontimeupdate = () => { if (v.duration) this.casePanel.setTapeProgress(Math.min(0.999, v.currentTime / v.duration)); };
+      v.onended = () => { v.ontimeupdate = null; this.casePanel.setTapeProgress(1); };
+      void v.play().catch(() => this.casePanel.setTapeProgress(1));
+    };
+    const hassan = CHARACTERS.find((x) => x.id === 'hassan')!;
+    this.casePanel.onPresent = (ev: EvidenceId) => {
+      if (!this.casePanel.allPresented) { this.casePanel.setHassan(this.denial(ev)); this.speakAs(hassan, `deny-${ev}`, this.denial(ev)); return; }
+      this.casePanel.setHassan(CASE_LINES.confess, true);
+      this.speakAs(hassan, 'confess', CASE_LINES.confess);
+      if (this.learn(CASE.closed)) {
+        const b = ARTIFACTS.find((x) => x.id === CASE_BADGE); if (b) this.discover(b);
+        this.expRewards.push({ deben: 5, energyBars: 1 });
+        this.sfx.fanfare();
+      }
+    };
+    // evidence found before it went into the backpack (older saves)
+    for (const e of EVIDENCE) if (this.flags.has(e.flag) && !this.state.discovered.includes(EVIDENCE_ITEM[e.id])) { const a = ARTIFACTS.find((x) => x.id === EVIDENCE_ITEM[e.id]); if (a) this.discover(a); }
     this.casePanel.open(mode, this.flags, at, fwd);
     this.sfx.click();
     this.setState({ inspecting: this.state.inspecting?.startsWith('talk:') ? this.state.inspecting : `case:${mode}` });
   }
 
+  private denial(ev: EvidenceId) { return DENIALS_TEXT[ev]; }
+
   private closeCase() {
     this.sfx.click();
     this.casePanel.hide();
+    this.voice.ontimeupdate = null;
+    const due = this.expRewards.splice(0);
+    if (due.length) setTimeout(() => { for (const r of due) this.offerReward(r); }, 300);
     if (this.dialogue.character && this.state.inspecting?.startsWith('talk:')) { this.backToTalk(); return; }
     this.setState({ inspecting: null });
   }
@@ -3403,6 +3429,9 @@ export class Engine {
     this.refreshRings();
     this.refreshKiosks();
     this.refreshProps();
+    // evidence goes into the backpack, to present at the end
+    const ev = EVIDENCE.find((e) => e.flag === flag);
+    if (ev) { const a = ARTIFACTS.find((x) => x.id === EVIDENCE_ITEM[ev.id]); if (a) this.discover(a); }
     for (const t of THOUGHTS) if (t.on.flag === flag) this.think(t.id);
     return true;
   }
@@ -3466,15 +3495,8 @@ export class Engine {
     }
     if (t.game === 'hint') { this.giveHint(c); return; }
     if (t.game === 'caseboard') { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openCase('board'); return; }
-    if (t.game === 'confess') {
-      this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say);
-      if (this.learn(CASE.closed)) {
-        const b = ARTIFACTS.find((x) => x.id === CASE_BADGE); if (b) this.discover(b);
-        this.offerReward({ deben: 5, energyBars: 1 });
-        this.sfx.fanfare();
-      }
-      return;
-    }
+    if (t.game === 'confess') { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openCase('present'); return; }
+    if (t.game === 'tape') { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openCase('tape'); return; }
     if (t.game === 'measure' || t.game === 'photos' || t.game === 'cliff' || t.game === 'timeline') {
       const finished = this.flags.has(WHALE_FLAGS[t.game]);
       const line = finished ? t.done ?? t.say : t.say;

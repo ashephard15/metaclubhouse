@@ -17,6 +17,8 @@ export const CASE = {
   crate: 'ev-crate',
   letter: 'ev-letter',
   calendar: 'ev-calendar',
+  tape: 'ev-tape',
+  presented: 'case-presented',
   solved: 'case-solved',
   closed: 'case-closed',
 } as const;
@@ -24,7 +26,7 @@ export const CASE_BADGE = 'badge-master-detective';
 /** The thieves' channel on the field radio. */
 export const THIEF_MHZ = 14;
 
-export type EvidenceId = 'note' | 'radio' | 'crate' | 'letter' | 'calendar';
+export type EvidenceId = 'note' | 'radio' | 'crate' | 'letter' | 'calendar' | 'tape';
 export type SuspectId = 'amira' | 'nour' | 'hassan';
 
 export const EVIDENCE: { id: EvidenceId; flag: string; title: string; where: string; found: string; rules: string }[] = [
@@ -43,7 +45,36 @@ export const EVIDENCE: { id: EvidenceId; flag: string; title: string; where: str
   { id: 'calendar', flag: CASE.calendar, title: "Dr. Hassan's calendar", where: 'Hanging on the wall of the finds tent',
     found: 'March 18, circled in red: MEET V. ALEXANDRIA HARBOR, 7 PM. March 26: MUSEUM BUDGET MEETING. NO MONEY?',
     rules: 'Dr. Hassan met "V." in secret, at the harbor named in the letter.' },
+  { id: 'tape', flag: CASE.tape, title: 'The secret tape recording', where: 'Amira at the Nile Fossil Exhibit has been keeping something. Ask her!',
+    found: 'Two men in the fossil hall after closing: one has locked away Dr. Selim\'s key; the other, "V.", says his buyer pays at Alexandria harbor.',
+    rules: 'The man talking to V. sounds just like the voice on the radio, and like Dr. Hassan.' },
 ];
+
+/** The backpack item for each piece of evidence (you present them to the culprit at the end). */
+export const EVIDENCE_ITEM: Record<EvidenceId, string> = {
+  note: 'ev-torn-note', radio: 'radio-log', crate: 'photo-crate', letter: 'letter-v', calendar: 'photo-calendar', tape: 'cassette-tape',
+};
+
+/** Amira's secret recording: two men in the fossil hall after closing (V. and, it turns out, Dr. Hassan). */
+export const TAPE_VOICE_V = 'bm_daniel';
+export const TAPE_SCRIPT: { who: 'V.' | 'Man'; text: string }[] = [
+  { who: 'V.', text: 'You are late, Doctor.' },
+  { who: 'Man', text: 'The guard nearly saw me. I have done it. Dr. Selim\'s key is locked away here in the museum, where nobody will think to look.' },
+  { who: 'V.', text: 'Good. Without that key, his team cannot reach the valley. And the skull?' },
+  { who: 'Man', text: 'Two more weeks. I will move it at night, in a crate marked machine parts.' },
+  { who: 'V.', text: 'My buyer pays when it reaches the harbor at Alexandria. Not one day before.' },
+  { who: 'Man', text: 'Fine. But nobody can ever know about this.' },
+];
+
+/** Dr. Hassan's answer to each piece of evidence you present (he gives in once he has seen it all). */
+export const DENIALS: Record<EvidenceId, string> = {
+  note: 'Capital letters? Plenty of people write in capital letters!',
+  radio: 'Radios out here pick up all sorts of chatter. That proves nothing.',
+  crate: 'Those are machine parts! I... I do not know how that bone got in there.',
+  letter: 'Where did you get that? That letter is private!',
+  calendar: 'A meeting? I meet lots of people. That is not a crime.',
+  tape: 'That... that could be anybody\'s voice.',
+};
 
 /** Dr. Hassan's wall calendar (day: entry), in his capital handwriting. Day 18 is circled. */
 export const CALENDAR: Record<number, string> = { 4: 'SUPPLY RUN', 9: 'DIG DAY', 12: 'DIG DAY', 18: 'MEET V. ALEXANDRIA HARBOR, 7 PM', 23: 'DIG DAY', 26: 'MUSEUM BUDGET MEETING. NO MONEY?' };
@@ -71,6 +102,10 @@ export const SUSPECTS: { id: SuspectId; name: string; role: string; image: strin
 ];
 
 export const CASE_LINES = {
+  /** Amira hands over her cassette recorder. */
+  amiraTape: 'Actually... yes. Last month I stayed late to record a new audio guide on my old cassette recorder. Two men were talking in the fossil hall after closing. I never saw their faces, but what they said frightened me, so I kept the tape. Here, take my recorder and listen for yourself.',
+  /** Dr. Hassan when you confront him (before the evidence). */
+  challenge: 'Me? A thief? That is a serious thing to say, explorer. If you are so sure, show me your evidence.',
   solved: 'Every clue points the same way: the capital letters and crossed sevens match his notes, the voice on the radio was a man\'s, the stolen bone was hidden in his own camp, a collector was paying him for a skull, and his own calendar shows a secret meeting with that collector. Dr. Hassan is the fossil thief! Go and talk to him.',
   wrong: 'Look at the evidence again. Which suspect does every clue point to?',
   /** Dr. Nour starts the case (her topic). */
@@ -79,6 +114,6 @@ export const CASE_LINES = {
   /** The message overheard on 14 MHz (a man's voice, through the radio). */
   intercept: 'This is the night digger. The buyer wants the skull by Friday. Keep the curator\'s key hidden until the job is done. Nobody suspects a thing. Over.',
   /** Dr. Hassan when confronted, then after. */
-  confess: 'You... found my note, my crate, and that letter. Yes. It was me. The museum stopped paying for my dig, and a collector offered me a fortune for a whale skull. I hid Dr. Selim\'s key so his team could not reach the valley before me. It was wrong. Fossils belong to everyone, not to one rich collector. I will give back every bone, and tell Dr. Selim everything. I am sorry, explorer.',
+  confess: 'Stop. Please. My note, the radio, the crate, the letter, my calendar, and that tape. Yes. It was me. The museum stopped paying for my dig, and a collector offered me a fortune for a whale skull. I hid Dr. Selim\'s key so his team could not reach the valley before me. It was wrong. Fossils belong to everyone, not to one rich collector. I will give back every bone, and tell Dr. Selim everything. I am sorry, explorer.',
   after: 'I have returned every fossil to Dr. Nour, and I told Dr. Selim the truth. Thank you for stopping me before it was too late.',
 };

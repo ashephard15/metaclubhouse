@@ -392,6 +392,43 @@ const ALL_ARTIFACTS: Artifact[] = [
     quiz: { question: 'On the map, 50 km is one step of the scale bar. If the Valley of the Whales is 2 steps from the dig camp, how far is that?', options: ['50 km', '100 km', '200 km'], answerIndex: 1 },
   },
   // earned by solving "The Mystery of the Missing Expedition Key" (data/expedition.ts)
+  // ---------- The Fossil Thief: evidence you carry and present at the end ----------
+  {
+    id: 'ev-torn-note', name: 'Torn Note (evidence)', zone: 'whales', shape: 'journal', earned: true,
+    cutout: 'torn-note.png', inspectImage: 'cutouts/torn-note.png', position: [0, 0, 0], color: 0xf1e6c8,
+    fieldNote: 'A page torn from a notebook, found by a fresh hole near the ropes at Wadi Al-Hitan. Written in capital letters, with a line through every 7.',
+    quiz: { question: 'How was the torn note written?', options: ['In small, rounded letters', 'In capital letters with crossed 7s', 'In typed print'], answerIndex: 1 },
+  },
+  {
+    id: 'radio-log', name: 'Radio Log (evidence)', zone: 'whales', shape: 'journal', earned: true,
+    cutout: 'radio-log.png', inspectImage: 'cutouts/radio-log.png', position: [0, 0, 0], color: 0xf4ead2,
+    fieldNote: "Your notes from 14 MHz: a man's voice said the buyer wants the skull by Friday, and to keep the curator's key hidden.",
+    quiz: { question: 'What did you hear on 14 MHz?', options: ["A man's voice talking about a buyer", 'Music', 'Dr. Nour calling the camp'], answerIndex: 0 },
+  },
+  {
+    id: 'photo-crate', name: 'Photo: "Machine Parts" Crate (evidence)', zone: 'whales', shape: 'journal', earned: true,
+    cutout: 'photo-crate.png', inspectImage: 'cutouts/photo-crate.png', position: [0, 0, 0], color: 0xfbf8f0,
+    fieldNote: 'Your photo of a crate at the Desert Dig Camp, stamped MACHINE PARTS, EXPORT. Inside, under the straw: a whale vertebra in a plaster jacket.',
+    quiz: { question: 'What was really inside the "machine parts" crate?', options: ['Engine parts', 'A whale vertebra in plaster', 'Bottles of water'], answerIndex: 1 },
+  },
+  {
+    id: 'letter-v', name: 'Letter from "V." (evidence)', zone: 'whales', shape: 'journal', earned: true,
+    cutout: 'letter-v.png', inspectImage: 'cutouts/letter-v.png', position: [0, 0, 0], color: 0xefe4c9,
+    fieldNote: 'A letter that fell out of Dr. Hassan\'s journal: a collector, "V.", offers to pay for his dig in exchange for a whale skull delivered to Alexandria harbor.',
+    quiz: { question: 'Where did "V." want the skull delivered?', options: ['The museum in Cairo', 'The harbor at Alexandria', 'The Valley of the Whales'], answerIndex: 1 },
+  },
+  {
+    id: 'photo-calendar', name: "Photo: Dr. Hassan's Calendar (evidence)", zone: 'whales', shape: 'journal', earned: true,
+    cutout: 'photo-calendar.png', inspectImage: 'cutouts/photo-calendar.png', position: [0, 0, 0], color: 0xfbf8f0,
+    fieldNote: "Your photo of Dr. Hassan's calendar: on Saturday, March 18, circled in red, MEET V. ALEXANDRIA HARBOR, 7 PM.",
+    quiz: { question: 'On which day did Dr. Hassan meet "V."?', options: ['March 4', 'March 18', 'March 26'], answerIndex: 1 },
+  },
+  {
+    id: 'cassette-tape', name: 'Cassette Tape (evidence)', zone: 'whales', shape: 'journal', earned: true,
+    cutout: 'cassette-tape.png', inspectImage: 'cutouts/cassette-tape.png', position: [0, 0, 0], color: 0x333333,
+    fieldNote: 'Amira\'s secret recording: two men in the fossil hall after closing. One has locked away Dr. Selim\'s key; the other, "V.", says his buyer pays at Alexandria harbor.',
+    quiz: { question: 'Who gave you the secret tape recording?', options: ['Dr. Nour', 'Amira', 'Dr. Selim'], answerIndex: 1 },
+  },
   {
     id: 'badge-master-detective', name: 'Master Detective Badge', zone: 'whales', shape: 'compass', earned: true,
     cutout: 'badge-master-detective.png', position: [0, 0, 0], color: 0xa03228,

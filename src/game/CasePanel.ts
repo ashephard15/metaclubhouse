@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { CanvasPlane, roundRect, wrapText } from './canvasText';
 import { drawCloseButton } from './guiArt';
-import { EVIDENCE, SUSPECTS, CASE, CASE_LINES, LETTER_V, CALENDAR, type SuspectId } from '../data/case';
+import { EVIDENCE, SUSPECTS, CASE, CASE_LINES, LETTER_V, CALENDAR, TAPE_SCRIPT, type SuspectId, type EvidenceId } from '../data/case';
+
+const ITEM_PIC: Record<EvidenceId, string> = { note: 'torn-note.png', radio: 'radio-log.png', crate: 'photo-crate.png', letter: 'letter-v.png', calendar: 'photo-calendar.png', tape: 'cassette-tape.png' };
 
 const BASE = import.meta.env.BASE_URL;
 const PX = 1600, PH = 1000, M = 1.55;
@@ -12,7 +14,7 @@ const INK = '#3b2412';
 type Rect = [number, number, number, number];
 const inside = (r: Rect, x: number, y: number) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
 
-export type CaseMode = 'note' | 'letter' | 'crate' | 'calendar' | 'board';
+export type CaseMode = 'note' | 'letter' | 'crate' | 'calendar' | 'board' | 'tape' | 'present';
 
 /**
  * "The Fossil Thief" close-ups: the torn note found in the valley, the collector's letter from Dr. Hassan's
@@ -33,6 +35,15 @@ export class CasePanel {
   onSound: ((s: 'click' | 'good' | 'bad' | 'fanfare') => void) | null = null;
   /** The right suspect was accused. */
   onSolved: (() => void) | null = null;
+  /** The recorder: PLAY pressed, and the tape taken out. */
+  onPlayTape: (() => void) | null = null;
+  onTakeTape: (() => void) | null = null;
+  /** A piece of evidence shown to Dr. Hassan. */
+  onPresent: ((id: EvidenceId) => void) | null = null;
+  private tapeState: 'closed' | 'playing' | 'stopped' | 'open' | 'taken' = 'closed';
+  private tapeProgress = 0;
+  private presented = new Set<EvidenceId>();
+  private hassanLine = '';
 
   constructor() {
     this.top.mesh.userData.caseAction = 'canvas';
@@ -51,6 +62,8 @@ export class CasePanel {
 
   open(mode: CaseMode, flags: Set<string>, position: THREE.Vector3, forward: THREE.Vector3) {
     this.mode = mode; this.flags = new Set(flags); this.good = false;
+    if (mode === 'tape') { this.tapeState = this.flags.has(CASE.tape) ? 'taken' : 'closed'; this.tapeProgress = 0; }
+    if (mode === 'present') { this.presented.clear(); this.hassanLine = CASE_LINES.challenge; }
     const n = EVIDENCE.filter((e) => this.flags.has(e.flag)).length;
     this.msg = this.flags.has(CASE.solved) ? CASE_LINES.solved
       : n < EVIDENCE.length ? `Evidence found: ${n} of ${EVIDENCE.length}. Keep looking! When you have all of it, click the suspect you think is the thief.`
@@ -62,6 +75,12 @@ export class CasePanel {
   }
 
   hide() { this.group.visible = false; }
+
+  /** How far the tape has played (0..1), from the audio. */
+  setTapeProgress(f: number) { if (this.mode !== 'tape') return; this.tapeProgress = f; if (f >= 1 && this.tapeState === 'playing') this.tapeState = 'stopped'; this.draw(); }
+  /** What Dr. Hassan says back as each piece of evidence is shown. */
+  setHassan(line: string, done = false) { this.hassanLine = line; if (done) this.good = true; this.draw(); }
+  get allPresented() { return EVIDENCE.every((e) => this.presented.has(e.id)); }
 
   private px(point: THREE.Vector3): [number, number] {
     const p = this.top.mesh.worldToLocal(point.clone());
@@ -82,6 +101,14 @@ export class CasePanel {
     const id = this.regions.find((r) => inside(r.r, x, y))?.id ?? '';
     if (id === 'board') { this.onSound?.('click'); this.open('board', this.flags, this.group.position.clone(), this.forward()); return null; }
     if (id === 'close') return 'close';
+    if (id === 'play' && this.mode === 'tape') { this.tapeState = 'playing'; this.tapeProgress = 0; this.onSound?.('click'); this.onPlayTape?.(); this.draw(); return null; }
+    if (id === 'eject' && this.mode === 'tape') { this.tapeState = 'open'; this.onSound?.('click'); this.draw(); return null; }
+    if (id === 'taketape' && this.mode === 'tape') { this.tapeState = 'taken'; this.flags.add(CASE.tape); this.onSound?.('good'); this.onTakeTape?.(); this.draw(); return null; }
+    if (id.startsWith('show') && this.mode === 'present') {
+      const ev = id.slice(4) as EvidenceId;
+      if (this.presented.has(ev) || !this.flags.has(EVIDENCE.find((e) => e.id === ev)!.flag)) return null;
+      this.presented.add(ev); this.onSound?.('click'); this.onPresent?.(ev); this.draw(); return null;
+    }
     if (id.startsWith('suspect') && this.mode === 'board' && !this.flags.has(CASE.solved)) {
       const s = SUSPECTS.find((q) => q.id === id.slice(7) as SuspectId)!;
       if (EVIDENCE.some((e) => !this.flags.has(e.flag))) { this.onSound?.('bad'); this.msg = `Not so fast! A good detective finds all the evidence first. You still need: ${EVIDENCE.filter((e) => !this.flags.has(e.flag)).map((e) => e.title.toLowerCase()).join(', ')}.`; this.good = false; }
@@ -142,6 +169,8 @@ export class CasePanel {
       else if (this.mode === 'letter') this.drawLetter(ctx);
       else if (this.mode === 'crate') this.drawCrate(ctx);
       else if (this.mode === 'calendar') this.drawCalendar(ctx);
+      else if (this.mode === 'tape') this.drawTape(ctx);
+      else if (this.mode === 'present') this.drawPresent(ctx);
       else this.drawBoard(ctx);
     });
   }
@@ -243,6 +272,67 @@ export class CasePanel {
     this.button(ctx, [1170, 870, 400, 76], 'Open the case board', 'board', '#7a3b2a');
   }
 
+  /** Amira's cassette recorder: press PLAY, listen, open it and take the tape. */
+  private drawTape(ctx: CanvasRenderingContext2D) {
+    this.title(ctx, "Amira's cassette recorder", 'A secret recording from the fossil hall, after closing');
+    const st = this.tapeState;
+    const img = st === 'playing' ? 'props/tape/rec-play.webp' : st === 'open' || st === 'taken' ? 'props/tape/rec-open.webp' : 'props/tape/rec-closed.webp';
+    const im = this.pic(img);
+    if (im) { const s = Math.min(860 / im.width, 520 / im.height); ctx.drawImage(im, 40 + (860 - im.width * s) / 2, 150 + (520 - im.height * s) / 2, im.width * s, im.height * s); }
+    if (st === 'open') { const t = this.pic('props/tape/tape.webp'); if (t) { const hov = this.reg([250, 690, 440, 290], 'taketape'); if (hov) { ctx.shadowColor = 'rgba(255,220,120,1)'; ctx.shadowBlur = 40; } ctx.drawImage(t, 270, 700, 400, 263); ctx.shadowBlur = 0; } }
+    if (st === 'playing') { ctx.fillStyle = '#e04030'; ctx.beginPath(); ctx.arc(80, 690, 12 + Math.sin(Date.now() / 200) * 2, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 28px ${SANS}`; ctx.textBaseline = 'middle'; ctx.fillText('Playing... listen carefully', 104, 690); }
+    // transcript, revealed as the tape plays
+    const X = 940, W = 620;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)'; roundRect(ctx, X - 10, 130, W + 20, 700, 18); ctx.fill();
+    ctx.fillStyle = '#f2c25a'; ctx.font = `bold 28px ${SANS}`; ctx.textBaseline = 'top'; ctx.fillText('What the tape says', X + 10, 146);
+    const total = TAPE_SCRIPT.reduce((n, l) => n + l.text.length, 0);
+    let shownChars = st === 'closed' ? 0 : st === 'playing' ? this.tapeProgress * total : total, y = 196;
+    for (const l of TAPE_SCRIPT) {
+      if (shownChars <= 0) break;
+      const part = l.text.slice(0, Math.ceil(Math.min(l.text.length, shownChars)));
+      shownChars -= l.text.length;
+      ctx.fillStyle = l.who === 'V.' ? '#ffb3a8' : '#a8d8ff'; ctx.font = `bold 22px ${SANS}`; ctx.fillText(l.who === 'V.' ? 'A smooth voice ("V."):' : 'A man:', X + 10, y); y += 28;
+      ctx.fillStyle = '#fff3d6'; ctx.font = `24px ${SANS}`;
+      for (const ln of wrapText(ctx, `"${part}"`, W - 20)) { ctx.fillText(ln, X + 10, y); y += 29; }
+      y += 10;
+    }
+    ctx.textBaseline = 'middle';
+    if (st === 'closed') this.button(ctx, [X, 860, W, 90], '▶ Press PLAY', 'play', '#4f6f8f');
+    else if (st === 'stopped') { this.button(ctx, [X, 860, 300, 90], '▶ Play again', 'play', '#4f6f8f'); this.button(ctx, [X + 320, 860, 300, 90], '⏏ Open it', 'eject', '#6a8a5a'); }
+    else if (st === 'open') this.button(ctx, [X, 860, W, 90], 'Take the tape (evidence)', 'taketape', '#6a8a5a');
+    else if (st === 'taken') { ctx.fillStyle = '#9dff8a'; ctx.font = `bold 28px ${SANS}`; ctx.fillText('✓ The tape is in your backpack.', 60, 760); this.button(ctx, [X, 860, W, 90], 'Open the case board', 'board', '#7a3b2a'); }
+  }
+
+  /** Face the culprit and present every piece of evidence from your backpack. */
+  private drawPresent(ctx: CanvasRenderingContext2D) {
+    this.title(ctx, 'Present your evidence', 'Show Dr. Hassan every clue you have found');
+    const im = this.pic('characters/hassan.png');
+    if (im) { const h = 640, w = (im.width / im.height) * h; ctx.drawImage(im, 300 - w / 2, 350, w, h); }
+    // his reply
+    ctx.fillStyle = this.good ? '#e8f7dc' : '#fff8e6'; roundRect(ctx, 40, 110, 520, 190, 24); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(240, 300); ctx.lineTo(280, 340); ctx.lineTo(300, 300); ctx.fill();
+    ctx.fillStyle = INK; ctx.font = `bold 20px ${SANS}`; ctx.textBaseline = 'top'; ctx.fillText('Dr. Hassan:', 62, 124);
+    ctx.font = `22px ${SANS}`; wrapText(ctx, `"${this.hassanLine}"`, 480).slice(0, 5).forEach((ln, j) => ctx.fillText(ln, 62, 152 + j * 28));
+    ctx.textBaseline = 'middle';
+    // evidence from the backpack
+    ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 28px ${SANS}`; ctx.fillText(`From your backpack: click each piece to present it (${this.presented.size} of ${EVIDENCE.length})`, 600, 130);
+    EVIDENCE.forEach((e, i) => {
+      const r: Rect = [600 + (i % 3) * 325, 170 + Math.floor(i / 3) * 400, 305, 380];
+      const got = this.flags.has(e.flag), shown = this.presented.has(e.id);
+      const hov = got && !shown && this.reg(r, `show${e.id}`);
+      ctx.fillStyle = shown ? 'rgba(120,200,110,0.25)' : hov ? 'rgba(255,220,120,0.3)' : 'rgba(255,255,255,0.08)'; roundRect(ctx, ...r, 18); ctx.fill();
+      if (hov) { ctx.strokeStyle = '#f7c95c'; ctx.lineWidth = 5; roundRect(ctx, ...r, 18); ctx.stroke(); }
+      const p = this.pic(`cutouts/${ITEM_PIC[e.id]}`);
+      ctx.globalAlpha = got ? 1 : 0.3;
+      if (p) { const s = Math.min(260 / p.width, 230 / p.height); ctx.drawImage(p, r[0] + (r[2] - p.width * s) / 2, r[1] + 20 + (230 - p.height * s) / 2, p.width * s, p.height * s); }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff3d6'; ctx.font = `bold 22px ${SANS}`; ctx.textAlign = 'center';
+      wrapText(ctx, got ? e.title : `${e.title} (not found yet)`, r[2] - 24).slice(0, 2).forEach((ln, j) => ctx.fillText(ln, r[0] + r[2] / 2, r[1] + 290 + j * 28));
+      if (shown) { ctx.fillStyle = '#9dff8a'; ctx.font = `bold 26px ${SANS}`; ctx.fillText('✓ Presented', r[0] + r[2] / 2, r[1] + 352); }
+      ctx.textAlign = 'left';
+    });
+  }
+
   private drawBoard(ctx: CanvasRenderingContext2D) {
     this.title(ctx, 'Case board: The Fossil Thief', 'Who has been stealing fossils from the valley?');
     // cork board
@@ -250,17 +340,19 @@ export class CasePanel {
     // evidence (left)
     ctx.fillStyle = '#fff3d6'; ctx.font = `bold 30px ${SANS}`; ctx.fillText('Evidence', 40, 130);
     EVIDENCE.forEach((e, i) => {
-      const r: Rect = [30, 150 + i * 168, 760, 158];
+      const r: Rect = [24 + (i % 2) * 388, 150 + Math.floor(i / 2) * 274, 378, 262];
       const got = this.flags.has(e.flag);
       ctx.fillStyle = got ? '#f4ead2' : 'rgba(244,234,210,0.35)'; ctx.fillRect(...r);
       ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(r[0] + r[2] / 2, r[1] + 8, 9, 0, 7); ctx.fill();
-      ctx.fillStyle = INK; ctx.font = `bold 26px ${SANS}`; ctx.textBaseline = 'top'; ctx.fillText(got ? e.title : `${e.title}: not found yet`, r[0] + 18, r[1] + 16);
+      ctx.fillStyle = INK; ctx.font = `bold 22px ${SANS}`; ctx.textBaseline = 'top'; wrapText(ctx, got ? e.title : `${e.title}: not found yet`, r[2] - 130).slice(0, 2).forEach((ln, j) => ctx.fillText(ln, r[0] + 16, r[1] + 16 + j * 26));
       ctx.font = `21px ${SANS}`;
       if (got) {
-        if (e.id === 'note' || e.id === 'calendar') { ctx.fillStyle = '#26314f'; this.caps(ctx, e.found, r[0] + 18, r[1] + 70, 21, r[2] - 36, 24); ctx.textBaseline = 'top'; }
-        else { ctx.fillStyle = '#4a3420'; ctx.font = `19px ${SANS}`; wrapText(ctx, e.found, r[2] - 36).slice(0, 2).forEach((ln, j) => ctx.fillText(ln, r[0] + 18, r[1] + 48 + j * 24)); }
-        ctx.fillStyle = '#7a2a1a'; ctx.font = `bold 19px ${SANS}`; wrapText(ctx, `Clue: ${e.rules}`, r[2] - 36).slice(0, 2).forEach((ln, j) => ctx.fillText(ln, r[0] + 18, r[1] + 106 + j * 22));
-      } else { ctx.fillStyle = '#4a3420'; wrapText(ctx, `Where to look: ${e.where}`, r[2] - 36).slice(0, 2).forEach((ln, j) => ctx.fillText(ln, r[0] + 18, r[1] + 56 + j * 26)); }
+        const im = this.pic(`cutouts/${ITEM_PIC[e.id]}`);
+        if (im) { const s = Math.min(90 / im.width, 80 / im.height); ctx.drawImage(im, r[0] + r[2] - 14 - im.width * s, r[1] + 10, im.width * s, im.height * s); }
+        if (e.id === 'note' || e.id === 'calendar') { ctx.fillStyle = '#26314f'; this.caps(ctx, e.found, r[0] + 16, r[1] + 70, 18, r[2] - 32, 21); ctx.textBaseline = 'top'; }
+        else { ctx.fillStyle = '#4a3420'; ctx.font = `18px ${SANS}`; wrapText(ctx, e.found, r[2] - 32).slice(0, 4).forEach((ln, j) => ctx.fillText(ln, r[0] + 16, r[1] + 92 + j * 22)); }
+        ctx.fillStyle = '#7a2a1a'; ctx.font = `bold 18px ${SANS}`; wrapText(ctx, `Clue: ${e.rules}`, r[2] - 32).slice(0, 3).forEach((ln, j) => ctx.fillText(ln, r[0] + 16, r[1] + 186 + j * 21));
+      } else { ctx.fillStyle = '#4a3420'; ctx.font = `20px ${SANS}`; wrapText(ctx, `Where to look: ${e.where}`, r[2] - 32).slice(0, 4).forEach((ln, j) => ctx.fillText(ln, r[0] + 16, r[1] + 80 + j * 25)); }
       ctx.textBaseline = 'middle';
     });
     // suspects (right)

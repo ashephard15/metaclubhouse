@@ -9,10 +9,10 @@ import type { Cond } from './hints';
  */
 export type Gender = 'girl' | 'boy';
 export const PLAYER_VOICE: Record<Gender, string> = { girl: 'af_sky', boy: 'am_puck' };
-export const PLAYER_NAMES: Record<Gender, string[]> = {
-  girl: ['Maya', 'Nora', 'Zoe', 'Lily', 'Ava'],
-  boy: ['Sam', 'Eli', 'Max', 'Ben', 'Omar'],
-};
+/** The voices are raised (pitch and tone together) so the explorers sound like kids, not adults. */
+export const PLAYER_PITCH: Record<Gender, number> = { girl: 1.13, boy: 1.2 };
+/** One girl explorer and one boy explorer. */
+export const PLAYER_NAME: Record<Gender, string> = { girl: 'Maya', boy: 'Sam' };
 
 /** Self-talk ("thoughts"), each shown once, with what sets it off. */
 export type Thought = { id: string; text: string; on: { artifact?: string; flag?: string; event?: string } };
@@ -39,6 +39,7 @@ export const THOUGHTS: Thought[] = [
   { id: 'case-crate', on: { flag: 'ev-crate' }, text: "Machine parts? That's a whale bone in a plaster jacket!" },
   { id: 'case-letter', on: { flag: 'ev-letter' }, text: 'A letter from someone called V... paying for a whale skull?' },
   { id: 'case-calendar', on: { flag: 'ev-calendar' }, text: 'Meet V. at Alexandria harbor... the same place as in the letter!' },
+  { id: 'case-tape', on: { flag: 'ev-tape' }, text: "That man's voice on the tape... I'm sure I've heard it before. And there's V. again!" },
   { id: 'case-solved', on: { flag: 'case-solved' }, text: "It was Dr. Hassan all along. I'd better go and talk to him." },
   { id: 'case-closed', on: { flag: 'case-closed' }, text: 'Case closed! The fossils are going back where they belong.' },
 ];

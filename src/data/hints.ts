@@ -25,6 +25,7 @@ export const HINTS_ALL: Hint[] = [
   { id: 'nile-start', zone: 'nile', done: { flag: 'exp-start' }, text: "Talk to Amira at her tablet stand. Dr. Selim's expedition key is missing, and she needs your help!" },
   { id: 'nile-key', zone: 'nile', done: { flag: 'exp-key-taken' }, after: { flag: 'exp-open' }, text: 'The cabinet is open! Take the Expedition Key before you go.' },
   { id: 'nile-fossils', zone: 'nile', done: { artifacts: ['ammonite', 'croc-skull', 'whale-tooth'] }, text: 'Some fossils in the hall still sparkle. Look in the glass case on the far left, at the big crocodile skeleton, and at the right edge of the hall.' },
+  { id: 'case-tape', zone: 'nile', done: { flag: 'ev-tape' }, after: { flag: 'case-start' }, text: 'Amira has seemed nervous lately. Ask her if she has noticed anything strange.' },
   { id: 'nile-trilobite', zone: 'nile', done: { artifact: 'trilobite' }, text: "The trilobite's label is missing. Dr. Hassan at the Desert Dig Camp knows how scientists work out a fossil's age. Ask him!" },
 
   // ---- Desert Dig Camp ----
@@ -47,6 +48,7 @@ export const HINTS_ALL: Hint[] = [
   { id: 'case-ask', zone: 'whales', done: { flag: 'case-start' }, after: { flag: 'whale-radio' }, text: 'Dr. Nour looks worried. Ask her if something is wrong.' },
   { id: 'case-note', zone: 'whales', done: { flag: 'ev-note' }, after: { flag: 'case-start' }, text: 'Look near the ropes around the whale skeleton in the valley. Someone has been digging there at night.' },
   { id: 'case-camp', zone: 'whales', done: { flags: ['ev-crate', 'ev-letter', 'ev-calendar', 'ev-radio'] }, after: { flag: 'case-start' }, text: 'Some evidence is far from here. Search the Desert Dig Camp and its finds tent carefully, and listen on the field radio at 14 megahertz.' },
+  { id: 'case-museum', zone: 'whales', done: { flag: 'ev-tape' }, after: { flag: 'case-start' }, text: 'Someone at the Nile Fossil Exhibit may know more than she has said. Go and talk to Amira.' },
   { id: 'case-board', zone: 'whales', done: { flag: 'case-solved' }, after: { flag: 'case-start' }, text: 'Ask Dr. Nour to show you the case board. Read every clue, and work out who it all points to.' },
   { id: 'case-confront', zone: 'whales', done: { flag: 'case-closed' }, after: { flag: 'case-solved' }, text: 'You know who the thief is. Go to the Desert Dig Camp and talk to him.' },
   { id: 'case-crate', zone: 'camp', done: { flag: 'ev-crate' }, after: { flag: 'case-start' }, text: "Something about the supply crates outside the tent doesn't look right. Take a closer look." },
