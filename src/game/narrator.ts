@@ -28,6 +28,8 @@ export class Narrator {
   }
 
   stop() { this.audio.pause(); }
+  /** True while a clip is playing. */
+  get busy() { return !this.audio.paused && !this.audio.ended; }
 
   correct() { this.lastCorrect = (this.lastCorrect % 4) + 1; this.play(`correct-${this.lastCorrect}`); }
   wrong() { this.lastWrong = (this.lastWrong % 3) + 1; this.play(`wrong-${this.lastWrong}`); }

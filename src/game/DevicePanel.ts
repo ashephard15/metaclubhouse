@@ -9,6 +9,10 @@ export interface DeviceContent {
   rows?: DeviceRow[];
   /** Detail screen (a call, or one Look Up entry). Shows a Back button. */
   detail?: { icon?: string; title: string; body: string };
+  /** A phone call: who you're talking to, what was just said, and your replies (in rows 3-5). */
+  call?: { photo?: string; icon: string; name: string; role: string; line: string; you?: string };
+  /** Label for the bottom button (Back, or Hang up on a call). */
+  backLabel?: string;
   footer?: string;
 }
 export type DeviceAction = { type: 'tab'; index: number } | { type: 'row'; index: number } | { type: 'back' } | { type: 'close' } | { type: 'none' };
@@ -28,6 +32,7 @@ export class DevicePanel {
   private back: CanvasPlane;
   private close: CanvasPlane;
   private content: DeviceContent = { title: '' };
+  private photos = new Map<string, HTMLImageElement>();
   private hovered: THREE.Object3D | null = null;
   private W: number;
   private H: number;
@@ -100,6 +105,12 @@ export class DevicePanel {
     if (this.group.visible) this.redraw();
   }
 
+  private photo(name: string): HTMLImageElement | null {
+    let im = this.photos.get(name);
+    if (!im) { im = new Image(); im.onload = () => this.group.visible && this.redraw(); im.onerror = () => { /* no picture yet: the emoji shows */ }; im.src = `${import.meta.env.BASE_URL}assets/${name}`; this.photos.set(name, im); }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+
   private redraw() {
     const c = this.content;
     const phone = this.kind === 'phone';
@@ -132,7 +143,28 @@ export class DevicePanel {
         do { ctx.font = `${size}px system-ui, sans-serif`; lines = wrapText(ctx, d.body, w - left * 2); size -= 2; } while (y + lines.length * (size + 12) > maxY && size > 20);
         lines.forEach((l) => { ctx.fillText(l, left, y); y += size + 12; });
       }
-      if (c.footer && !c.detail) {
+      if (c.call) {
+        const k = c.call;
+        // portrait in a circle (or the emoji until the picture loads)
+        const cx = w / 2, cy = 225, R = 95;
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#4a3a8a'; ctx.fill(); ctx.clip();
+        const im = k.photo ? this.photo(k.photo) : null;
+        if (im) { const s = (R * 2) / Math.min(im.width, im.height * 0.75); ctx.drawImage(im, cx - (im.width * s) / 2, cy - R, im.width * s, im.height * s); }
+        else { ctx.font = '120px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(k.icon, cx, cy + 8); }
+        ctx.restore();
+        ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 40px system-ui, sans-serif'; ctx.fillText(k.name, cx, 370);
+        ctx.fillStyle = 'rgba(238,243,255,0.75)'; ctx.font = '26px system-ui, sans-serif'; ctx.fillText(`${k.role} · on the phone`, cx, 404);
+        ctx.textAlign = 'left';
+        let y = 450; const left = 56, maxY = 600;
+        if (k.you) { ctx.fillStyle = '#9fd3ff'; ctx.font = 'italic 24px system-ui, sans-serif'; wrapText(ctx, `You: ${k.you}`, w - left * 2).slice(0, 2).forEach((l) => { ctx.fillText(l, left, y); y += 30; }); y += 6; }
+        ctx.fillStyle = '#eef3ff';
+        let size = 32, lines: string[];
+        do { ctx.font = `${size}px system-ui, sans-serif`; lines = wrapText(ctx, k.line, w - left * 2); size -= 2; } while (y + lines.length * (size + 9) > maxY && size > 18);
+        lines.forEach((l) => { ctx.fillText(l, left, y + size); y += size + 9; });
+      }
+      if (c.footer && !c.detail && !c.call) {
         ctx.fillStyle = 'rgba(255,248,225,0.7)'; ctx.font = '28px system-ui, sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(c.footer, w / 2, h - 75);
       }
@@ -140,7 +172,7 @@ export class DevicePanel {
     // tabs
     this.tabs.forEach((t, i) => {
       const label = c.tabs?.[i];
-      t.mesh.visible = !!label && !c.detail;
+      t.mesh.visible = !!label && !c.detail && !c.call;
       if (!t.mesh.visible) return;
       const on = c.activeTab === i, hov = this.hovered === t.mesh;
       t.draw((ctx, w, h) => {
@@ -171,11 +203,11 @@ export class DevicePanel {
         }
       });
     });
-    this.back.mesh.visible = !!c.detail;
-    if (c.detail) this.back.draw((ctx, w, h) => {
+    this.back.mesh.visible = !!c.detail || !!c.call;
+    if (c.detail || c.call) this.back.draw((ctx, w, h) => {
       ctx.fillStyle = this.hovered === this.back.mesh ? '#ffd36b' : '#ffb02e'; roundRect(ctx, 0, 0, w, h, 34); ctx.fill();
       ctx.fillStyle = '#3a1a00'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold 36px system-ui, sans-serif'; ctx.fillText('◀ Back', w / 2, h / 2 + 2);
+      ctx.font = `bold ${c.backLabel ? 30 : 36}px system-ui, sans-serif`; ctx.fillText(c.backLabel ?? '◀ Back', w / 2, h / 2 + 2);
     });
     const hc = this.hovered === this.close.mesh;
     this.close.draw((ctx, w, h) => {

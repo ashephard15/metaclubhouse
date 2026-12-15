@@ -40,6 +40,8 @@ import { Narrator } from './narrator';
 import { KioskScreen } from './KioskScreen';
 import { RadioPanel } from './RadioPanel';
 import { WhalePanel } from './WhalePanel';
+import { HINTS_ALL, HINT_DONE, type Cond, type Hint } from '../data/hints';
+import { type Gender, PLAYER_NAMES, THOUGHTS, PLAYER_PHONE, MILESTONES, CONTACTS, type Contact, BELLA_STUCK, ZONE_SCIENCE, ZONE_MATH } from '../data/story';
 import { type WhaleMode, WHALE_FLAGS, WHALE_RECORDS, WHALE_REWARD, photoFlag } from '../data/whales';
 import { WHALE_RADIO, TRUNK_UNLOCKED } from '../data/expedition';
 import { ExpeditionPanel, type ExpMode } from './ExpeditionPanel';
@@ -97,6 +99,9 @@ interface ControllerRig {
   held?: boolean;
 }
 
+/** The "Can you give me a hint?" question every character answers. */
+const HINT_TOPIC: Topic = { ask: 'Can you give me a hint?', say: '', game: 'hint' };
+
 export class Engine {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -118,6 +123,18 @@ export class Engine {
   private pointerRay = new THREE.Ray();
   private baseLight = { hemi: 1, sun: 1 };
   private hintPlane = new CanvasPlane(1024, 300, 1.1);
+  /** The player's thought bubble (self-talk), just below eye level. */
+  private thoughtPlane = new CanvasPlane(1100, 220, 1.0);
+  private thoughtQueue: { id: string; text: string }[] = [];
+  private thoughtUntil = 0;
+  private thoughtPlaying = false;
+  private seenThoughts = new Set<string>((() => { try { return JSON.parse(localStorage.getItem('time-explorers-thoughts') ?? '[]') as string[]; } catch { return []; } })());
+  /** Who the player is (chosen at the start): girl or boy, and a name. */
+  private player: { gender: Gender; name: string } | null = (() => { try { return JSON.parse(localStorage.getItem('time-explorers-player') ?? 'null'); } catch { return null; } })();
+  private phoneMode: 'contacts' | 'call' | 'who' | 'who-name' = 'contacts';
+  private callWith: Contact | null = null;
+  private whoGender: Gender = 'girl';
+  private milestoneOrder: string[] = (() => { try { return JSON.parse(localStorage.getItem('time-explorers-milestones') ?? '[]') as string[]; } catch { return []; } })();
   private phone = new DevicePanel('phone');
   private tablet = new DevicePanel('tablet');
   private tabletTab = 0;
@@ -390,6 +407,7 @@ export class Engine {
   }
 
   private loadZone(id: ZoneId) {
+    if (id === 'treehouse') this.maybeAskWho();
     this.disposeTree(this.zoneGroup);
     this.disposeTree(this.dynamicGroup);
     this.zoneGroup.clear();
@@ -1099,6 +1117,7 @@ export class Engine {
     if (action === 'trunk') {
       if (!this.flags.has(EXP.key)) {
         this.say('A locked metal trunk', 'A heavy steel trunk stamped "Property of Dr. Selim, Nile Museum". It is locked tight. Dr. Hassan might know who has the key.');
+        this.think('trunk-locked');
         this.narrator.play('trunk-locked'); this.sfx.wrong(); return;
       }
       if (this.flags.has(TRUNK_UNLOCKED)) { this.openExp('trunk'); return; }
@@ -1201,53 +1220,154 @@ export class Engine {
     this.sfx.click();
   }
 
-  // ---------------- phone & tablet ----------------
-  private contacts() {
-    const zone = this.state.zone;
-    const left = this.artifactNodes.filter((n) => !this.state.discovered.includes(n.artifact.id)).map((n) => n.artifact);
-    const hubLeft = zone === 'treehouse' ? artifactsInZone('treehouse').filter((a) => !this.state.discovered.includes(a.id)) : [];
-    const todo = zone === 'treehouse' ? hubLeft : left;
-    const next = todo[0];
-    const allHere = artifactsInZone(zone).length;
-    const gotHere = artifactsInZone(zone).filter((a) => this.state.discovered.includes(a.id)).length;
-    const where = (a: Artifact) => {
-      if (zone === 'treehouse') return 'on the desk in front of you';
-      const n = this.artifactNodes.find((x) => x.artifact === a);
-      if (!n) return 'nearby';
-      const { pos, dir } = this.headPose();
-      const to = n.node.position.clone().sub(pos).setY(0).normalize();
-      const f = dir.clone().setY(0).normalize();
-      const ang = THREE.MathUtils.radToDeg(Math.atan2(f.x * to.z - f.z * to.x, f.dot(to)));
-      return Math.abs(ang) < 30 ? 'straight ahead of you' : Math.abs(ang) > 135 ? 'behind you' : ang > 0 ? 'to your right' : 'to your left';
-    };
-    return [
-      { icon: '👴', name: 'Grandpa Leo', role: 'Archaeologist', text: zone === 'tomb' ? `Hello, explorer! In a tomb, every painting can hide a clue. My advice: ${this.tombNext()}` : next && this.isLocked(next) ? `Hello, explorer! The ${next.name} is sealed. In my digs I always talked to the local people first. Find ${LOCKS[next.id].who} and ask good questions!` : next ? `Hello, explorer! Archaeologists search carefully, one spot at a time. Look ${where(next)}. I think you'll find the ${next.name} there.` : `Wonderful work! You found everything in ${ZONES[zone].name}. Pick your next mission from the Mission Jar.` },
-      { icon: '👩‍🔬', name: 'Dr. Ada', role: 'Scientist', text: next ? `Hi! Here's a science clue for the ${next.name}: ${next.fieldNote.split('. ')[0]}. Observe closely, then make your best guess on the question!` : 'Great science! Remember: scientists observe, ask questions and test ideas. Keep your field notes in your tablet.' },
-      { icon: '👩‍🏫', name: 'Ms. Rivera', role: 'Math Teacher', text: `Let's do some math! You've found ${gotHere} of ${allHere} treasures here. ${allHere - gotHere === 0 ? 'That is ' + allHere + ' out of ' + allHere + ', or 100%!' : `That leaves ${allHere} − ${gotHere} = ${allHere - gotHere} to go. As a fraction, you're ${gotHere}/${allHere} of the way there.`} You have ${this.state.energy} energy and each trip uses 1, so you can make ${this.state.energy} more trip${this.state.energy === 1 ? '' : 's'} before you need an Energy Bar.` },
-      { icon: '👧', name: 'Bella', role: 'Best Friend', text: this.state.hearts < 3 ? `You're doing great, don't give up! If you run low on hearts, come back to the Clubhouse to rest and they'll fill right back up.` : `Hi! I'm cheering for you! Your mission is ${ZONES[this.currentMission()].name}. Tap the Time Portal when you're ready!` },
-    ];
+  // ---------------- the explorer: who you are, what you think, and your friends on the phone ----------------
+  /** True when a saved condition holds (flags and treasures in the backpack). */
+  private cond(c: Cond): boolean {
+    const has = (id: string) => this.state.discovered.includes(id);
+    return (!c.flag || this.flags.has(c.flag)) && (!c.flags || c.flags.every((f) => this.flags.has(f)))
+      && (!c.artifact || has(c.artifact)) && (!c.artifacts || c.artifacts.every(has));
   }
 
-  openPhone(callIndex?: number) {
+  /** The hint for the next step in a place, or null when everything there is done. */
+  private zoneHint(zone: ZoneId): Hint | null {
+    return HINTS_ALL.find((h) => h.zone === zone && !this.cond(h.done) && (!h.after || this.cond(h.after))) ?? null;
+  }
+
+  /** Voice clip of a player line, in the chosen explorer's voice. */
+  private playerClip(key: string) { return `player-${this.player?.gender ?? 'girl'}-${key}`; }
+
+  /** Play recorded lines one after another (e.g. you, then your friend on the phone). */
+  private playClips(keys: string[]) {
+    this.stopVoice(); this.narrator.stop();
+    if (!this.narrator.enabled || !keys.length) return;
+    const [first, ...rest] = keys;
+    this.voice.src = `${BASE}assets/voice/characters/c-${first}.mp3`;
+    this.voice.onplaying = null;
+    this.voice.onended = () => this.playClips(rest);
+    void this.voice.play().catch(() => { /* missing clip */ });
+  }
+
+  /** Self-talk: a thought bubble and the explorer's own voice (each thought once; zone-done once per place). */
+  private think(id: string, scope = '') {
+    const t = THOUGHTS.find((x) => x.id === id);
+    const key = scope ? `${id}:${scope}` : id;
+    if (!t || this.seenThoughts.has(key)) return;
+    this.seenThoughts.add(key);
+    try { localStorage.setItem('time-explorers-thoughts', JSON.stringify([...this.seenThoughts])); } catch { /* storage unavailable */ }
+    this.thoughtQueue.push({ id, text: t.text });
+  }
+
+  /** Thoughts wait until nobody else is talking, then show and speak. */
+  private updateThoughts() {
+    const now = this.clock.elapsedTime;
+    if (this.thoughtPlaying && now > this.thoughtUntil) { this.thoughtPlaying = false; this.thoughtPlane.mesh.visible = false; }
+    if (this.thoughtPlaying || !this.thoughtQueue.length) return;
+    if (this.narrator.busy || this.speaking || (!this.voice.paused && !this.voice.ended)) return;
+    const { id, text } = this.thoughtQueue.shift()!;
+    if (!this.thoughtPlane.mesh.parent) {
+      this.camera.add(this.thoughtPlane.mesh);
+      this.thoughtPlane.mesh.position.set(0, -0.36, -1.25);
+      this.thoughtPlane.mesh.renderOrder = 26;
+      const tm = this.thoughtPlane.mesh.material as THREE.Material; tm.depthTest = false; tm.transparent = true;
+    }
+    const name = this.player?.name ?? 'You';
+    this.thoughtPlane.draw((ctx, w, h) => {
+      ctx.fillStyle = 'rgba(255,252,240,0.96)'; roundRect(ctx, 40, 10, w - 80, h - 50, 60); ctx.fill();
+      for (const [x, y, r] of [[120, h - 30, 16], [80, h - 12, 9]] as const) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#7a5a2a'; ctx.font = 'bold 28px system-ui, sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(`💭 ${name} thinks...`, 90, 26);
+      ctx.fillStyle = '#2a1a0c'; ctx.font = 'italic 36px system-ui, sans-serif';
+      wrapText(ctx, text, w - 200).slice(0, 2).forEach((l, i) => ctx.fillText(l, 90, 68 + i * 44));
+    });
+    this.thoughtPlane.mesh.visible = true;
+    this.thoughtPlaying = true;
+    this.thoughtUntil = now + Math.max(3.5, text.length * 0.07) + 1;
+    this.playClips([this.playerClip(`thought-${id}`)]);
+  }
+
+  /** Big moments, in the order they happened (the latest is what you tell friends about). */
+  private latestMilestone() {
+    for (const m of MILESTONES) if (m.done && this.cond(m.done) && !this.milestoneOrder.includes(m.id)) this.milestoneOrder.push(m.id);
+    try { localStorage.setItem('time-explorers-milestones', JSON.stringify(this.milestoneOrder)); } catch { /* storage unavailable */ }
+    const id = this.milestoneOrder[this.milestoneOrder.length - 1] ?? 'start';
+    return MILESTONES.find((m) => m.id === id)!;
+  }
+
+  /** Ask who's playing the first time the Clubhouse opens. */
+  private maybeAskWho() {
+    if (this.player || this.phone.isOpen) return;
+    setTimeout(() => { if (!this.player && this.state.zone === 'treehouse') { this.phoneMode = 'who'; this.openPhone(); } }, 1200);
+  }
+
+  private phoneContent(): DeviceContent {
+    if (this.phoneMode === 'who') return { title: '🪪 Who are you?', rows: [{ icon: '👧', label: "I'm a girl explorer", sub: 'Choose your voice' }, { icon: '👦', label: "I'm a boy explorer", sub: 'Choose your voice' }], footer: 'You can change this later in Contacts' };
+    if (this.phoneMode === 'who-name') return { title: '🪪 Your name', rows: PLAYER_NAMES[this.whoGender].map((n) => ({ icon: this.whoGender === 'girl' ? '👧' : '👦', label: n })), footer: 'Pick the name you like best' };
+    const rows = CONTACTS.map((c) => ({ icon: c.icon, label: c.name, sub: `${c.role} · tap to call` }));
+    return { title: '📱 Contacts', rows: [...rows, { icon: '🪪', label: this.player ? `Me: ${this.player.name}` : 'Me', sub: 'Tap to change who you are' }], footer: 'Call a friend for help' };
+  }
+
+  /** On a call: the friend's latest line and your replies (rows 3-5). */
+  private callContent(c: Contact, line: string, you?: string): DeviceContent {
+    const label = (k: string) => ({ hint: '💡 Can you give me a hint?', tell: '🎉 Guess what I did!', science: "🔬 What's the science here?", math: '➗ Help me with the math here', stuck: "😟 I'm stuck..." }[k] ?? k);
+    const rows: (DeviceContent['rows'] extends (infer R)[] | undefined ? R | undefined : never)[] = [undefined, undefined, undefined, ...c.can.map((k) => ({ label: label(k) }))];
+    return { title: '📞 On a call', call: { photo: c.photo, icon: c.icon, name: c.name, role: c.role, line, you }, rows: rows as DeviceContent['rows'], backLabel: '☎ Hang up' };
+  }
+
+  private phoneRow(i: number) {
+    if (this.phoneMode === 'who') { this.whoGender = i === 0 ? 'girl' : 'boy'; this.phoneMode = 'who-name'; this.phone.set(this.phoneContent()); return; }
+    if (this.phoneMode === 'who-name') {
+      const name = PLAYER_NAMES[this.whoGender][i]; if (!name) return;
+      this.player = { gender: this.whoGender, name };
+      try { localStorage.setItem('time-explorers-player', JSON.stringify(this.player)); } catch { /* storage unavailable */ }
+      this.sfx.correct();
+      this.phoneMode = 'contacts'; this.phone.set(this.phoneContent());
+      return;
+    }
+    if (this.phoneMode === 'contacts') {
+      if (i === CONTACTS.length) { this.phoneMode = 'who'; this.phone.set(this.phoneContent()); return; }
+      const c = CONTACTS[i]; if (!c) return;
+      this.phoneMode = 'call'; this.callWith = c;
+      this.phone.set(this.callContent(c, c.greet));
+      this.sfx.click();
+      this.playClips([`phone-${c.id}-greet`]);
+      return;
+    }
+    const c = this.callWith; if (!c) return;
+    const what = c.can[i - 3]; if (!what) return;
+    const zone = this.state.zone;
+    let line = '', key = '';
+    if (what === 'hint') { const h = this.zoneHint(zone); line = h ? h.text : HINT_DONE; key = h ? `phone-${c.id}-hint-${h.id}` : `phone-${c.id}-hint-done`; }
+    else if (what === 'tell') { const m = this.latestMilestone(); line = c.id === 'bella' ? m.bella : m.leo; key = `phone-${c.id}-tell-${m.id}`; this.phone.set(this.callContent(c, line, m.tell)); this.playClips([this.playerClip(`tell-${m.id}`), key]); return; }
+    else if (what === 'science') { line = ZONE_SCIENCE[zone]; key = `phone-ada-science-${zone}`; }
+    else if (what === 'math') { line = ZONE_MATH[zone]; key = `phone-rivera-math-${zone}`; }
+    else { line = BELLA_STUCK; key = 'phone-bella-stuck'; }
+    this.phone.set(this.callContent(c, line, PLAYER_PHONE[what]));
+    this.playClips([this.playerClip(what), key]);
+  }
+
+  private phoneBack() {
+    if (this.phoneMode === 'call' && this.callWith) {
+      const c = this.callWith;
+      this.playClips([this.playerClip('bye'), `phone-${c.id}-bye`]);
+    } else this.stopVoice();
+    this.phoneMode = this.player ? 'contacts' : 'who';
+    this.callWith = null;
+    this.phone.set(this.phoneContent());
+  }
+
+  openPhone() {
     const { pos, dir } = this.headPose();
     this.backpack.hide();
     this.panel.hide();
     this.missions.hide();
     this.tablet.hide();
     this.levelDesktopView();
-    const cs = this.contacts();
-    let content: DeviceContent;
-    if (callIndex !== undefined && cs[callIndex]) {
-      const c = cs[callIndex];
-      content = { title: '📞 Calling…', detail: { icon: c.icon, title: `${c.name} · ${c.role}`, body: c.text } };
-      this.speak(c.text, callIndex);
-    } else {
-      window.speechSynthesis?.cancel();
-      content = { title: '📱 Contacts', rows: cs.map((c) => ({ icon: c.icon, label: c.name, sub: `${c.role} · tap to call` })), footer: 'Call a friend for a hint' };
-    }
+    if (!this.player && this.phoneMode !== 'who-name') this.phoneMode = 'who';
+    else if (this.phoneMode === 'call') this.phoneMode = 'contacts';
+    const content = this.phoneContent();
     if (this.phone.isOpen) this.phone.set(content); else { this.releaseDevice(this.phone); this.phone.open(content, pos, dir); this.holdDevice(this.phone); }
     this.setState({ inspecting: 'phone', backpackOpen: false });
   }
+
 
   private speak(text: string, voiceIndex: number) {
     const synth = window.speechSynthesis;
@@ -1335,8 +1455,8 @@ export class Engine {
     this.sfx.click();
     if (act.type === 'close') { window.speechSynthesis?.cancel(); dev.hide(); this.setState({ inspecting: null }); return; }
     if (dev === this.phone) {
-      if (act.type === 'row') this.openPhone(act.index);
-      else if (act.type === 'back') this.openPhone();
+      if (act.type === 'row') this.phoneRow(act.index);
+      else if (act.type === 'back') this.phoneBack();
       return;
     }
     if (act.type === 'tab') { this.tabletTab = act.index; this.lookPage = 0; this.tablet.set(this.tabletContent()); }
@@ -2626,6 +2746,8 @@ export class Engine {
   private showTopics(c: Character, line: string) {
     this.pendingTask = null;
     const list: ({ t: Topic; i: number } | 'gift')[] = [...this.visibleTopics(c)];
+    // like Nancy Drew: anyone can be asked for a hint (first, so it is always on the first page)
+    if (!list.some((e) => e !== 'gift' && e.t.game === 'hint')) list.unshift({ t: HINT_TOPIC, i: -1 });
     if ((this.state.pouch.necklace ?? 0) > 0 && c.giftThanks) list.unshift('gift');
     // 5 buttons fit: with more topics, show 4 at a time plus "More questions"
     const per = list.length > 5 ? 4 : 5;
@@ -2864,6 +2986,13 @@ export class Engine {
 
   /** Amira's hints: three for each part, from a nudge to the answer. */
   private giveHint(c: Character) {
+    // Amira's three-step hints for the museum mystery while it is under way; otherwise the hint for this place
+    if (c.id !== 'amira' || !this.flags.has(EXP.start) || this.flags.has(EXP.open)) {
+      const h = this.zoneHint(c.zone);
+      this.showTopics(c, h ? h.text : HINT_DONE);
+      this.speakAs(c, h ? `hint-${h.id}` : 'hint-done', h ? h.text : HINT_DONE);
+      return;
+    }
     const order: [keyof typeof HINTS, string][] = [['labels', EXP.labels], ['layers', EXP.layers], ['note', EXP.note], ['journal', EXP.journal], ['cabinet', EXP.open]];
     const next = order.find(([, f]) => !this.flags.has(f));
     if (!next) { this.showTopics(c, 'You have solved everything already!'); return; }
@@ -3213,6 +3342,7 @@ export class Engine {
     try { localStorage.setItem('time-explorers-flags', JSON.stringify([...this.flags])); } catch { /* storage unavailable */ }
     this.refreshRings();
     this.refreshKiosks();
+    for (const t of THOUGHTS) if (t.on.flag === flag) this.think(t.id);
     return true;
   }
 
@@ -3484,6 +3614,7 @@ export class Engine {
     const hint = dark ? (hasLantern ? "It's too dark in here! Open your backpack and take out the Oil Lantern." : "It's too dark in here! Find the Oil Lantern in the Clubhouse.") : null;
     if (hint !== this.state.hint) {
       this.setState({ hint });
+      if (dark) this.think('dark');
       // In the headset the HUD is hidden, so show the tip floating ahead of you
       if (hint) this.hintPlane.draw((ctx, w, h) => {
         ctx.fillStyle = 'rgba(25,16,8,0.92)'; roundRect(ctx, 0, 0, w, h, 50); ctx.fill();
@@ -3563,6 +3694,10 @@ export class Engine {
       if (glow) { glow.parent?.remove(glow); this.hubGlows.delete(a.id); }
       if (discovered.length === ARTIFACTS.length) this.sfx.fanfare();
       else this.sfx.correct();
+      // the explorer's own thoughts
+      if (discovered.length === 1) this.think('first');
+      for (const t of THOUGHTS) if (t.on.artifact === a.id) this.think(t.id);
+      if (a.zone !== 'treehouse' && artifactsInZone(a.zone).every((x) => discovered.includes(x.id))) this.think('zone-done', a.zone);
     } else {
       this.sfx.correct();
     }
@@ -3913,6 +4048,7 @@ export class Engine {
     this.exp.update(dt);
     this.dig.update(dt);
     this.radio.update(dt);
+    this.updateThoughts();
     this.whale.update(dt);
     // tape measure over the dig grid: follow the pointer
     if (this.measureOverlay) {

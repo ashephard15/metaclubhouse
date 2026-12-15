@@ -778,5 +778,1193 @@
   "speed": 1,
   "character": "Dr. Nour (Paleontologist)",
   "text": "Wadi Al-Hitan camp here. This is Dr. Nour! We hear you loud and clear, Time Explorer. Dr. Selim said you would call. Our camp is ready, and we just uncovered a whale with tiny legs! Pick the Valley of the Whales from your mission jar and come meet me. Over and out!"
+ },
+ "c-amira-hint-nile-start": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Talk to Amira at her tablet stand. Dr. Selim's expedition key is missing, and she needs your help!"
+ },
+ "c-amira-hint-nile-key": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "The cabinet is open! Take the Expedition Key before you go."
+ },
+ "c-amira-hint-nile-fossils": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "Some fossils in the hall still sparkle. Look in the glass case on the far left, at the big crocodile skeleton, and at the right edge of the hall."
+ },
+ "c-amira-hint-nile-trilobite": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "The trilobite's label is missing. Dr. Hassan at the Desert Dig Camp knows how scientists work out a fossil's age. Ask him!"
+ },
+ "c-amira-hint-done": {
+  "voice": "af_heart",
+  "speed": 1,
+  "character": "Amira (Museum Tour Guide)",
+  "text": "You've done everything here! Open the Mission Jar to pick your next adventure."
+ },
+ "c-nefer-hint-egypt-cat": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Look at the far left of Nefer's market street. A cat statue sits on a stone pedestal."
+ },
+ "c-nefer-hint-egypt-scarab": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Look at the top of the glowing portal archway on the right of the market street. A golden winged scarab sits there."
+ },
+ "c-nefer-hint-egypt-scroll": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Turn to the scribe's corner by the river. A rolled papyrus scroll lies on the right."
+ },
+ "c-nefer-hint-egypt-read": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "The stone tablet in the scribe's corner is a mystery. Ask Ahmose the scribe how to read the picture writing."
+ },
+ "c-nefer-hint-egypt-tablet": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "Now that you can read hieroglyphs, click the tall stone tablet on the left of the scribe's corner."
+ },
+ "c-nefer-hint-done": {
+  "voice": "af_kore",
+  "speed": 1,
+  "character": "Nefer (Merchant)",
+  "text": "You've done everything here! Open the Mission Jar to pick your next adventure."
+ },
+ "c-ahmose-hint-egypt-cat": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "Look at the far left of Nefer's market street. A cat statue sits on a stone pedestal."
+ },
+ "c-ahmose-hint-egypt-scarab": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "Look at the top of the glowing portal archway on the right of the market street. A golden winged scarab sits there."
+ },
+ "c-ahmose-hint-egypt-scroll": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "Turn to the scribe's corner by the river. A rolled papyrus scroll lies on the right."
+ },
+ "c-ahmose-hint-egypt-read": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "The stone tablet in the scribe's corner is a mystery. Ask Ahmose the scribe how to read the picture writing."
+ },
+ "c-ahmose-hint-egypt-tablet": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "Now that you can read hieroglyphs, click the tall stone tablet on the left of the scribe's corner."
+ },
+ "c-ahmose-hint-done": {
+  "voice": "am_liam",
+  "speed": 1,
+  "character": "Ahmose (Scribe)",
+  "text": "You've done everything here! Open the Mission Jar to pick your next adventure."
+ },
+ "c-hassan-hint-camp-kit": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Go into the finds tent. The dig tool kit is on the rug. Never dig with bare hands!"
+ },
+ "c-hassan-hint-camp-hunt": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Ask Dr. Hassan how you can help at the dig site."
+ },
+ "c-hassan-hint-camp-finds": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Search the dig site outside. Little bits of fossils and old objects poke out of the sand. Click each one and dig it out carefully."
+ },
+ "c-hassan-hint-camp-tape": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Some finds are buried deeper. Take the tape measure from the collection table in the finds tent."
+ },
+ "c-hassan-hint-camp-buried": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Read Dr. Hassan's notes in the finds tent. Then use the tape measure on the dig pit: measure east and north from the corner stake."
+ },
+ "c-hassan-hint-camp-tell": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "You found every find. Go and tell Dr. Hassan!"
+ },
+ "c-hassan-hint-camp-chest": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Take the Expedition Key out of your backpack and hold it. Then click the padlocked chest by Dr. Hassan's worktable."
+ },
+ "c-hassan-hint-camp-radio": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Read Dr. Nour's letter in the chest for her radio channel. Then switch on the field radio, turn up the volume, tune the big knob and press the mic button."
+ },
+ "c-hassan-hint-done": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "You've done everything here! Open the Mission Jar to pick your next adventure."
+ },
+ "c-ramses-hint-river-net": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "On the boat's deck, look at the bottom left. A fishing net lies by the rail."
+ },
+ "c-ramses-hint-river-ask": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "The tall stone post on the riverbank is a mystery. Ask Captain Ramses what it is for."
+ },
+ "c-ramses-hint-river-nilometer": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "Turn to the riverbank and click the tall stone post with carved marks."
+ },
+ "c-ramses-hint-river-shaduf": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "On the riverbank, look for the wooden pole with a bucket. Farmers used it to lift water into their fields."
+ },
+ "c-ramses-hint-river-oar": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "From the riverbank view, look at the left side of the boat for the long steering oar."
+ },
+ "c-ramses-hint-river-reeds": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "Look down at the water near the riverbank. Tall papyrus reeds grow there."
+ },
+ "c-ramses-hint-done": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "You've done everything here! Open the Mission Jar to pick your next adventure."
+ },
+ "c-senenmut-hint-pyramid-block": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "At the bottom left of the worksite, a huge limestone block rests on a wooden sledge."
+ },
+ "c-senenmut-hint-pyramid-tools": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "On the stone platform in front of the pyramid, look for the builders' copper chisel and their wooden measuring rod."
+ },
+ "c-senenmut-hint-pyramid-ask": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "The golden capstone is sealed. Ask Senenmut how the builders got it all the way to the top."
+ },
+ "c-senenmut-hint-pyramid-cap": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "Now click the golden capstone on the stone platform."
+ },
+ "c-senenmut-hint-pyramid-casing": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "Look up at the very top of the pyramid! The smooth white casing stones gleam in the sun."
+ },
+ "c-senenmut-hint-pyramid-tomb": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "Turn to the tomb entrance between the two Anubis statues and step inside the Pharaoh's Tomb. Bring the oil lantern!"
+ },
+ "c-senenmut-hint-done": {
+  "voice": "am_fenrir",
+  "speed": 1,
+  "character": "Senenmut (Builder)",
+  "text": "You've done everything here! Open the Mission Jar to pick your next adventure."
+ },
+ "c-meritamun-hint-tomb-light": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "It is too dark to see. Find the oil lantern in the Clubhouse and hold it up."
+ },
+ "c-meritamun-hint-tomb-meet": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "Talk to Meritamun beside the golden sarcophagus. She knows the riddle of the sealed lid."
+ },
+ "c-meritamun-hint-tomb-wall": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "Look at the wall of the gods on the left. Which way do the painted figures face? That tells you how to read."
+ },
+ "c-meritamun-hint-tomb-jars": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "Look closely at the four canopic jars below the wall of the gods."
+ },
+ "c-meritamun-hint-tomb-table": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "Turn around to the offering chest behind you, and count the loaves of bread carefully."
+ },
+ "c-meritamun-hint-tomb-name": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "You have all three name signs. Write them in the sarcophagus cartouche. A god's name always comes first!"
+ },
+ "c-meritamun-hint-done": {
+  "voice": "af_aoede",
+  "speed": 0.92,
+  "character": "Meritamun (Priestess)",
+  "text": "You've done everything here! Open the Mission Jar to pick your next adventure."
+ },
+ "c-nour-hint-whales-measure": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "In the excavation trench, click the skeleton. On the dig plan, stretch the tape over the skull, a back leg, then the whole whale."
+ },
+ "c-nour-hint-whales-photos": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "At the fossil cliff, click each kind of fossil to take its photo. There are six kinds."
+ },
+ "c-nour-hint-whales-cliff": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "At the fossil cliff, click the ladder to read the rock layers. The fossils inside each layer are your clues."
+ },
+ "c-nour-hint-whales-timeline": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "In the valley, click the big whale skeleton. Put the whales in order: bigger back legs mean they lived longer ago."
+ },
+ "c-nour-hint-done": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "You've done everything here! Open the Mission Jar to pick your next adventure."
+ },
+ "c-phone-leo-greet": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Hello, my favorite explorer! It is Grandpa Leo. How is the adventure going?"
+ },
+ "c-phone-leo-bye": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Keep your eyes open and your notebook handy. Talk soon!"
+ },
+ "c-phone-leo-hint-hub-lantern": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Look around the Clubhouse for things that sparkle. The oil lantern will help you see in dark places later!"
+ },
+ "c-phone-leo-hint-hub-all": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Some treasures in the Clubhouse are still waiting. Check the desk, the shelves and the walls for sparkles."
+ },
+ "c-phone-leo-hint-hub-jar": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Open the Mission Jar to pick your next adventure, then step into the Time Portal."
+ },
+ "c-phone-leo-hint-egypt-cat": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Look at the far left of Nefer's market street. A cat statue sits on a stone pedestal."
+ },
+ "c-phone-leo-hint-egypt-scarab": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Look at the top of the glowing portal archway on the right of the market street. A golden winged scarab sits there."
+ },
+ "c-phone-leo-hint-egypt-scroll": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Turn to the scribe's corner by the river. A rolled papyrus scroll lies on the right."
+ },
+ "c-phone-leo-hint-egypt-read": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "The stone tablet in the scribe's corner is a mystery. Ask Ahmose the scribe how to read the picture writing."
+ },
+ "c-phone-leo-hint-egypt-tablet": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Now that you can read hieroglyphs, click the tall stone tablet on the left of the scribe's corner."
+ },
+ "c-phone-leo-hint-nile-start": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Talk to Amira at her tablet stand. Dr. Selim's expedition key is missing, and she needs your help!"
+ },
+ "c-phone-leo-hint-nile-key": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "The cabinet is open! Take the Expedition Key before you go."
+ },
+ "c-phone-leo-hint-nile-fossils": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Some fossils in the hall still sparkle. Look in the glass case on the far left, at the big crocodile skeleton, and at the right edge of the hall."
+ },
+ "c-phone-leo-hint-nile-trilobite": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "The trilobite's label is missing. Dr. Hassan at the Desert Dig Camp knows how scientists work out a fossil's age. Ask him!"
+ },
+ "c-phone-leo-hint-camp-kit": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Go into the finds tent. The dig tool kit is on the rug. Never dig with bare hands!"
+ },
+ "c-phone-leo-hint-camp-hunt": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Ask Dr. Hassan how you can help at the dig site."
+ },
+ "c-phone-leo-hint-camp-finds": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Search the dig site outside. Little bits of fossils and old objects poke out of the sand. Click each one and dig it out carefully."
+ },
+ "c-phone-leo-hint-camp-tape": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Some finds are buried deeper. Take the tape measure from the collection table in the finds tent."
+ },
+ "c-phone-leo-hint-camp-buried": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Read Dr. Hassan's notes in the finds tent. Then use the tape measure on the dig pit: measure east and north from the corner stake."
+ },
+ "c-phone-leo-hint-camp-tell": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "You found every find. Go and tell Dr. Hassan!"
+ },
+ "c-phone-leo-hint-camp-chest": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Take the Expedition Key out of your backpack and hold it. Then click the padlocked chest by Dr. Hassan's worktable."
+ },
+ "c-phone-leo-hint-camp-radio": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Read Dr. Nour's letter in the chest for her radio channel. Then switch on the field radio, turn up the volume, tune the big knob and press the mic button."
+ },
+ "c-phone-leo-hint-whales-measure": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "In the excavation trench, click the skeleton. On the dig plan, stretch the tape over the skull, a back leg, then the whole whale."
+ },
+ "c-phone-leo-hint-whales-photos": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "At the fossil cliff, click each kind of fossil to take its photo. There are six kinds."
+ },
+ "c-phone-leo-hint-whales-cliff": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "At the fossil cliff, click the ladder to read the rock layers. The fossils inside each layer are your clues."
+ },
+ "c-phone-leo-hint-whales-timeline": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "In the valley, click the big whale skeleton. Put the whales in order: bigger back legs mean they lived longer ago."
+ },
+ "c-phone-leo-hint-river-net": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "On the boat's deck, look at the bottom left. A fishing net lies by the rail."
+ },
+ "c-phone-leo-hint-river-ask": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "The tall stone post on the riverbank is a mystery. Ask Captain Ramses what it is for."
+ },
+ "c-phone-leo-hint-river-nilometer": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Turn to the riverbank and click the tall stone post with carved marks."
+ },
+ "c-phone-leo-hint-river-shaduf": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "On the riverbank, look for the wooden pole with a bucket. Farmers used it to lift water into their fields."
+ },
+ "c-phone-leo-hint-river-oar": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "From the riverbank view, look at the left side of the boat for the long steering oar."
+ },
+ "c-phone-leo-hint-river-reeds": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Look down at the water near the riverbank. Tall papyrus reeds grow there."
+ },
+ "c-phone-leo-hint-pyramid-block": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "At the bottom left of the worksite, a huge limestone block rests on a wooden sledge."
+ },
+ "c-phone-leo-hint-pyramid-tools": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "On the stone platform in front of the pyramid, look for the builders' copper chisel and their wooden measuring rod."
+ },
+ "c-phone-leo-hint-pyramid-ask": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "The golden capstone is sealed. Ask Senenmut how the builders got it all the way to the top."
+ },
+ "c-phone-leo-hint-pyramid-cap": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Now click the golden capstone on the stone platform."
+ },
+ "c-phone-leo-hint-pyramid-casing": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Look up at the very top of the pyramid! The smooth white casing stones gleam in the sun."
+ },
+ "c-phone-leo-hint-pyramid-tomb": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Turn to the tomb entrance between the two Anubis statues and step inside the Pharaoh's Tomb. Bring the oil lantern!"
+ },
+ "c-phone-leo-hint-tomb-light": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "It is too dark to see. Find the oil lantern in the Clubhouse and hold it up."
+ },
+ "c-phone-leo-hint-tomb-meet": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Talk to Meritamun beside the golden sarcophagus. She knows the riddle of the sealed lid."
+ },
+ "c-phone-leo-hint-tomb-wall": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Look at the wall of the gods on the left. Which way do the painted figures face? That tells you how to read."
+ },
+ "c-phone-leo-hint-tomb-jars": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Look closely at the four canopic jars below the wall of the gods."
+ },
+ "c-phone-leo-hint-tomb-table": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Turn around to the offering chest behind you, and count the loaves of bread carefully."
+ },
+ "c-phone-leo-hint-tomb-name": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "You have all three name signs. Write them in the sarcophagus cartouche. A god's name always comes first!"
+ },
+ "c-phone-leo-hint-done": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "You've done everything here! Open the Mission Jar to pick your next adventure."
+ },
+ "c-phone-leo-tell-start": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Every great explorer starts somewhere. Look carefully, and ask lots of questions!"
+ },
+ "c-phone-leo-tell-market": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Hieroglyphs! When I read my first cartouche, I got goosebumps. Well done!"
+ },
+ "c-phone-leo-tell-museum": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Clues, codes and fossils. You are a real detective, and Dr. Selim must be so grateful."
+ },
+ "c-phone-leo-tell-camp": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Recording exactly where every find lies is the mark of a true archaeologist. I am proud of you."
+ },
+ "c-phone-leo-tell-radio": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "A field radio! On my expeditions, the radio was our lifeline to the rest of the world."
+ },
+ "c-phone-leo-tell-whales": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Wadi Al-Hitan! One of the most amazing fossil places on Earth. What a find!"
+ },
+ "c-phone-leo-tell-river": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "The Nile was the heart of Egypt. Every flood brought rich mud for the farms."
+ },
+ "c-phone-leo-tell-pyramid": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "More than two million stone blocks, all moved without modern machines. Incredible, isn't it?"
+ },
+ "c-phone-leo-tell-tomb": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Ramesses! You have done what archaeologists dream of. Bravo, explorer!"
+ },
+ "c-phone-ada-greet": {
+  "voice": "af_sarah",
+  "speed": 1,
+  "character": "Dr. Ada (Scientist, phone)",
+  "text": "Dr. Ada here, in the lab! Ready for some science?"
+ },
+ "c-phone-ada-bye": {
+  "voice": "af_sarah",
+  "speed": 1,
+  "character": "Dr. Ada (Scientist, phone)",
+  "text": "Stay curious! Call me anytime."
+ },
+ "c-phone-ada-science-treehouse": {
+  "voice": "af_sarah",
+  "speed": 1,
+  "character": "Dr. Ada (Scientist, phone)",
+  "text": "A magnifying glass is a lens. It bends light, so small things look bigger. Every explorer needs one!"
+ },
+ "c-phone-ada-science-egypt": {
+  "voice": "af_sarah",
+  "speed": 1,
+  "character": "Dr. Ada (Scientist, phone)",
+  "text": "Egyptians made paper from the papyrus plant. They sliced the stems into strips, laid them in two layers and pressed them dry."
+ },
+ "c-phone-ada-science-nile": {
+  "voice": "af_sarah",
+  "speed": 1,
+  "character": "Dr. Ada (Scientist, phone)",
+  "text": "Fossils form when a living thing is buried quickly in mud or sand. Over millions of years, minerals slowly fill the bone and turn it to stone."
+ },
+ "c-phone-ada-science-camp": {
+  "voice": "af_sarah",
+  "speed": 1,
+  "character": "Dr. Ada (Scientist, phone)",
+  "text": "Deeper rock layers are usually older, because new layers settle on top of old ones. That helps scientists work out how old a fossil is."
+ },
+ "c-phone-ada-science-whales": {
+  "voice": "af_sarah",
+  "speed": 1,
+  "character": "Dr. Ada (Scientist, phone)",
+  "text": "Whales breathe air, just like you. Over millions of years, their nostrils moved to the top of the head and became the blowhole."
+ },
+ "c-phone-ada-science-river": {
+  "voice": "af_sarah",
+  "speed": 1,
+  "character": "Dr. Ada (Scientist, phone)",
+  "text": "The Nile flooded every summer, when heavy rains in the far-off mountains filled the river. The flood left rich, dark mud that made the fields good for farming."
+ },
+ "c-phone-ada-science-pyramid": {
+  "voice": "af_sarah",
+  "speed": 1,
+  "character": "Dr. Ada (Scientist, phone)",
+  "text": "A ramp is a simple machine. A long, gentle ramp lets you raise a heavy block with less force, but you have to push it farther."
+ },
+ "c-phone-ada-science-tomb": {
+  "voice": "af_sarah",
+  "speed": 1,
+  "character": "Dr. Ada (Scientist, phone)",
+  "text": "Mummies were dried with natron salt. Germs need water to grow, so a body with the water taken out does not rot."
+ },
+ "c-phone-rivera-greet": {
+  "voice": "af_jessica",
+  "speed": 1,
+  "character": "Ms. Rivera (Math Teacher, phone)",
+  "text": "Hi, it is Ms. Rivera! Let us find the math in your adventure."
+ },
+ "c-phone-rivera-bye": {
+  "voice": "af_jessica",
+  "speed": 1,
+  "character": "Ms. Rivera (Math Teacher, phone)",
+  "text": "Great thinking today. Bye for now!"
+ },
+ "c-phone-rivera-math-treehouse": {
+  "voice": "af_jessica",
+  "speed": 1,
+  "character": "Ms. Rivera (Math Teacher, phone)",
+  "text": "Explorers count everything! If each of 4 shelves holds 2 treasures, that is 4 times 2, which makes 8 treasures."
+ },
+ "c-phone-rivera-math-egypt": {
+  "voice": "af_jessica",
+  "speed": 1,
+  "character": "Ms. Rivera (Math Teacher, phone)",
+  "text": "Egyptians wrote numbers with pictures: a stroke for 1, a heel bone for 10 and a coil of rope for 100. So two coils, three heel bones and four strokes make 234!"
+ },
+ "c-phone-rivera-math-nile": {
+  "voice": "af_jessica",
+  "speed": 1,
+  "character": "Ms. Rivera (Math Teacher, phone)",
+  "text": "Fossils are millions of years old. A million is a thousand thousands. Counting one number every second, a million would take you more than 11 days!"
+ },
+ "c-phone-rivera-math-camp": {
+  "voice": "af_jessica",
+  "speed": 1,
+  "character": "Ms. Rivera (Math Teacher, phone)",
+  "text": "A grid helps you find things. Start at the corner stake, count east, then count north, just like reading a map: across first, then up."
+ },
+ "c-phone-rivera-math-whales": {
+  "voice": "af_jessica",
+  "speed": 1,
+  "character": "Ms. Rivera (Math Teacher, phone)",
+  "text": "Basilosaurus was about 18 meters long. A car is about 4 and a half meters, so that is as long as four cars in a row!"
+ },
+ "c-phone-rivera-math-river": {
+  "voice": "af_jessica",
+  "speed": 1,
+  "character": "Ms. Rivera (Math Teacher, phone)",
+  "text": "The nilometer measured the flood in cubits. A cubit is the length from your elbow to your fingertips, about half a meter."
+ },
+ "c-phone-rivera-math-pyramid": {
+  "voice": "af_jessica",
+  "speed": 1,
+  "character": "Ms. Rivera (Math Teacher, phone)",
+  "text": "The Great Pyramid sits on a square base about 230 meters on each side. Four sides of 230 meters add up to about 920 meters all the way around!"
+ },
+ "c-phone-rivera-math-tomb": {
+  "voice": "af_jessica",
+  "speed": 1,
+  "character": "Ms. Rivera (Math Teacher, phone)",
+  "text": "If 3 baskets each hold 4 loaves, you can add 4 plus 4 plus 4, or multiply: 3 times 4 is 12. Multiplying is a fast way of adding equal groups."
+ },
+ "c-phone-bella-greet": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "Hey, it is Bella! Where are you right now? Tell me everything!"
+ },
+ "c-phone-bella-bye": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "Bye! Be careful out there, okay?"
+ },
+ "c-phone-bella-tell-start": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "That is so exciting! Call me when you find your first treasure!"
+ },
+ "c-phone-bella-tell-market": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "You can read hieroglyphs now? You have to write my name in them!"
+ },
+ "c-phone-bella-tell-museum": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "You cracked a secret code? That is amazing!"
+ },
+ "c-phone-bella-tell-camp": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "You got to dig in the desert? I am so jealous!"
+ },
+ "c-phone-bella-tell-radio": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "Over and out! That is so cool!"
+ },
+ "c-phone-bella-tell-whales": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "A whale with legs? No way! Send me a picture!"
+ },
+ "c-phone-bella-tell-river": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "A boat ride on the Nile? Did you see any crocodiles?"
+ },
+ "c-phone-bella-tell-pyramid": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "You were at the pyramids? That is the best thing ever!"
+ },
+ "c-phone-bella-tell-tomb": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "That is spooky and awesome at the same time!"
+ },
+ "c-phone-bella-stuck": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "Don't give up! Every explorer gets stuck sometimes. Ask the people around you for a hint, or call Grandpa Leo. He knows everything about digs!"
+ },
+ "c-player-girl-hint": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "Can you give me a hint?"
+ },
+ "c-player-girl-tell": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "Guess what I did!"
+ },
+ "c-player-girl-science": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "What's the science here?"
+ },
+ "c-player-girl-math": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "Can you help me with the math here?"
+ },
+ "c-player-girl-stuck": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I'm stuck, and I don't know what to do next."
+ },
+ "c-player-girl-bye": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "Thanks! Talk to you later!"
+ },
+ "c-player-girl-tell-start": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I just started my adventure in the Clubhouse!"
+ },
+ "c-player-girl-tell-market": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I explored an ancient Egyptian market, and I learned to read hieroglyphs!"
+ },
+ "c-player-girl-tell-museum": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I solved the mystery of the missing expedition key at the fossil museum!"
+ },
+ "c-player-girl-tell-camp": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I dug up fossils at a real dig camp, and found buried treasures by measuring!"
+ },
+ "c-player-girl-tell-radio": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I tuned an old field radio and called a camp out in the desert!"
+ },
+ "c-player-girl-tell-whales": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I measured a whale with legs in the Valley of the Whales!"
+ },
+ "c-player-girl-tell-river": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I sailed on an ancient boat down the Nile, and I saw a nilometer!"
+ },
+ "c-player-girl-tell-pyramid": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I helped the builders at the Great Pyramid!"
+ },
+ "c-player-girl-tell-tomb": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I opened a pharaoh's golden sarcophagus by writing his name in hieroglyphs!"
+ },
+ "c-player-girl-thought-first": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "My first treasure! I'd better keep my eyes open for more."
+ },
+ "c-player-girl-thought-lantern": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "An oil lantern. This could come in handy somewhere dark..."
+ },
+ "c-player-girl-thought-key": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "A key! I wonder what it opens..."
+ },
+ "c-player-girl-thought-cabinet": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "The cabinet is open! I knew those clues fit together."
+ },
+ "c-player-girl-thought-trunk-locked": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "Locked tight. There must be a key somewhere..."
+ },
+ "c-player-girl-thought-kit": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "Brushes, a trowel and picks. Now I can dig properly!"
+ },
+ "c-player-girl-thought-tape": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "A tape measure. Dr. Hassan's notes say to measure from the corner stake..."
+ },
+ "c-player-girl-thought-map": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "A map with a red X... the Valley of the Whales! I think I know where I'm going next."
+ },
+ "c-player-girl-thought-letter": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "A letter from Dr. Nour. Her radio channel is a math puzzle!"
+ },
+ "c-player-girl-thought-radio": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "A field radio! Maybe I can call the whale camp with this."
+ },
+ "c-player-girl-thought-called": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "They heard me! Next stop: the Valley of the Whales."
+ },
+ "c-player-girl-thought-dark": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "It's so dark in here... I need some light."
+ },
+ "c-player-girl-thought-sealed": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "A riddle on a sealed lid... I'll need all three parts of the pharaoh's name."
+ },
+ "c-player-girl-thought-opened": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "Ramesses! I did it... the sarcophagus is open!"
+ },
+ "c-player-girl-thought-zone-done": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "That's everything here. Time to check the Mission Jar!"
+ },
+ "c-player-boy-hint": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "Can you give me a hint?"
+ },
+ "c-player-boy-tell": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "Guess what I did!"
+ },
+ "c-player-boy-science": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "What's the science here?"
+ },
+ "c-player-boy-math": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "Can you help me with the math here?"
+ },
+ "c-player-boy-stuck": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I'm stuck, and I don't know what to do next."
+ },
+ "c-player-boy-bye": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "Thanks! Talk to you later!"
+ },
+ "c-player-boy-tell-start": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I just started my adventure in the Clubhouse!"
+ },
+ "c-player-boy-tell-market": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I explored an ancient Egyptian market, and I learned to read hieroglyphs!"
+ },
+ "c-player-boy-tell-museum": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I solved the mystery of the missing expedition key at the fossil museum!"
+ },
+ "c-player-boy-tell-camp": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I dug up fossils at a real dig camp, and found buried treasures by measuring!"
+ },
+ "c-player-boy-tell-radio": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I tuned an old field radio and called a camp out in the desert!"
+ },
+ "c-player-boy-tell-whales": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I measured a whale with legs in the Valley of the Whales!"
+ },
+ "c-player-boy-tell-river": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I sailed on an ancient boat down the Nile, and I saw a nilometer!"
+ },
+ "c-player-boy-tell-pyramid": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I helped the builders at the Great Pyramid!"
+ },
+ "c-player-boy-tell-tomb": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I opened a pharaoh's golden sarcophagus by writing his name in hieroglyphs!"
+ },
+ "c-player-boy-thought-first": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "My first treasure! I'd better keep my eyes open for more."
+ },
+ "c-player-boy-thought-lantern": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "An oil lantern. This could come in handy somewhere dark..."
+ },
+ "c-player-boy-thought-key": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "A key! I wonder what it opens..."
+ },
+ "c-player-boy-thought-cabinet": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "The cabinet is open! I knew those clues fit together."
+ },
+ "c-player-boy-thought-trunk-locked": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "Locked tight. There must be a key somewhere..."
+ },
+ "c-player-boy-thought-kit": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "Brushes, a trowel and picks. Now I can dig properly!"
+ },
+ "c-player-boy-thought-tape": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "A tape measure. Dr. Hassan's notes say to measure from the corner stake..."
+ },
+ "c-player-boy-thought-map": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "A map with a red X... the Valley of the Whales! I think I know where I'm going next."
+ },
+ "c-player-boy-thought-letter": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "A letter from Dr. Nour. Her radio channel is a math puzzle!"
+ },
+ "c-player-boy-thought-radio": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "A field radio! Maybe I can call the whale camp with this."
+ },
+ "c-player-boy-thought-called": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "They heard me! Next stop: the Valley of the Whales."
+ },
+ "c-player-boy-thought-dark": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "It's so dark in here... I need some light."
+ },
+ "c-player-boy-thought-sealed": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "A riddle on a sealed lid... I'll need all three parts of the pharaoh's name."
+ },
+ "c-player-boy-thought-opened": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "Ramesses! I did it... the sarcophagus is open!"
+ },
+ "c-player-boy-thought-zone-done": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "That's everything here. Time to check the Mission Jar!"
  }
 }

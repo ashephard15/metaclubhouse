@@ -27,5 +27,31 @@ for (const c of CHARACTERS) {
   for (const [key, text] of Object.entries(c.lines ?? {})) add(key, text);
   if (c.id === 'amira') for (const [part, list] of Object.entries(HINTS)) list.forEach((h, n) => add(`hint-${part}-${n}`, h));
 }
+// hints for every character's place, the phone contacts, and the explorer's own voice (girl and boy)
+await build({ entryPoints: ['src/data/hints.ts'], bundle: true, format: 'esm', outfile: join(dir, 'hints.mjs'), logLevel: 'silent' });
+const { HINTS_ALL, HINT_DONE } = await import(pathToFileURL(join(dir, 'hints.mjs')).href);
+await build({ entryPoints: ['src/data/story.ts'], bundle: true, format: 'esm', outfile: join(dir, 'story.mjs'), logLevel: 'silent' });
+const S = await import(pathToFileURL(join(dir, 'story.mjs')).href);
+const say = (key, voice, who, text) => { lines[`c-${key}`] = { voice, speed: 1, character: who, text: clean(text) }; };
+for (const c of CHARACTERS) {
+  for (const h of HINTS_ALL.filter((x) => x.zone === c.zone)) lines[`c-${c.id}-hint-${h.id}`] = { voice: c.voice, speed: c.voiceSpeed ?? 1, character: `${c.name} (${c.role})`, text: clean(h.text) };
+  lines[`c-${c.id}-hint-done`] = { voice: c.voice, speed: c.voiceSpeed ?? 1, character: `${c.name} (${c.role})`, text: clean(HINT_DONE) };
+}
+for (const c of S.CONTACTS) {
+  const who = `${c.name} (${c.role}, phone)`;
+  say(`phone-${c.id}-greet`, c.voice, who, c.greet);
+  say(`phone-${c.id}-bye`, c.voice, who, c.bye);
+  if (c.can.includes('hint')) { for (const h of HINTS_ALL) say(`phone-${c.id}-hint-${h.id}`, c.voice, who, h.text); say(`phone-${c.id}-hint-done`, c.voice, who, HINT_DONE); }
+  if (c.can.includes('tell')) for (const m of S.MILESTONES) say(`phone-${c.id}-tell-${m.id}`, c.voice, who, c.id === 'bella' ? m.bella : m.leo);
+  if (c.can.includes('science')) for (const [z, t] of Object.entries(S.ZONE_SCIENCE)) say(`phone-${c.id}-science-${z}`, c.voice, who, t);
+  if (c.can.includes('math')) for (const [z, t] of Object.entries(S.ZONE_MATH)) say(`phone-${c.id}-math-${z}`, c.voice, who, t);
+  if (c.can.includes('stuck')) say(`phone-${c.id}-stuck`, c.voice, who, S.BELLA_STUCK);
+}
+for (const g of ['girl', 'boy']) {
+  const v = S.PLAYER_VOICE[g], who = `The explorer (${g})`;
+  for (const [k, t] of Object.entries(S.PLAYER_PHONE)) say(`player-${g}-${k}`, v, who, t);
+  for (const m of S.MILESTONES) say(`player-${g}-tell-${m.id}`, v, who, m.tell);
+  for (const t of S.THOUGHTS) say(`player-${g}-thought-${t.id}`, v, who, t.text);
+}
 writeFileSync('scripts/voice/character-lines.json', JSON.stringify(lines, null, 1));
 console.log(Object.keys(lines).length, 'lines');
