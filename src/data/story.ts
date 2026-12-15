@@ -32,6 +32,15 @@ export const THOUGHTS: Thought[] = [
   { id: 'sealed', on: { flag: 'tomb-met' }, text: "A riddle on a sealed lid... I'll need all three parts of the pharaoh's name." },
   { id: 'opened', on: { flag: 'tomb-open' }, text: 'Ramesses! I did it... the sarcophagus is open!' },
   { id: 'zone-done', on: { event: 'zone-done' }, text: "That's everything here. Time to check the Mission Jar!" },
+  // The Fossil Thief
+  { id: 'case-start', on: { flag: 'case-start' }, text: 'A fossil thief! Now this is a real mystery.' },
+  { id: 'case-note', on: { flag: 'ev-note' }, text: 'All capital letters, and a line through the seven. Where have I seen writing like this?' },
+  { id: 'case-radio', on: { flag: 'ev-radio' }, text: "That voice... I'm sure I've heard it somewhere before." },
+  { id: 'case-crate', on: { flag: 'ev-crate' }, text: "Machine parts? That's a whale bone in a plaster jacket!" },
+  { id: 'case-letter', on: { flag: 'ev-letter' }, text: 'A letter from someone called V... paying for a whale skull?' },
+  { id: 'case-calendar', on: { flag: 'ev-calendar' }, text: 'Meet V. at Alexandria harbor... the same place as in the letter!' },
+  { id: 'case-solved', on: { flag: 'case-solved' }, text: "It was Dr. Hassan all along. I'd better go and talk to him." },
+  { id: 'case-closed', on: { flag: 'case-closed' }, text: 'Case closed! The fossils are going back where they belong.' },
 ];
 
 /** Things the player says on the phone. */
@@ -55,6 +64,7 @@ export const MILESTONES: Milestone[] = [
   { id: 'whales', done: { flags: ['whale-measured', 'whale-photos', 'whale-layers', 'whale-timeline'] }, tell: 'I measured a whale with legs in the Valley of the Whales!', leo: 'Wadi Al-Hitan! One of the most amazing fossil places on Earth. What a find!', bella: 'A whale with legs? No way! Send me a picture!' },
   { id: 'river', done: { artifacts: ['steering-oar', 'nilometer', 'shaduf', 'papyrus-reeds', 'fishing-net'] }, tell: 'I sailed on an ancient boat down the Nile, and I saw a nilometer!', leo: 'The Nile was the heart of Egypt. Every flood brought rich mud for the farms.', bella: 'A boat ride on the Nile? Did you see any crocodiles?' },
   { id: 'pyramid', done: { artifacts: ['limestone-block', 'copper-chisel', 'cubit-rod', 'casing-stone', 'pyramidion'] }, tell: 'I helped the builders at the Great Pyramid!', leo: 'More than two million stone blocks, all moved without modern machines. Incredible, isn\'t it?', bella: 'You were at the pyramids? That is the best thing ever!' },
+  { id: 'case', done: { flag: 'case-closed' }, tell: 'I caught a fossil thief! It was Dr. Hassan, and all the fossils are going back to the valley.', leo: 'A real detective! Protecting fossils protects history for everyone. I am so proud of you.', bella: 'You caught a real thief? You are like a famous detective!' },
   { id: 'tomb', done: { flag: 'tomb-open' }, tell: "I opened a pharaoh's golden sarcophagus by writing his name in hieroglyphs!", leo: 'Ramesses! You have done what archaeologists dream of. Bravo, explorer!', bella: 'That is spooky and awesome at the same time!' },
 ];
 

@@ -1,4 +1,5 @@
 import type { ZoneId } from './artifacts';
+import { CASE_LINES } from './case';
 
 /**
  * People you meet on your adventures (inspired by the conversations in the Nancy Drew games).
@@ -25,7 +26,7 @@ export interface Topic {
   /** Reward for asking (or for the correct answer). */
   reward?: { energyBars?: number; deben?: number };
   /** Opens a hands-on activity instead of answer buttons; `done` is what they say when you finish it. */
-  game?: 'scale' | 'hunt' | 'labels' | 'hint' | 'measure' | 'photos' | 'cliff' | 'timeline';
+  game?: 'scale' | 'hunt' | 'labels' | 'hint' | 'measure' | 'photos' | 'cliff' | 'timeline' | 'caseboard' | 'confess';
   done?: string;
   /** For a search: what they say while you are still looking. */
   progress?: string;
@@ -190,6 +191,7 @@ export const CHARACTERS: Character[] = [
   {
     id: 'hassan', voice: 'bm_george', voiceSpeed: 0.95, image: 'hassan.png', talkImage: 'hassan-talk.png', name: 'Dr. Hassan', role: 'Paleontologist', zone: 'camp', polar: [34, 2.4], emoji: '👨🏽‍🔬', robe: '#8a6a3e', voicePitch: 0.95,
     greeting: 'Ah, a fellow fossil hunter! Mind the brushes. Some of these bones are millions of years old.',
+    lines: { intercept: CASE_LINES.intercept },
     topics: [
       { ask: 'How do you know how old a fossil is?', say: 'Rock forms in layers, like a stack of pancakes. New layers land on top, so the deepest layers are the oldest. That helps us date the fossils inside.', sets: 'rock-layers', subject: 'Science' },
       {
@@ -223,6 +225,9 @@ export const CHARACTERS: Character[] = [
       { ask: 'What is in the locked metal trunk?', say: 'That is Dr. Selim\'s expedition trunk, the metal chest by my worktable. The supplies for our next expedition are inside, but he locked it and took the only key back to his museum. If you visit the Nile Fossil Exhibit, maybe you can help him find it!', hideWhen: 'exp-key-taken' },
       { ask: 'I have Dr. Selim\'s expedition key!', say: 'Splendid! That trunk has been locked all season. Go on, open it! It is the metal chest by my worktable in the finds tent. Hold the key up to the padlock.', requires: 'exp-key-taken', hideWhen: 'trunk-open' },
       { ask: 'Where is the Valley of the Whales?', say: 'Wadi Al-Hitan, out in the Western Desert, west of the Fayoum oasis. About 40 million years ago it was a shallow sea, and early whales swam there. Their skeletons still lie in the sand, and some even have little back legs! Dr. Nour\'s team is camped there now. Open Dr. Selim\'s trunk and call them on his field radio!', requires: 'trunk-open', subject: 'Science' },
+      // The Fossil Thief (he is the culprit)
+      { ask: 'I know you are the fossil thief, Dr. Hassan.', say: CASE_LINES.confess, requires: 'case-solved', hideWhen: 'case-closed', game: 'confess' },
+      { ask: 'What happens now?', say: CASE_LINES.after, requires: 'case-closed' },
     ],
     giftThanks: 'A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!',
   },
@@ -338,6 +343,10 @@ export const CHARACTERS: Character[] = [
       { ask: 'How do I read the cliff layers?', say: 'Every layer was once a different place. The fossils inside tell you what it was like: corals, roots, shark teeth. Match each layer to its place, then number them from oldest to youngest.', game: 'cliff', sets: 'whale-layers', subject: 'Science', reward: { deben: 2, energyBars: 1 }, done: 'You read the cliff like a book. Muddy coast, shallow sea, deep sea, sandy floor!' },
       { ask: 'Can I make the whale timeline?', say: 'Here are five whales from long ago to today. Put each one on the timeline. A clue: the longer ago a whale lived, the bigger its back legs were!', game: 'timeline', sets: 'whale-timeline', subject: 'Science', reward: { deben: 3 }, done: 'From walking on land to swimming in the deep sea. Your timeline shows it all!' },
       { ask: 'Can I take a fossil home?', say: 'Not here. Wadi Al-Hitan is a protected World Heritage Site, so every fossil stays where it is. Scientists study them right where they lie, and visitors take photos and sketches instead. That way the next explorer can see them too!', subject: 'Science' },
+      // The Fossil Thief
+      { ask: 'Is something wrong here?', say: CASE_LINES.nourStart, requires: 'whale-radio', hideWhen: 'case-start', sets: 'case-start' },
+      { ask: 'Can we look at the case board?', say: 'Here is everything we know so far. Read every clue carefully before you accuse anyone.', requires: 'case-start', hideWhen: 'case-closed', game: 'caseboard' },
+      { ask: 'We caught the fossil thief!', say: CASE_LINES.nourDone, requires: 'case-closed' },
     ],
     giftThanks: 'For me? How kind! I will keep it in my field bag for luck. Thank you, explorer.',
   },

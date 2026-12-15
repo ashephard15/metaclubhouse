@@ -40,6 +40,8 @@ import { Narrator } from './narrator';
 import { KioskScreen } from './KioskScreen';
 import { RadioPanel } from './RadioPanel';
 import { WhalePanel } from './WhalePanel';
+import { CasePanel, type CaseMode } from './CasePanel';
+import { CASE, CASE_BADGE, CASE_LINES } from '../data/case';
 import { HINTS_ALL, HINT_DONE, type Cond, type Hint } from '../data/hints';
 import { type Gender, PLAYER_NAMES, THOUGHTS, PLAYER_PHONE, MILESTONES, CONTACTS, type Contact, BELLA_STUCK, ZONE_SCIENCE, ZONE_MATH } from '../data/story';
 import { type WhaleMode, WHALE_FLAGS, WHALE_RECORDS, WHALE_REWARD, photoFlag } from '../data/whales';
@@ -196,6 +198,7 @@ export class Engine {
   private exp = new ExpeditionPanel();
   private radio = new RadioPanel();
   private whale = new WhalePanel();
+  private casePanel = new CasePanel();
   private dig = new DigPanel();
   private shop = new ShopPanel();
   private topicPage = 0;
@@ -279,7 +282,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group, this.exp.group, this.dig.group, this.radio.group, this.whale.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group, this.exp.group, this.dig.group, this.radio.group, this.whale.group, this.casePanel.group);
     window.addEventListener('pagehide', () => this.claimPickups()); // never lose an earned Energy Bar
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
@@ -1099,7 +1102,11 @@ export class Engine {
       return;
     }
     if (action.startsWith('turn:')) { this.sfx.click(); this.showView(action.slice(5)); return; }
-    if (action === 'journal') { this.openJournal(); return; }
+    if (action === 'journal') {
+      // once the case is open, a letter falls out of Dr. Hassan's journal (the first time)
+      if (this.flags.has(CASE.start) && !this.flags.has(CASE.letter)) { this.learn(CASE.letter); this.openCase('letter'); return; }
+      this.openJournal(); return;
+    }
     if (action === 'kit') {
       if (this.flags.has(KIT_FLAG)) { this.say('Dig tool kit', HUNT_LINES['hunt-kit-again']); this.narrator.play('hunt-kit-again'); return; }
       this.learn(KIT_FLAG);
@@ -1135,6 +1142,7 @@ export class Engine {
     }
     if (action.startsWith('tablefind:')) { const f = this.allFinds().find((x) => x.id === action.slice(10)); if (f) { this.say(f.name, `${f.fact}\n\nTagged and laid out on the collection table, ready for Dr. Hassan's team to study.`); this.narrator.play(`hunt-${f.id}`); } return; }
     if (action.startsWith('exp:')) { this.expAction(action.slice(4)); return; }
+    if (action.startsWith('case:')) { this.caseAction(action.slice(5)); return; }
     if (action.startsWith('whale:')) { this.openWhale(action.slice(6) as WhaleMode); return; }
     if (action.startsWith('photo:')) { this.openWhale('photos', action.slice(6)); return; }
     if (action.startsWith('talk:')) { const c = CHARACTERS.find((x) => x.id === action.slice(5)); if (c) this.talkTo(c); return; }
@@ -1229,8 +1237,8 @@ export class Engine {
   }
 
   /** The hint for the next step in a place, or null when everything there is done. */
-  private zoneHint(zone: ZoneId): Hint | null {
-    return HINTS_ALL.find((h) => h.zone === zone && !this.cond(h.done) && (!h.after || this.cond(h.after))) ?? null;
+  private zoneHint(zone: ZoneId, skipCase = false): Hint | null {
+    return HINTS_ALL.find((h) => h.zone === zone && !(skipCase && h.id.startsWith('case-')) && !this.cond(h.done) && (!h.after || this.cond(h.after))) ?? null;
   }
 
   /** Voice clip of a player line, in the chosen explorer's voice. */
@@ -1264,9 +1272,12 @@ export class Engine {
     if (this.thoughtPlaying || !this.thoughtQueue.length) return;
     if (this.narrator.busy || this.speaking || (!this.voice.paused && !this.voice.ended)) return;
     const { id, text } = this.thoughtQueue.shift()!;
+    // under your view normally; above a close-up while one is open, so it doesn't cover it
+    const closeUp = this.exp.isOpen || this.dig.isOpen || this.radio.isOpen || this.whale.isOpen || this.casePanel.isOpen || this.puzzle.isOpen || this.panel.isOpen || this.dialogue.isOpen;
+    this.thoughtPlane.mesh.position.y = closeUp ? 0.56 : -0.36;
     if (!this.thoughtPlane.mesh.parent) {
       this.camera.add(this.thoughtPlane.mesh);
-      this.thoughtPlane.mesh.position.set(0, -0.36, -1.25);
+      this.thoughtPlane.mesh.position.set(0, closeUp ? 0.56 : -0.36, -1.25);
       this.thoughtPlane.mesh.renderOrder = 26;
       const tm = this.thoughtPlane.mesh.material as THREE.Material; tm.depthTest = false; tm.transparent = true;
     }
@@ -1750,8 +1761,8 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.exp.interactiveMeshes, ...this.dig.interactiveMeshes, ...this.radio.interactiveMeshes, ...this.whale.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
-    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen && !this.journal.isOpen && !this.exp.isOpen && !this.dig.isOpen && !this.radio.isOpen && !this.whale.isOpen) {
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.exp.interactiveMeshes, ...this.dig.interactiveMeshes, ...this.radio.interactiveMeshes, ...this.whale.interactiveMeshes, ...this.casePanel.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen && !this.journal.isOpen && !this.exp.isOpen && !this.dig.isOpen && !this.radio.isOpen && !this.whale.isOpen && !this.casePanel.isOpen) {
       t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible), ...this.mysteryNodes);
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
@@ -1768,7 +1779,7 @@ export class Engine {
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
-      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction || o.userData.journalAction || o.userData.expAction || o.userData.digAction || o.userData.radioAction || o.userData.whaleAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction || o.userData.journalAction || o.userData.expAction || o.userData.digAction || o.userData.radioAction || o.userData.whaleAction || o.userData.caseAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.mystery) return { kind: 'mystery', step: o.userData.mystery, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point, box: o.userData.walkBox };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
@@ -1832,6 +1843,10 @@ export class Engine {
     }
     if (hit.kind === 'panel' && hit.object.userData.digAction) {
       if (this.dig.click(hit.object, hit.point) === 'close') { this.sfx.click(); this.dig.hide(); this.setState({ inspecting: null }); }
+      return;
+    }
+    if (hit.kind === 'panel' && hit.object.userData.caseAction) {
+      if (this.casePanel.click(hit.object, hit.point) === 'close') this.closeCase();
       return;
     }
     if (hit.kind === 'panel' && hit.object.userData.whaleAction) {
@@ -2210,7 +2225,7 @@ export class Engine {
     }
     // things standing in front of the people (a guide's kiosk), with any lit screen on them
     for (const pr of v.props ?? []) {
-      if (this.propGone(pr)) continue;
+      if (this.propGone(pr) && !pr.showWhen) continue;
       const [x0, y0, x1, y1] = pr.box;
       const ptex = this.textureLoader.load(`${BASE}assets/${this.propImage(pr)}`);
       ptex.colorSpace = THREE.SRGBColorSpace;
@@ -2220,9 +2235,9 @@ export class Engine {
       pm.renderOrder = 3;
       if (pr.action) pm.userData.clubAction = pr.action;
       pm.userData.walkBox = pr.walk ?? pr.box;
-      if (pr.stages || pr.hideWhen || pr.hideFound) this.openables.push({ mesh: pm, prop: pr, shown: this.propImage(pr) });
+      if (pr.stages || pr.hideWhen || pr.hideFound || pr.showWhen) this.openables.push({ mesh: pm, prop: pr, shown: this.propImage(pr) });
       g.add(pm);
-      this.hubTargets.push(pm);
+      if (this.propGone(pr)) pm.visible = false; else this.hubTargets.push(pm);
       if (pr.screen) {
         const who = CHARACTERS.find((x) => x.id === pr.screen!.for);
         const k = new KioskScreen(pr.screen.corners.map(([x, y]) => P(x, y).setZ(0.13)), pr.screen.for, who?.name ?? 'Guide');
@@ -2747,6 +2762,9 @@ export class Engine {
     this.pendingTask = null;
     const list: ({ t: Topic; i: number } | 'gift')[] = [...this.visibleTopics(c)];
     // like Nancy Drew: anyone can be asked for a hint (first, so it is always on the first page)
+    // newly unlocked story questions (not asked yet) jump to the front, so they're easy to find
+    const fresh = (e: (typeof list)[number]) => e !== 'gift' && !!e.t.requires && !(e.t.sets && this.flags.has(e.t.sets)) && !this.asked.has(`${c.id}:${e.i}`);
+    list.sort((a, b) => Number(fresh(b)) - Number(fresh(a)));
     if (!list.some((e) => e !== 'gift' && e.t.game === 'hint')) list.unshift({ t: HINT_TOPIC, i: -1 });
     if ((this.state.pouch.necklace ?? 0) > 0 && c.giftThanks) list.unshift('gift');
     // 5 buttons fit: with more topics, show 4 at a time plus "More questions"
@@ -2875,7 +2893,14 @@ export class Engine {
       this.speakAs(nour, 'radio', nour.lines!.radio);
       if (this.learn(WHALE_RADIO)) this.sfx.fanfare();
     };
-    this.radio.open(this.flags.has(WHALE_RADIO), this.flags.has(EXP.letter) || this.flags.has(WHALE_RADIO), nour.lines!.radio, at, fwd);
+    const hassan = CHARACTERS.find((x) => x.id === 'hassan')!;
+    this.radio.onIntercept = () => {
+      this.speakAs(hassan, 'intercept', CASE_LINES.intercept);
+      this.speaking = null; // no lips moving: he isn't here
+      this.radio.show(`Overheard on 14 MHz: "${CASE_LINES.intercept}"`);
+      this.learn(CASE.radio);
+    };
+    this.radio.open(this.flags.has(WHALE_RADIO), this.flags.has(EXP.letter) || this.flags.has(WHALE_RADIO), nour.lines!.radio, at, fwd, this.flags.has(CASE.start) && !this.flags.has(CASE.closed));
     this.setState({ inspecting: 'radio' });
   }
 
@@ -2907,6 +2932,40 @@ export class Engine {
     this.whale.hide();
     const due = this.expRewards.splice(0);
     if (due.length) setTimeout(() => { for (const r of due) this.offerReward(r); }, 300);
+    if (this.dialogue.character && this.state.inspecting?.startsWith('talk:')) { this.backToTalk(); return; }
+    this.setState({ inspecting: null });
+  }
+
+  /** The Fossil Thief: evidence in the scenes. Before Dr. Nour asks for help, things look ordinary. */
+  private caseAction(what: string) {
+    const open = this.flags.has(CASE.start);
+    if (what === 'note') { this.learn(CASE.note); this.openCase('note'); return; }
+    if (what === 'crate') {
+      if (!open) { this.say('Supply crates', 'Wooden crates full of supplies: food, tools, and plaster for protecting fossils on the way to the museum.'); return; }
+      this.learn(CASE.crate); this.openCase('crate'); return;
+    }
+    if (what === 'calendar') {
+      if (!open) { this.say("Dr. Hassan's calendar", 'March: supply runs and dig days, all written in capital letters.'); return; }
+      this.learn(CASE.calendar); this.openCase('calendar'); return;
+    }
+  }
+
+  private openCase(mode: CaseMode) {
+    const { pos, dir } = this.headPose();
+    const fwd = dir.clone().setY(0).normalize();
+    const at = pos.clone().addScaledVector(fwd, 1.25);
+    at.y = pos.y - 0.08;
+    if (this.dialogue.isOpen) this.dialogue.group.visible = false; else this.closePanel();
+    this.casePanel.onSound = (snd) => { if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else if (snd === 'fanfare') this.sfx.fanfare(); else this.sfx.click(); };
+    this.casePanel.onSolved = () => this.learn(CASE.solved);
+    this.casePanel.open(mode, this.flags, at, fwd);
+    this.sfx.click();
+    this.setState({ inspecting: this.state.inspecting?.startsWith('talk:') ? this.state.inspecting : `case:${mode}` });
+  }
+
+  private closeCase() {
+    this.sfx.click();
+    this.casePanel.hide();
     if (this.dialogue.character && this.state.inspecting?.startsWith('talk:')) { this.backToTalk(); return; }
     this.setState({ inspecting: null });
   }
@@ -2988,7 +3047,7 @@ export class Engine {
   private giveHint(c: Character) {
     // Amira's three-step hints for the museum mystery while it is under way; otherwise the hint for this place
     if (c.id !== 'amira' || !this.flags.has(EXP.start) || this.flags.has(EXP.open)) {
-      const h = this.zoneHint(c.zone);
+      const h = this.zoneHint(c.zone, c.id === 'hassan');
       this.showTopics(c, h ? h.text : HINT_DONE);
       this.speakAs(c, h ? `hint-${h.id}` : 'hint-done', h ? h.text : HINT_DONE);
       return;
@@ -3156,10 +3215,11 @@ export class Engine {
     return img;
   }
   /** Swap a prop's picture when its flag changes (the cabinet opens, the key is taken). */
-  private propGone(pr: ViewProp) { return (!!pr.hideWhen && this.flags.has(pr.hideWhen)) || (!!pr.hideFound && this.state.discovered.includes(pr.hideFound)); }
+  private propGone(pr: ViewProp) { return (!!pr.showWhen && !this.flags.has(pr.showWhen)) || (!!pr.hideWhen && this.flags.has(pr.hideWhen)) || (!!pr.hideFound && this.state.discovered.includes(pr.hideFound)); }
   private refreshProps() {
     for (const o of this.openables) {
-      if (this.propGone(o.prop) && o.mesh.visible) { o.mesh.visible = false; this.hubTargets = this.hubTargets.filter((m) => m !== o.mesh); continue; }
+      if (this.propGone(o.prop)) { if (o.mesh.visible) { o.mesh.visible = false; this.hubTargets = this.hubTargets.filter((m) => m !== o.mesh); } continue; }
+      if (!o.mesh.visible) { o.mesh.visible = true; if (!this.hubTargets.includes(o.mesh)) this.hubTargets.push(o.mesh); }
       const img = this.propImage(o.prop);
       if (img === o.shown) continue;
       o.shown = img;
@@ -3342,6 +3402,7 @@ export class Engine {
     try { localStorage.setItem('time-explorers-flags', JSON.stringify([...this.flags])); } catch { /* storage unavailable */ }
     this.refreshRings();
     this.refreshKiosks();
+    this.refreshProps();
     for (const t of THOUGHTS) if (t.on.flag === flag) this.think(t.id);
     return true;
   }
@@ -3404,6 +3465,16 @@ export class Engine {
       return;
     }
     if (t.game === 'hint') { this.giveHint(c); return; }
+    if (t.game === 'caseboard') { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openCase('board'); return; }
+    if (t.game === 'confess') {
+      this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say);
+      if (this.learn(CASE.closed)) {
+        const b = ARTIFACTS.find((x) => x.id === CASE_BADGE); if (b) this.discover(b);
+        this.offerReward({ deben: 5, energyBars: 1 });
+        this.sfx.fanfare();
+      }
+      return;
+    }
     if (t.game === 'measure' || t.game === 'photos' || t.game === 'cliff' || t.game === 'timeline') {
       const finished = this.flags.has(WHALE_FLAGS[t.game]);
       const line = finished ? t.done ?? t.say : t.say;
@@ -3669,6 +3740,7 @@ export class Engine {
     this.dig.hide();
     this.radio.hide();
     this.whale.hide();
+    this.casePanel.hide();
     this.stopVoice();
     this.phone.hide();
     this.tablet.hide();
@@ -3861,12 +3933,13 @@ export class Engine {
       lm.color.set(hit && hit.kind !== 'floor' ? 0x7ee08a : 0xf7c95c);
       c.reticle.visible = hit?.kind === 'floor' && !this.panel.isOpen && !this.backpack.isOpen;
       if (hit?.kind === 'floor') c.reticle.position.copy(hit.point).setY(0.01);
-      if (hit?.kind === 'panel') { panelHovers.push(hit.object); if (!expHover && (hit.object.userData.expAction || hit.object.userData.digAction || hit.object.userData.radioAction || hit.object.userData.whaleAction)) expHover = hit; }
+      if (hit?.kind === 'panel') { panelHovers.push(hit.object); if (!expHover && (hit.object.userData.expAction || hit.object.userData.digAction || hit.object.userData.radioAction || hit.object.userData.whaleAction || hit.object.userData.caseAction)) expHover = hit; }
     }
     this.exp.setHover(expHover?.object ?? null, expHover?.point ?? null);
     this.dig.setHover(expHover?.object ?? null, expHover?.point ?? null);
     this.radio.setHover(expHover?.object ?? null, expHover?.point ?? null);
     this.whale.setHover(expHover?.object ?? null, expHover?.point ?? null);
+    this.casePanel.setHover(expHover?.object ?? null, expHover?.point ?? null);
     this.panel.setHovered(panelHovers[0] ?? null);
     this.backpack.setHovered(panelHovers[0] ?? null);
     this.missions.setHovered(panelHovers[0] ?? null);
@@ -3989,6 +4062,7 @@ export class Engine {
     this.dig.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
     this.radio.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
     this.whale.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
+    this.casePanel.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
     this.shop.setHovered(hit?.kind === 'panel' ? hit.object : null);
     for (const p of this.pickups) p.setHovered(hit?.kind === 'panel' && p.plane.mesh === hit.object);
     // what glows: the thing pointed at (all of the Time Portal's pieces glow together)
@@ -4099,7 +4173,7 @@ export class Engine {
       const inXR = this.renderer.xr.isPresenting;
       const anchor: THREE.Object3D = inXR ? (this.hands().right?.grip ?? this.camera) : this.camera;
       this.tools.updateItem(t, anchor, inXR);
-      const panelOpen = this.panel.isOpen || this.puzzle.isOpen || this.dialogue.isOpen || this.missions.isOpen || this.phone.isOpen || this.tablet.isOpen || this.backpack.isOpen || this.exp.isOpen || this.radio.isOpen || this.whale.isOpen;
+      const panelOpen = this.panel.isOpen || this.puzzle.isOpen || this.dialogue.isOpen || this.missions.isOpen || this.phone.isOpen || this.tablet.isOpen || this.backpack.isOpen || this.exp.isOpen || this.radio.isOpen || this.whale.isOpen || this.casePanel.isOpen;
       this.tools.itemHolder.visible = inXR || !panelOpen;
     }
 

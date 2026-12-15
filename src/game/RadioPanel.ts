@@ -10,6 +10,8 @@ const HAND = '"Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", cu
 
 /** The whale camp listens on 7 × 3 = 21 MHz (the clue on Dr. Selim's note). */
 export const CAMP_MHZ = 21;
+/** Once the Fossil Thief case is open, someone talks on 14 MHz. */
+export const THIEF_MHZ = 14;
 const LOCK = 0.35; // MHz either side that still counts as tuned in
 const F_MIN = 3.5, F_MAX = 28;
 
@@ -57,6 +59,9 @@ export class RadioPanel {
   private locked = false;
   private called = false;
   private letterRead = false;
+  /** The Fossil Thief case is open: the thieves' channel can be heard. */
+  private caseOpen = false;
+  private heardThief = false;
   private talkT = -1; // seconds since PTT was pressed
   private reply = '';
   private msg = '';
@@ -68,6 +73,8 @@ export class RadioPanel {
   private dirty = true;
   /** Called once when the explorer presses PTT on the right frequency. */
   onCall: (() => void) | null = null;
+  /** Tuned in to the thieves' channel (once per opening). */
+  onIntercept: (() => void) | null = null;
   /** 'trunk' when the explorer goes back to the open trunk. */
   onBack: (() => void) | null = null;
 
@@ -91,8 +98,8 @@ export class RadioPanel {
   get interactiveMeshes(): THREE.Object3D[] { return this.group.visible ? [this.x.mesh, this.top.mesh] : []; }
 
   /** `called`: the camp was already reached (the radio opens tuned in, with her reply). */
-  open(called: boolean, letterRead: boolean, reply: string, position: THREE.Vector3, forward: THREE.Vector3) {
-    this.called = called; this.reply = reply; this.letterRead = letterRead;
+  open(called: boolean, letterRead: boolean, reply: string, position: THREE.Vector3, forward: THREE.Vector3, caseOpen = false) {
+    this.called = called; this.reply = reply; this.letterRead = letterRead; this.caseOpen = caseOpen; this.heardThief = false;
     this.talkT = -1; this.drag = '';
     this.msg = called ? 'You already reached the whale camp. Over and out!' : 'Switch the radio on to begin.';
     this.group.position.copy(position);
@@ -102,6 +109,9 @@ export class RadioPanel {
     this.draw(); this.drawX();
   }
 
+  /** Show a line in the message box (e.g. what was overheard). */
+  show(text: string) { this.msg = text; this.dirty = true; }
+
   hide() {
     this.group.visible = false;
     this.audio?.master.gain.setTargetAtTime(0, this.audio.ctx.currentTime, 0.05);
@@ -109,8 +119,11 @@ export class RadioPanel {
 
   private get freq() { return F_MIN + ((this.tune + 135) / 270) * (F_MAX - F_MIN); }
   private get level() { return (this.vol + 135) / 270; }
-  /** 0 far from the camp's station, 1 right on it. */
-  private get signal() { return this.power ? Math.max(0, 1 - Math.abs(this.freq - CAMP_MHZ) / 2.2) : 0; }
+  /** The station nearest the dial: the whale camp, or (once the case is open) the thieves' channel. */
+  private get station() { return this.caseOpen && Math.abs(this.freq - THIEF_MHZ) < Math.abs(this.freq - CAMP_MHZ) ? THIEF_MHZ : CAMP_MHZ; }
+  /** 0 far from a station, 1 right on it. */
+  private get signal() { return this.power ? Math.max(0, 1 - Math.abs(this.freq - this.station) / 2.2) : 0; }
+  private get onThief() { return this.locked && this.station === THIEF_MHZ; }
 
   private px(point: THREE.Vector3): [number, number] {
     const p = this.top.mesh.worldToLocal(point.clone());
@@ -183,8 +196,13 @@ export class RadioPanel {
   private updateHint() {
     if (this.talkT >= 0) return;
     const wasLocked = this.locked;
-    this.locked = this.power && this.level >= 0.08 && Math.abs(this.freq - CAMP_MHZ) <= LOCK;
+    this.locked = this.power && this.level >= 0.08 && Math.abs(this.freq - this.station) <= LOCK;
     if (this.locked && !wasLocked) this.chime();
+    if (this.onThief) {
+      this.msg = 'A man\'s voice, low and quiet... Listen! Don\'t press the microphone, or he will hear you.';
+      if (!this.heardThief) { this.heardThief = true; setTimeout(() => this.group.visible && this.onThief && this.onIntercept?.(), 700); }
+      return;
+    }
     if (!this.power) this.msg = 'Switch the radio on: flip the POWER switch up.';
     else if (this.level < 0.08) this.msg = 'It\'s on, but silent. Turn the VOLUME knob up.';
     else if (this.locked) this.msg = this.called ? 'Tuned in to the whale camp. Press PTT to talk again.' : 'Strong signal! The needle jumped. Press the PTT button on the microphone to call the camp.';
@@ -194,6 +212,7 @@ export class RadioPanel {
 
   private pressPtt() {
     if (!this.power) { this.msg = 'The radio is off. Flip the POWER switch up first.'; this.dirty = true; return; }
+    if (this.onThief) { this.msg = 'Better stay quiet! If you talk on this channel, the thief will know someone is listening.'; this.dirty = true; return; }
     if (!this.locked) { this.squelch(0.5); this.msg = 'Only static answers. Tune to the camp\'s frequency first: Dr. Nour\'s letter in the trunk tells you which one.'; this.dirty = true; return; }
     if (this.talkT >= 0) return;
     this.talkT = 0;
@@ -286,7 +305,7 @@ export class RadioPanel {
       }
       if (this.hoverId === 'power') { ctx.strokeStyle = 'rgba(255,220,120,0.9)'; ctx.lineWidth = 5; roundRect(ctx, cx - w / 2 - 8, cy - hh / 2 - 8, w + 16, hh + 16, 10); ctx.stroke(); }
     }
-    if (this.hoverId === 'ptt' || (this.locked && !this.called && Math.sin(this.t * 5) > 0)) {
+    if (this.hoverId === 'ptt' || (this.locked && !this.called && !this.onThief && Math.sin(this.t * 5) > 0)) {
       const [x0, y0] = src(PTT.box[0], PTT.box[1]); const [x1, y1] = src(PTT.box[2], PTT.box[3]);
       ctx.strokeStyle = 'rgba(255,220,120,0.95)'; ctx.lineWidth = 5; roundRect(ctx, x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8, 10); ctx.stroke();
     }
@@ -311,7 +330,11 @@ export class RadioPanel {
     ctx.fillStyle = '#f3e6c4'; ctx.fillRect(-Wd / 2, -80, Wd, 170);
     ctx.fillStyle = 'rgba(220,210,170,0.8)'; ctx.fillRect(-60, -96, 120, 30);
     ctx.fillStyle = '#2b3a78'; ctx.font = `34px ${HAND}`; ctx.textAlign = 'center';
-    if (this.letterRead) {
+    if (this.caseOpen) {
+      ctx.fillText('Camp: 7 × 3 MHz', 0, -30);
+      ctx.font = `bold 38px ${HAND}`; ctx.fillStyle = '#9c2a22'; ctx.fillText('Strange voices: 14 MHz?', 0, 24);
+      ctx.font = `28px ${HAND}`; ctx.fillStyle = '#2b3a78'; ctx.fillText("(Dr. Nour's warning)", 0, 66);
+    } else if (this.letterRead) {
       ctx.fillText("Dr. Nour's camp channel:", 0, -30);
       ctx.font = `bold 46px ${HAND}`; ctx.fillText('7 × 3 MHz', 0, 26);
       ctx.font = `28px ${HAND}`; ctx.fillText('(from her letter in the trunk)', 0, 70);
@@ -335,7 +358,7 @@ export class RadioPanel {
       ctx.fillText(`${done ? '✓' : `${i + 1}.`} ${s}`, X, y);
     });
     // message, or the camp's reply
-    const text = this.called && this.talkT < 0 || (this.called && this.talkT > 3) ? `Dr. Nour: "${this.reply}"` : this.msg;
+    const text = !this.onThief && (this.called && this.talkT < 0 || (this.called && this.talkT > 3)) ? `Dr. Nour: "${this.reply}"` : this.msg;
     // the dial's frequency readout (lit only while the set is on)
     ctx.fillStyle = 'rgba(12,16,10,0.95)'; roundRect(ctx, X - 16, 548, Wd + 16, 62, 12); ctx.fill();
     ctx.font = `bold 34px ui-monospace, monospace`; ctx.fillStyle = !this.power ? '#4a4a40' : this.locked ? '#9dff8a' : '#ffcf6a';
@@ -392,7 +415,7 @@ export class RadioPanel {
     const on = this.power && this.group.visible;
     a.master.gain.setTargetAtTime(on ? this.level * 0.9 : 0, now, 0.06);
     a.hum.gain.setTargetAtTime(on ? 0.015 : 0, now, 0.1);
-    const off = Math.abs(this.freq - CAMP_MHZ);
+    const off = Math.abs(this.freq - this.station);
     const talkingBack = this.called && this.talkT > 2.6 && this.talkT < 9;
     a.noise.gain.setTargetAtTime(on ? (this.locked ? (talkingBack ? 0.05 : 0.04) : 0.32 * (1 - 0.6 * this.signal)) : 0, now, 0.05);
     a.filter.frequency.setTargetAtTime(1500 + Math.sin(this.t * 0.7) * 300, now, 0.2);

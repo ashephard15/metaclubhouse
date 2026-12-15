@@ -431,11 +431,29 @@
   "character": "Dr. Hassan (Paleontologist)",
   "text": "Wadi Al-Hitan, out in the Western Desert, west of the Fayoum oasis. About 40 million years ago it was a shallow sea, and early whales swam there. Their skeletons still lie in the sand, and some even have little back legs! Dr. Nour's team is camped there now. Open Dr. Selim's trunk and call them on his field radio!"
  },
+ "c-hassan-t8": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "You... found my note, my crate, and that letter. Yes. It was me. The museum stopped paying for my dig, and a collector offered me a fortune for a whale skull. I hid Dr. Selim's key so his team could not reach the valley before me. It was wrong. Fossils belong to everyone, not to one rich collector. I will give back every bone, and tell Dr. Selim everything. I am sorry, explorer."
+ },
+ "c-hassan-t9": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "I have returned every fossil to Dr. Nour, and I told Dr. Selim the truth. Thank you for stopping me before it was too late."
+ },
  "c-hassan-gift": {
   "voice": "bm_george",
   "speed": 0.95,
   "character": "Dr. Hassan (Paleontologist)",
   "text": "A faience necklace! Faience was one of the first glazed materials ever made. What a thoughtful gift. Thank you!"
+ },
+ "c-hassan-intercept": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "This is the night digger. The buyer wants the skull by Friday. Keep the curator's key hidden until the job is done. Nobody suspects a thing. Over."
  },
  "c-ramses-greet": {
   "voice": "am_onyx",
@@ -767,6 +785,24 @@
   "character": "Dr. Nour (Paleontologist)",
   "text": "Not here. Wadi Al-Hitan is a protected World Heritage Site, so every fossil stays where it is. Scientists study them right where they lie, and visitors take photos and sketches instead. That way the next explorer can see them too!"
  },
+ "c-nour-t10": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "There is something I need to tell you. Someone has been digging behind our ropes at night, and a whale skull went missing last week! We also hear strange messages on the radio, on 14 megahertz. Fossils here belong to everyone. Will you help me find the thief? Start by looking around the valley for clues."
+ },
+ "c-nour-t11": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Here is everything we know so far. Read every clue carefully before you accuse anyone."
+ },
+ "c-nour-t12": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "You found the thief! Dr. Hassan has returned the skull and the other fossils, and they are back where they belong. Thank you, detective!"
+ },
  "c-nour-gift": {
   "voice": "af_nova",
   "speed": 1,
@@ -929,6 +965,36 @@
   "character": "Dr. Hassan (Paleontologist)",
   "text": "Read Dr. Nour's letter in the chest for her radio channel. Then switch on the field radio, turn up the volume, tune the big knob and press the mic button."
  },
+ "c-hassan-hint-case-crate": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Something about the supply crates outside the tent doesn't look right. Take a closer look."
+ },
+ "c-hassan-hint-case-calendar": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "A calendar hangs on the wall of the finds tent. Has someone been having secret meetings?"
+ },
+ "c-hassan-hint-case-letter": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Open the journal on the worktable in the finds tent. Something might be tucked inside."
+ },
+ "c-hassan-hint-case-radio": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "Dr. Nour warned about strange voices on 14 megahertz. Tune the field radio there, and just listen."
+ },
+ "c-hassan-hint-case-confront-camp": {
+  "voice": "bm_george",
+  "speed": 0.95,
+  "character": "Dr. Hassan (Paleontologist)",
+  "text": "You know who the thief is. He is right here at the dig camp. Talk to him."
+ },
  "c-hassan-hint-done": {
   "voice": "bm_george",
   "speed": 0.95,
@@ -1084,6 +1150,36 @@
   "speed": 1,
   "character": "Dr. Nour (Paleontologist)",
   "text": "In the valley, click the big whale skeleton. Put the whales in order: bigger back legs mean they lived longer ago."
+ },
+ "c-nour-hint-case-ask": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Dr. Nour looks worried. Ask her if something is wrong."
+ },
+ "c-nour-hint-case-note": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Look near the ropes around the whale skeleton in the valley. Someone has been digging there at night."
+ },
+ "c-nour-hint-case-camp": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Some evidence is far from here. Search the Desert Dig Camp and its finds tent carefully, and listen on the field radio at 14 megahertz."
+ },
+ "c-nour-hint-case-board": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "Ask Dr. Nour to show you the case board. Read every clue, and work out who it all points to."
+ },
+ "c-nour-hint-case-confront": {
+  "voice": "af_nova",
+  "speed": 1,
+  "character": "Dr. Nour (Paleontologist)",
+  "text": "You know who the thief is. Go to the Desert Dig Camp and talk to him."
  },
  "c-nour-hint-done": {
   "voice": "af_nova",
@@ -1247,6 +1343,66 @@
   "character": "Grandpa Leo (Archaeologist, phone)",
   "text": "In the valley, click the big whale skeleton. Put the whales in order: bigger back legs mean they lived longer ago."
  },
+ "c-phone-leo-hint-case-ask": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Dr. Nour looks worried. Ask her if something is wrong."
+ },
+ "c-phone-leo-hint-case-note": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Look near the ropes around the whale skeleton in the valley. Someone has been digging there at night."
+ },
+ "c-phone-leo-hint-case-camp": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Some evidence is far from here. Search the Desert Dig Camp and its finds tent carefully, and listen on the field radio at 14 megahertz."
+ },
+ "c-phone-leo-hint-case-board": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Ask Dr. Nour to show you the case board. Read every clue, and work out who it all points to."
+ },
+ "c-phone-leo-hint-case-confront": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "You know who the thief is. Go to the Desert Dig Camp and talk to him."
+ },
+ "c-phone-leo-hint-case-crate": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Something about the supply crates outside the tent doesn't look right. Take a closer look."
+ },
+ "c-phone-leo-hint-case-calendar": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "A calendar hangs on the wall of the finds tent. Has someone been having secret meetings?"
+ },
+ "c-phone-leo-hint-case-letter": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Open the journal on the worktable in the finds tent. Something might be tucked inside."
+ },
+ "c-phone-leo-hint-case-radio": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "Dr. Nour warned about strange voices on 14 megahertz. Tune the field radio there, and just listen."
+ },
+ "c-phone-leo-hint-case-confront-camp": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "You know who the thief is. He is right here at the dig camp. Talk to him."
+ },
  "c-phone-leo-hint-river-net": {
   "voice": "bm_lewis",
   "speed": 1,
@@ -1408,6 +1564,12 @@
   "speed": 1,
   "character": "Grandpa Leo (Archaeologist, phone)",
   "text": "More than two million stone blocks, all moved without modern machines. Incredible, isn't it?"
+ },
+ "c-phone-leo-tell-case": {
+  "voice": "bm_lewis",
+  "speed": 1,
+  "character": "Grandpa Leo (Archaeologist, phone)",
+  "text": "A real detective! Protecting fossils protects history for everyone. I am so proud of you."
  },
  "c-phone-leo-tell-tomb": {
   "voice": "bm_lewis",
@@ -1595,6 +1757,12 @@
   "character": "Bella (Best Friend, phone)",
   "text": "You were at the pyramids? That is the best thing ever!"
  },
+ "c-phone-bella-tell-case": {
+  "voice": "af_bella",
+  "speed": 1,
+  "character": "Bella (Best Friend, phone)",
+  "text": "You caught a real thief? You are like a famous detective!"
+ },
  "c-phone-bella-tell-tomb": {
   "voice": "af_bella",
   "speed": 1,
@@ -1690,6 +1858,12 @@
   "speed": 1,
   "character": "The explorer (girl)",
   "text": "I helped the builders at the Great Pyramid!"
+ },
+ "c-player-girl-tell-case": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "I caught a fossil thief! It was Dr. Hassan, and all the fossils are going back to the valley."
  },
  "c-player-girl-tell-tomb": {
   "voice": "af_sky",
@@ -1787,6 +1961,54 @@
   "character": "The explorer (girl)",
   "text": "That's everything here. Time to check the Mission Jar!"
  },
+ "c-player-girl-thought-case-start": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "A fossil thief! Now this is a real mystery."
+ },
+ "c-player-girl-thought-case-note": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "All capital letters, and a line through the seven. Where have I seen writing like this?"
+ },
+ "c-player-girl-thought-case-radio": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "That voice... I'm sure I've heard it somewhere before."
+ },
+ "c-player-girl-thought-case-crate": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "Machine parts? That's a whale bone in a plaster jacket!"
+ },
+ "c-player-girl-thought-case-letter": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "A letter from someone called V... paying for a whale skull?"
+ },
+ "c-player-girl-thought-case-calendar": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "Meet V. at Alexandria harbor... the same place as in the letter!"
+ },
+ "c-player-girl-thought-case-solved": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "It was Dr. Hassan all along. I'd better go and talk to him."
+ },
+ "c-player-girl-thought-case-closed": {
+  "voice": "af_sky",
+  "speed": 1,
+  "character": "The explorer (girl)",
+  "text": "Case closed! The fossils are going back where they belong."
+ },
  "c-player-boy-hint": {
   "voice": "am_puck",
   "speed": 1,
@@ -1870,6 +2092,12 @@
   "speed": 1,
   "character": "The explorer (boy)",
   "text": "I helped the builders at the Great Pyramid!"
+ },
+ "c-player-boy-tell-case": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "I caught a fossil thief! It was Dr. Hassan, and all the fossils are going back to the valley."
  },
  "c-player-boy-tell-tomb": {
   "voice": "am_puck",
@@ -1966,5 +2194,53 @@
   "speed": 1,
   "character": "The explorer (boy)",
   "text": "That's everything here. Time to check the Mission Jar!"
+ },
+ "c-player-boy-thought-case-start": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "A fossil thief! Now this is a real mystery."
+ },
+ "c-player-boy-thought-case-note": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "All capital letters, and a line through the seven. Where have I seen writing like this?"
+ },
+ "c-player-boy-thought-case-radio": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "That voice... I'm sure I've heard it somewhere before."
+ },
+ "c-player-boy-thought-case-crate": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "Machine parts? That's a whale bone in a plaster jacket!"
+ },
+ "c-player-boy-thought-case-letter": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "A letter from someone called V... paying for a whale skull?"
+ },
+ "c-player-boy-thought-case-calendar": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "Meet V. at Alexandria harbor... the same place as in the letter!"
+ },
+ "c-player-boy-thought-case-solved": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "It was Dr. Hassan all along. I'd better go and talk to him."
+ },
+ "c-player-boy-thought-case-closed": {
+  "voice": "am_puck",
+  "speed": 1,
+  "character": "The explorer (boy)",
+  "text": "Case closed! The fossils are going back where they belong."
  }
 }

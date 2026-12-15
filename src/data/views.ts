@@ -10,7 +10,7 @@ export interface ViewSpot { box: [number, number, number, number]; action: strin
 export interface ViewCharacter { id: string; x: number; feet: number; height: number; /** where the scene's light comes from: -1 left, 1 right (the long shadow falls the other way) */ light?: number }
 /** A picture standing in the scene (in front of the background, and of people when drawn after them).
  *  `screen` marks a lit screen on it (corners top-left, top-right, bottom-right, bottom-left) that a guide uses to show things. */
-export interface ViewProp { image: string; /** Picture used once `openFlag` is known (e.g. an opened cabinet). */ /** Gone once this flag is known, or once this treasure is in the backpack (taken away). */ hideWhen?: string; hideFound?: string; /** Later pictures, each shown once its flag is known (the last known one wins), e.g. an opened cabinet. */ stages?: { flag: string; image: string }[]; /** Area to walk up to when clicked (default: box). */ walk?: [number, number, number, number]; box: [number, number, number, number]; action?: string; screen?: { for: string; corners: [number, number][] } }
+export interface ViewProp { image: string; /** Only there once this flag is known (it appears when the flag is learned). */ showWhen?: string; /** Picture used once `openFlag` is known (e.g. an opened cabinet). */ /** Gone once this flag is known, or once this treasure is in the backpack (taken away). */ hideWhen?: string; hideFound?: string; /** Later pictures, each shown once its flag is known (the last known one wins), e.g. an opened cabinet. */ stages?: { flag: string; image: string }[]; /** Area to walk up to when clicked (default: box). */ walk?: [number, number, number, number]; box: [number, number, number, number]; action?: string; screen?: { for: string; corners: [number, number][] } }
 export interface SceneView {
   id: string;
   image: string;
@@ -148,6 +148,8 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { box: [23, 138, 459, 643], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
         ],
         characters: [{ id: 'nour', x: 1040, feet: 960, height: 600, light: -1 }],
+        // The Fossil Thief: a fresh hole near the ropes, and a torn note (appears once Dr. Nour asks for help)
+        props: [{ image: 'props/whales-note.png', box: [1310, 620, 1610, 780], walk: [1120, 480, 1780, 880], action: 'case:note', showWhen: 'case-start' }],
       },
       trench: {
         id: 'trench', image: 'views/whales/trench.jpg', left: 'valley', right: 'cliff',
@@ -184,6 +186,7 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
         spots: [
           { box: [300, 460, 1250, 790], action: 'measure' },
           { box: [253, 23, 494, 597], action: 'say:Work light|Bright lights let the team keep working after the sun goes down.' },
+          { box: [1015, 330, 1335, 500], action: 'case:crate' }, // supply crates (one is not what it seems)
           { box: [1332, 333, 1516, 482], action: 'say:Water barrels|In the desert, a dig team needs lots of water. Each person drinks about 4 liters a day in the heat!' },
           { box: [1527, 172, 1920, 643], action: 'turn:tent', label: 'Into the finds tent' },
           { box: [11, 103, 327, 425], action: 'portal:treehouse', label: 'Back to the Clubhouse' },
@@ -208,6 +211,8 @@ export const ZONE_VIEWS: Partial<Record<ZoneId, ZoneViews>> = {
           { image: 'props/camp/chest-closed.png', box: [722, 616, 1147, 925], walk: [640, 560, 1230, 960], action: 'trunk',
             stages: [{ flag: 'trunk-unlocked', image: 'props/camp/chest-gear.png' }, { flag: 'trunk-emptied', image: 'props/camp/chest-empty.png' }] },
           { image: 'props/camp/kit-prop.png', box: [990, 815, 1270, 1069], action: 'kit', hideWhen: 'dig-kit' },
+          // Dr. Hassan's wall calendar (March 18: MEET V.)
+          { image: 'props/camp/calendar.png', box: [398, 108, 518, 259], walk: [280, 40, 820, 460], action: 'case:calendar' },
           { image: 'props/camp/tape-prop.png', box: [1330, 682, 1380, 742], walk: [1290, 560, 1910, 1020], action: 'artifact:tape-measure', hideFound: 'tape-measure' },
         ],
       },

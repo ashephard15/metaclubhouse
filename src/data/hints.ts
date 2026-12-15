@@ -43,6 +43,18 @@ export const HINTS_ALL: Hint[] = [
   { id: 'whales-cliff', zone: 'whales', done: { flag: 'whale-layers' }, text: 'At the fossil cliff, click the ladder to read the rock layers. The fossils inside each layer are your clues.' },
   { id: 'whales-timeline', zone: 'whales', done: { flag: 'whale-timeline' }, text: 'In the valley, click the big whale skeleton. Put the whales in order: bigger back legs mean they lived longer ago.' },
 
+  // ---- The Fossil Thief (evidence in the valley, at the camp and on the radio) ----
+  { id: 'case-ask', zone: 'whales', done: { flag: 'case-start' }, after: { flag: 'whale-radio' }, text: 'Dr. Nour looks worried. Ask her if something is wrong.' },
+  { id: 'case-note', zone: 'whales', done: { flag: 'ev-note' }, after: { flag: 'case-start' }, text: 'Look near the ropes around the whale skeleton in the valley. Someone has been digging there at night.' },
+  { id: 'case-camp', zone: 'whales', done: { flags: ['ev-crate', 'ev-letter', 'ev-calendar', 'ev-radio'] }, after: { flag: 'case-start' }, text: 'Some evidence is far from here. Search the Desert Dig Camp and its finds tent carefully, and listen on the field radio at 14 megahertz.' },
+  { id: 'case-board', zone: 'whales', done: { flag: 'case-solved' }, after: { flag: 'case-start' }, text: 'Ask Dr. Nour to show you the case board. Read every clue, and work out who it all points to.' },
+  { id: 'case-confront', zone: 'whales', done: { flag: 'case-closed' }, after: { flag: 'case-solved' }, text: 'You know who the thief is. Go to the Desert Dig Camp and talk to him.' },
+  { id: 'case-crate', zone: 'camp', done: { flag: 'ev-crate' }, after: { flag: 'case-start' }, text: "Something about the supply crates outside the tent doesn't look right. Take a closer look." },
+  { id: 'case-calendar', zone: 'camp', done: { flag: 'ev-calendar' }, after: { flag: 'case-start' }, text: 'A calendar hangs on the wall of the finds tent. Has someone been having secret meetings?' },
+  { id: 'case-letter', zone: 'camp', done: { flag: 'ev-letter' }, after: { flag: 'case-start' }, text: 'Open the journal on the worktable in the finds tent. Something might be tucked inside.' },
+  { id: 'case-radio', zone: 'camp', done: { flag: 'ev-radio' }, after: { flag: 'case-start' }, text: 'Dr. Nour warned about strange voices on 14 megahertz. Tune the field radio there, and just listen.' },
+  { id: 'case-confront-camp', zone: 'camp', done: { flag: 'case-closed' }, after: { flag: 'case-solved' }, text: 'You know who the thief is. He is right here at the dig camp. Talk to him.' },
+
   // ---- Nile river boat ----
   { id: 'river-net', zone: 'river', done: { artifact: 'fishing-net' }, text: "On the boat's deck, look at the bottom left. A fishing net lies by the rail." },
   { id: 'river-ask', zone: 'river', done: { flag: 'nile-flood' }, text: 'The tall stone post on the riverbank is a mystery. Ask Captain Ramses what it is for.' },

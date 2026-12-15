@@ -393,6 +393,12 @@ const ALL_ARTIFACTS: Artifact[] = [
   },
   // earned by solving "The Mystery of the Missing Expedition Key" (data/expedition.ts)
   {
+    id: 'badge-master-detective', name: 'Master Detective Badge', zone: 'whales', shape: 'compass', earned: true,
+    cutout: 'badge-master-detective.png', position: [0, 0, 0], color: 0xa03228,
+    fieldNote: 'Earned for catching the fossil thief. You gathered five pieces of evidence, ruled out the suspects one by one, and found the truth. Fossils belong to everyone, so they stay where scientists can study them.',
+    quiz: { question: 'What does a good detective do before accusing someone?', options: ['Guess quickly', 'Gather evidence and check every clue', 'Ask a friend to choose'], answerIndex: 1 },
+  },
+  {
     id: 'badge-fossil-detective', name: 'Fossil Detective Badge', zone: 'nile', shape: 'compass', earned: true,
     cutout: 'badge-fossil-detective.png', position: [0, 0, 0], color: 0x2f6f8f,
     fieldNote: 'Earned for matching every lost label to its fossil. Paleontologists identify fossils by their features: coiled shells, body lobes, teeth, fins and bones.',
