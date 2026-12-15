@@ -25,3 +25,16 @@ a.vr-button { text-decoration: none !important; background: rgba(60, 30, 20, 0.8
 /* Clubhouse: small controls tucked in the bottom-left corner so the hub picture stays clear */
 .hub-compact .vr-button { padding: 0.35rem 0.8rem !important; font-size: 11px !important; }
 .hub-compact button { padding: 0.35rem 0.6rem !important; font-size: 11px !important; }
+
+/* Title screen: painted buttons glow when pointed at */
+.title-spot { cursor: pointer; transition: box-shadow 0.15s, background-color 0.15s; }
+.title-spot:hover, .title-spot:focus-visible { box-shadow: 0 0 0 3px rgba(255, 226, 120, 0.95), 0 0 28px 8px rgba(255, 210, 80, 0.75); background: rgba(255, 230, 150, 0.12); outline: none; }
+.title-spot:active { transform: scale(0.97); }
+.parchment { background: radial-gradient(ellipse at 50% 30%, #fbf1d9 0%, #f1dcaf 70%, #e6c98e 100%); }
+
+/* Printing login cards: only the cards */
+@media print {
+  .no-print, header { display: none !important; }
+  body, html { background: white !important; }
+  .break-inside-avoid { break-inside: avoid; }
+}

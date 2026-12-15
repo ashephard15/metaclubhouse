@@ -24,7 +24,7 @@ export class CasePanel {
   group = new THREE.Group();
   private top = new CanvasPlane(PX, PH, M);
   private x = new CanvasPlane(100, 100, 110 * k);
-  private mode: CaseMode = 'board';
+  mode: CaseMode = 'board';
   private flags = new Set<string>();
   private regions: { r: Rect; id: string }[] = [];
   private hover = '';

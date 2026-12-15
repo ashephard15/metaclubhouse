@@ -33,7 +33,7 @@ export class WhalePanel {
   group = new THREE.Group();
   private top = new CanvasPlane(PX, PH, M);
   private x = new CanvasPlane(100, 100, 110 * k);
-  private mode: WhaleMode = 'measure';
+  mode: WhaleMode = 'measure';
   private flags = new Set<string>();
   private regions: Region[] = [];
   private hover = '';

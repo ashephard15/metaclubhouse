@@ -36,7 +36,7 @@ export class ExpeditionPanel {
   group = new THREE.Group();
   private top = new CanvasPlane(PX, PH, M);
   private x = new CanvasPlane(100, 100, 110 * k);
-  private mode: ExpMode = 'labels';
+  mode: ExpMode = 'labels';
   private st: ExpState = { readable: new Set(), solved: new Set() };
   private regions: Region[] = [];
   private hover = '';

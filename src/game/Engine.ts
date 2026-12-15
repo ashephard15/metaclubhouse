@@ -42,6 +42,7 @@ import { RadioPanel } from './RadioPanel';
 import { WhalePanel } from './WhalePanel';
 import { CasePanel, type CaseMode } from './CasePanel';
 import { ADVENTURE, SERIES } from '../data/adventure';
+import { track, gameChanged, type GameEvent } from '../online/tracker';
 import { CASE, CASE_BADGE, CASE_LINES, EVIDENCE, EVIDENCE_ITEM, DENIALS as DENIALS_TEXT, type EvidenceId } from '../data/case';
 import { HINTS_ALL, HINT_DONE, type Cond, type Hint } from '../data/hints';
 import { type Gender, PLAYER_NAME, THOUGHTS, PLAYER_PHONE, MILESTONES, contactsFor, CONTACTS_ART, type Contact, FRIEND_STUCK, ZONE_SCIENCE, ZONE_MATH } from '../data/story';
@@ -360,6 +361,14 @@ export class Engine {
     this.refreshRings();
     if (this.state.zone === 'treehouse') this.loadZone('treehouse');
     else this.applyDarkness();
+  }
+
+  /** Volumes from the title screen's settings (voices and sound effects), or everything off when muted. */
+  applySettings(st: { voice: number; sfx: number; muted: boolean }) {
+    const v = st.muted ? 0 : st.voice;
+    this.narrator.setVolume(v);
+    this.voice.volume = Math.max(0, Math.min(1, v));
+    this.sfx.setVolume(st.muted ? 0 : st.sfx);
   }
 
   toggleVoice() {
@@ -1093,6 +1102,7 @@ export class Engine {
     this.setState(v);
     const { hearts, energy, energyBars, deben, pouch } = this.state;
     try { localStorage.setItem('time-explorers-vitals', JSON.stringify({ hearts, energy, energyBars, deben, pouch })); } catch { /* storage unavailable */ }
+    gameChanged();
     this.drawHub();
   }
 
@@ -1384,7 +1394,7 @@ export class Engine {
     const what = c.can[i - 3]; if (!what) return;
     const zone = this.state.zone;
     let line = '', key = '';
-    if (what === 'hint') { const h = this.zoneHint(zone); line = h ? h.text : HINT_DONE; key = h ? `phone-${c.id}-hint-${h.id}` : `phone-${c.id}-hint-done`; }
+    if (what === 'hint') { const h = this.zoneHint(zone); this.trackHint(`phone:${h?.id ?? 'done'}`); line = h ? h.text : HINT_DONE; key = h ? `phone-${c.id}-hint-${h.id}` : `phone-${c.id}-hint-done`; }
     else if (what === 'tell') { const m = this.latestMilestone(); line = c.friend ? m.friend : m.leo; key = `phone-${c.id}-tell-${m.id}`; this.phone.set(this.callContent(c, line, m.tell)); this.playClips([this.playerClip(`tell-${m.id}`), key]); return; }
     else if (what === 'science') { line = ZONE_SCIENCE[zone]; key = `phone-ada-science-${zone}`; }
     else if (what === 'math') { line = ZONE_MATH[zone]; key = `phone-rivera-math-${zone}`; }
@@ -1924,8 +1934,9 @@ export class Engine {
       else if (act === 'none') { const a = this.backpack.treasureAt(hit.point); if (a) this.holdItem(a); }
     } else if (hit.kind === 'panel') {
       const r = this.panel.activate(hit.object);
-      if (r === 'correct') { this.discover(this.panel.artifact!); this.narrator.correct(); }
+      if (r === 'correct') { const a = this.panel.artifact!; this.trackAnswer(`quiz:${a.id}`, true, undefined, a.quiz.question); this.discover(a); this.narrator.correct(); }
       else if (r === 'wrong') {
+        { const a = this.panel.artifact; if (a) this.trackAnswer(`quiz:${a.id}`, false, undefined, a.quiz.question); }
         this.sfx.wrong(); this.pulse(src, 0.6, 120); this.narrator.wrong();
         this.setVitals({ hearts: Math.max(0, this.state.hearts - 1) });
         if (this.state.hearts === 0) setTimeout(() => this.say('Out of hearts!', 'Time for a rest, explorer. Go back through the portal to the Clubhouse and your hearts will fill right back up. Then come back and try again!'), 1600);
@@ -2494,6 +2505,7 @@ export class Engine {
       ps.cartouche.push(sym);
       this.sfx.click();
       if (ps.cartouche.length < 3) { this.puzzle.set(this.puzzleView(step, { cartouche: [...ps.cartouche], symbols: order, text: step.intro + ' Tap the signs in order.' })); return; }
+      this.trackAnswer('tomb:cartouche', ps.cartouche.every((s, i) => s === NAME_ORDER[i]), 'History', 'Write the pharaoh\'s name in the cartouche');
       if (ps.cartouche.every((s, i) => s === NAME_ORDER[i])) {
         this.learn(TOMB_OPEN);
         for (const id of step.rewards) { const a = ARTIFACTS.find((x) => x.id === id); if (a) this.discover(a); }
@@ -2511,6 +2523,7 @@ export class Engine {
       return;
     }
     const q = step.questions[ps.q];
+    this.trackAnswer(`tomb:${step.id}:q${ps.q}`, act.index === q.answer, step.flag && CLUES[step.flag] ? CLUES[step.flag].subject : undefined, q.text);
     if (act.index === q.answer) {
       this.sfx.correct();
       if (ps.q + 1 < step.questions.length) {
@@ -2934,7 +2947,9 @@ export class Engine {
     at.y = pos.y - 0.08;
     if (this.dialogue.isOpen) this.dialogue.group.visible = false;
     else this.closePanel();
-    this.exp.onSound = (snd) => { if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else if (snd === 'fanfare') this.sfx.fanfare(); else this.sfx.click(); };
+    this.exp.onSound = (snd) => {
+      this.panelAnswer(snd, `museum:${this.exp.mode}`, ({ labels: 'Science', layers: 'Science', note: 'Detective', journal: 'Detective', cabinet: 'Math' } as Record<string, GameEvent['subject']>)[this.exp.mode] ?? 'Detective');
+      if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else if (snd === 'fanfare') this.sfx.fanfare(); else this.sfx.click(); };
     this.exp.onSolved = (part) => this.expSolved(part);
     this.exp.open(mode, this.expState(), at, fwd);
     this.setState({ inspecting: this.state.inspecting?.startsWith('talk:') ? this.state.inspecting : `exp:${mode}` });
@@ -2974,6 +2989,7 @@ export class Engine {
     if (this.dialogue.isOpen) this.dialogue.group.visible = false;
     else this.closePanel();
     this.whale.onSound = (snd) => {
+      this.panelAnswer(snd, `whales:${this.whale.mode}`, this.whale.mode === 'measure' ? 'Math' : 'Science');
       if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else if (snd === 'fanfare') this.sfx.fanfare();
       else if (snd === 'shutter') this.sfx.shutter(); else this.sfx.click();
     };
@@ -3017,7 +3033,9 @@ export class Engine {
     const at = pos.clone().addScaledVector(fwd, 1.25);
     at.y = pos.y - 0.08;
     if (this.dialogue.isOpen) this.dialogue.group.visible = false; else this.closePanel();
-    this.casePanel.onSound = (snd) => { if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else if (snd === 'fanfare') this.sfx.fanfare(); else this.sfx.click(); };
+    this.casePanel.onSound = (snd) => {
+      this.panelAnswer(snd, `case:${this.casePanel.mode}`, 'Detective');
+      if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else if (snd === 'fanfare') this.sfx.fanfare(); else this.sfx.click(); };
     this.casePanel.onSolved = () => this.learn(CASE.solved);
     this.casePanel.onTakeTape = () => this.learn(CASE.tape);
     this.casePanel.onPlayTape = () => {
@@ -3137,6 +3155,7 @@ export class Engine {
     // Amira's three-step hints for the museum mystery while it is under way; otherwise the hint for this place
     if (c.id !== 'amira' || !this.flags.has(EXP.start) || this.flags.has(EXP.open)) {
       const h = this.zoneHint(c.zone, c.id === 'hassan');
+      this.trackHint(`${c.id}:${h?.id ?? 'done'}`);
       this.showTopics(c, h ? h.text : HINT_DONE);
       this.speakAs(c, h ? `hint-${h.id}` : 'hint-done', h ? h.text : HINT_DONE);
       return;
@@ -3145,6 +3164,7 @@ export class Engine {
     const next = order.find(([, f]) => !this.flags.has(f));
     if (!next) { this.showTopics(c, 'You have solved everything already!'); return; }
     const part = next[0];
+    this.trackHint(`amira:${part}`);
     let used: Record<string, number> = {};
     try { used = JSON.parse(localStorage.getItem('time-explorers-hints') ?? '{}'); } catch { /* storage unavailable */ }
     const n = Math.min(HINTS[part].length - 1, used[part] ?? 0);
@@ -3280,6 +3300,7 @@ export class Engine {
     const m = this.measureAt;
     if (!m) return;
     const hit = BURIED.find((b) => !this.flags.has(revealedFlag(b.id)) && Math.abs(b.e - m[0]) <= MEASURE_TOLERANCE && Math.abs(b.n - m[1]) <= MEASURE_TOLERANCE);
+    this.trackAnswer('camp:measure', !!hit, 'Math', 'Measure where the buried finds are');
     if (hit) {
       this.learn(revealedFlag(hit.id));
       this.sfx.correct();
@@ -3402,7 +3423,9 @@ export class Engine {
     this.dialogue.group.visible = false;
     const at = L.pos.clone().addScaledVector(L.fwd, 1.25).addScaledVector(L.right, L.offset);
     at.y = L.pos.y - 0.08;
-    this.scale.onSound = (snd) => { if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else this.sfx.click(); };
+    this.scale.onSound = (snd) => {
+      this.panelAnswer(snd, 'market:scale', 'Math');
+      if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else this.sfx.click(); };
     this.scale.onDone = () => {
       const st = this.scaleTopic;
       this.scaleTopic = null;
@@ -3485,9 +3508,25 @@ export class Engine {
     this.setState({ inspecting: `talk:${c.id}`, backpackOpen: false });
   }
 
+  // ---------------- progress tracking (for the teacher's dashboard) ----------------
+  private attempts = new Map<string, number>();
+  /** One answer: right or wrong, which try it was, and the subject (guessed from the words if not tagged). */
+  private trackAnswer(item: string, correct: boolean, subject?: GameEvent['subject'], text?: string) {
+    const attempt = (this.attempts.get(item) ?? 0) + 1;
+    this.attempts.set(item, correct ? 0 : attempt);
+    track({ kind: 'answer', zone: this.state.zone, subject: subject ?? guessSubject(`${text ?? ''} ${item}`), item, correct, detail: { attempt, ...(text ? { text: text.slice(0, 160) } : {}) } });
+  }
+  private trackHint(item: string) { track({ kind: 'hint', zone: this.state.zone, item }); }
+  /** Panels that play a good or bad sound for each answer. */
+  private panelAnswer(snd: string, item: string, subject: GameEvent['subject']) {
+    if (snd === 'good') this.trackAnswer(item, true, subject);
+    else if (snd === 'bad') this.trackAnswer(item, false, subject);
+  }
+
   private learn(flag: string | undefined) {
     if (!flag || this.flags.has(flag)) return false;
     this.flags.add(flag);
+    track({ kind: 'flag', zone: this.state.zone, item: flag });
     try { localStorage.setItem('time-explorers-flags', JSON.stringify([...this.flags])); } catch { /* storage unavailable */ }
     this.refreshRings();
     this.refreshKiosks();
@@ -3511,6 +3550,7 @@ export class Engine {
       const t = c.topics[ti];
       const opt = t.options?.[act.index];
       if (!opt) return;
+      this.trackAnswer(`${c.id}:${ti}`, !!opt.correct, t.subject ?? (t.sets ? CLUES[t.sets]?.subject : undefined), t.ask);
       if (opt.correct) {
         const fresh = this.learn(t.sets);
         this.sfx.correct();
@@ -3841,6 +3881,8 @@ export class Engine {
     if (!this.state.discovered.includes(a.id)) {
       const discovered = [...this.state.discovered, a.id];
       this.setState({ discovered });
+      track({ kind: 'find', zone: a.zone, item: a.id });
+      if (artifactsInZone(a.zone).every((x) => discovered.includes(x.id))) track({ kind: 'mission', zone: a.zone, item: a.zone });
       this.saveProgress();
       this.refreshRings();
       this.drawMissionBoard();
@@ -4344,4 +4386,12 @@ function hubWrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
   }
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'top';
   lines.slice(0, maxLines).forEach((l, i) => ctx.fillText(l, align === 'center' ? x + maxW / 2 : x, y + i * sz * 1.15));
+}
+
+/** A best guess at the subject of a question from its words (most questions are tagged; this covers the rest). */
+function guessSubject(text: string): GameEvent['subject'] {
+  const t = text.toLowerCase();
+  if (/\d|×|÷|how many|how much|times|longer|measure|metre|meter|cubit|count|add|perimeter|total|half/.test(t)) return 'Math';
+  if (/fossil|layer|rock|bone|water|flood|nile|natron|germ|ramp|force|lens|light|breathe|whale|teeth|plant|papyrus|sun|science/.test(t)) return 'Science';
+  return 'History';
 }

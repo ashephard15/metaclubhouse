@@ -1,10 +1,16 @@
 /** Tiny synthesized sound effects — no audio files needed. */
 export class Sfx {
   private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private level = 0.8;
+  /** Sound-effects volume, 0 to 1 (0 = off). */
+  setVolume(v: number) { this.level = v; if (this.master) this.master.gain.value = v; }
+  private get out(): AudioNode { return this.master ?? this.ctx!.destination; }
 
   unlock() {
     if (!this.ctx) {
       try { this.ctx = new AudioContext(); } catch { return; }
+      this.master = this.ctx.createGain(); this.master.gain.value = this.level; this.master.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
@@ -19,7 +25,7 @@ export class Sfx {
     g.gain.setValueAtTime(0, t0);
     g.gain.linearRampToValueAtTime(gain, t0 + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(this.ctx.destination);
+    o.connect(g).connect(this.out);
     o.start(t0);
     o.stop(t0 + dur + 0.05);
   }
@@ -37,7 +43,7 @@ export class Sfx {
     o.frequency.exponentialRampToValueAtTime(1200, t0 + 0.6);
     g.gain.setValueAtTime(0.12, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.7);
-    o.connect(g).connect(this.ctx.destination);
+    o.connect(g).connect(this.out);
     o.start(t0);
     o.stop(t0 + 0.75);
   }
@@ -62,7 +68,7 @@ export class Sfx {
       g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.07, s + 0.03);
       g.gain.setValueAtTime(0.07, s + on - 0.03); g.gain.linearRampToValueAtTime(0, s + on);
     }
-    g.connect(this.ctx.destination);
+    g.connect(this.out);
     this.ringNodes = [440, 480].map((f) => { const o = this.ctx!.createOscillator(); o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + total); return o; });
     this.ringing = true;
     this.ringTimer = window.setTimeout(() => { this.ringing = false; }, (total + 0.15) * 1000);

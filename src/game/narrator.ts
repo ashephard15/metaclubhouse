@@ -7,6 +7,8 @@ export class Narrator {
   private lastCorrect = 0;
   private lastWrong = 0;
   enabled = true;
+  /** Narrator volume, 0 to 1. */
+  setVolume(v: number) { this.audio.volume = Math.max(0, Math.min(1, v)); }
 
   constructor() {
     this.audio.preload = 'auto';
