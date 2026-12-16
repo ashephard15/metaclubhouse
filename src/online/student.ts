@@ -25,7 +25,7 @@ export async function classRoster(code: string) {
   const c = sb(); if (!c) throw new Error('offline');
   const { data, error } = await c.rpc('class_roster', { p_code: code.trim().toUpperCase() });
   if (error) throw error;
-  return (data ?? []) as { id: string; display_name: string; avatar: string; class_name: string }[];
+  return (data ?? []) as { id: string | null; display_name: string; avatar: string; class_name: string }[];
 }
 
 /** Saved-game keys that travel with the student's account. */

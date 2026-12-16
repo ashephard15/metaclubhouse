@@ -173,7 +173,8 @@ end $$;
 -- First names in a class, so the student can tap theirs.
 create or replace function public.class_roster(p_code text) returns table (id uuid, display_name text, avatar text, class_name text)
 language sql stable security definer set search_path = '' as $$
-  select s.id, s.display_name, s.avatar, c.name from public.students s join public.classes c on c.id = s.class_id
+  -- a class with no students yet still answers (one row with no student), so the game can say so
+  select s.id, s.display_name, s.avatar, c.name from public.classes c left join public.students s on s.class_id = c.id
   where c.code = upper(trim(p_code)) order by s.display_name;
 $$;
 

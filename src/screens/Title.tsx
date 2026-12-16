@@ -108,7 +108,7 @@ function Slider({ label, value, onChange }: { label: string; value: number; onCh
 // ---------------- student sign-in: class code, your name, 3 pictures ----------------
 function SignIn({ onClose, onGuest, onDone }: { onClose: () => void; onGuest: () => void; onDone: () => void }) {
   const [code, setCode] = useState(() => localStorage.getItem('te-last-class') ?? '');
-  const [roster, setRoster] = useState<Awaited<ReturnType<typeof classRoster>> | null>(null);
+  const [roster, setRoster] = useState<{ id: string; display_name: string; avatar: string; class_name: string }[] | null>(null);
   const [who, setWho] = useState<{ id: string; display_name: string; avatar: string } | null>(null);
   const [pics, setPics] = useState<PicId[]>([]);
   const [msg, setMsg] = useState('');
@@ -117,8 +117,10 @@ function SignIn({ onClose, onGuest, onDone }: { onClose: () => void; onGuest: ()
   const findClass = async () => {
     setBusy(true); setMsg('');
     try {
-      const r = await classRoster(code);
-      if (!r.length) setMsg("We couldn't find that class. Check the code with your teacher.");
+      const all = await classRoster(code);
+      const r = all.filter((s): s is typeof s & { id: string } => !!s.id); // a class with no students answers with one empty row
+      if (!all.length) setMsg("We couldn't find that class. Check the code with your teacher.");
+      else if (!r.length) setMsg(`${all[0].class_name} doesn't have any students yet. Ask your teacher to add your name.`);
       else { setRoster(r); localStorage.setItem('te-last-class', code.trim().toUpperCase()); }
     } catch { setMsg("Can't reach the internet right now. You can still play without signing in."); }
     setBusy(false);
