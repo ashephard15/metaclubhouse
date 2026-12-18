@@ -5,6 +5,7 @@ import { ARTIFACTS, ZONES, artifactsInZone, type ZoneId } from '../data/artifact
 import { ONLINE } from '../online/config';
 import { sb } from '../online/supabase';
 import { PICS, type PicId } from '../online/student';
+import { SKILL, SKILLS, skillOf } from '../data/practice';
 
 const PLACES: ZoneId[] = ['treehouse', 'egypt', 'nile', 'camp', 'whales', 'river', 'pyramid', 'tomb'];
 const SUBJECTS = ['Math', 'Science', 'History', 'Detective'] as const;
@@ -19,8 +20,24 @@ interface Report {
   subjects: Record<string, { right: number; wrong: number; first_try: number; questions: number }>;
   hints_by_zone: Record<string, number>;
   struggling: { item: string; zone: string; subject: string; wrong: number; text: string | null }[];
+  missed?: Missed[];
+  assignments?: Mission[];
   stuck_minutes: number;
 }
+interface Missed { item: string; zone: string; subject: string; wrong: number; text: string | null; right: string | null; chose: string | null; solved: boolean }
+interface Mission { id: string; skill: string; note: string | null; progress: { step?: number; scores?: number[] }; created_at: string; completed_at: string | null }
+
+/** Missed questions grouped by the skill they practice, most unsolved first. */
+function skillsToWorkOn(r: Report) {
+  const by = new Map<string, Missed[]>();
+  for (const m of r.missed ?? []) {
+    const k = skillOf(m.subject, m.item, m.text) ?? `other:${m.subject}`;
+    by.set(k, [...(by.get(k) ?? []), m]);
+  }
+  return [...by.entries()].map(([skill, qs]) => ({ skill, qs, open: qs.filter((q) => !q.solved).length, wrong: qs.reduce((n, q) => n + q.wrong, 0) }))
+    .sort((a, b) => b.open - a.open || b.wrong - a.wrong);
+}
+const openMission = (r: Report) => (r.assignments ?? []).find((a) => !a.completed_at);
 interface Card { name: string; code: string; pics: PicId[] }
 
 /** Teacher pages: sign in, classes, student logins and the classroom dashboard. Opened with #teacher. */
@@ -280,7 +297,7 @@ function ClassView({ cls, all, onPick, onDeleted, onCreated }: { cls: ClassRow; 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[56rem] border-collapse text-left">
                 <thead><tr className="border-b-2 border-amber-800/30 text-sm uppercase tracking-wide text-stone-600">
-                  <th className="py-2 pr-3">Student</th><th className="pr-3">Progress by place</th><th className="pr-3">Right on 1st try</th><th className="pr-3">Time</th><th className="pr-3">Last played</th><th>Needs help?</th>
+                  <th className="py-2 pr-3">Student</th><th className="pr-3">Progress by place</th><th className="pr-3">Right on 1st try</th><th className="pr-3">Time</th><th className="pr-3">Last played</th><th className="pr-3">Needs help?</th><th>Practice</th>
                 </tr></thead>
                 <tbody>
                   {rows.map(({ r, help }) => {
@@ -292,7 +309,8 @@ function ClassView({ cls, all, onPick, onDeleted, onCreated }: { cls: ClassRow; 
                         <td className="pr-3"><SubjectChips r={r} /></td>
                         <td className="pr-3 whitespace-nowrap">{fmtMin(r.minutes)}</td>
                         <td className="pr-3 whitespace-nowrap text-sm">{r.last_active ? ago(r.last_active) : 'never'}{r.last_zone && <div className="text-xs text-stone-600">{placeName(r.last_zone)}</div>}</td>
-                        <td>{help.length ? <ul className="space-y-1 text-sm font-bold text-red-800">{help.slice(0, 2).map((h, i) => <li key={i}>⚠ {h}</li>)}{help.length > 2 && <li className="text-xs">+{help.length - 2} more</li>}</ul> : <span className="text-sm font-bold text-green-800">✓ On track</span>}</td>
+                        <td className="pr-3">{help.length ? <ul className="space-y-1 text-sm font-bold text-red-800">{help.slice(0, 2).map((h, i) => <li key={i}>⚠ {h}</li>)}{help.length > 2 && <li className="text-xs">+{help.length - 2} more</li>}</ul> : <span className="text-sm font-bold text-green-800">✓ On track</span>}</td>
+                        <td className="text-sm"><PracticeCell r={r} /></td>
                       </tr>
                     );
                   })}
@@ -302,7 +320,7 @@ function ClassView({ cls, all, onPick, onDeleted, onCreated }: { cls: ClassRow; 
           )}
         </Box>
 
-        {det && <StudentDetail r={det.r} help={det.help} onClose={() => setDetail(null)} onPictures={() => void newPictures(det.r)} onRemove={() => void remove(det.r)} />}
+        {det && <StudentDetail r={det.r} help={det.help} onClose={() => setDetail(null)} onPictures={() => void newPictures(det.r)} onRemove={() => void remove(det.r)} onChanged={() => void load()} />}
 
         <Box title="Add students">
           <p className="mb-2 text-stone-700">Type first names or nicknames, one per line (no last names or other personal details needed). Each student gets 3 random secret pictures.</p>
@@ -316,7 +334,7 @@ function ClassView({ cls, all, onPick, onDeleted, onCreated }: { cls: ClassRow; 
   );
 }
 
-function StudentDetail({ r, help, onClose, onPictures, onRemove }: { r: Report; help: string[]; onClose: () => void; onPictures: () => void; onRemove: () => void }) {
+function StudentDetail({ r, help, onClose, onPictures, onRemove, onChanged }: { r: Report; help: string[]; onClose: () => void; onPictures: () => void; onRemove: () => void; onChanged: () => void }) {
   const found = discovered(r);
   return (
     <Box title={`${pic(r.avatar)?.emoji ?? ''} ${r.display_name}`} right={<button onClick={onClose} className="font-bold underline">Close</button>}>
@@ -324,12 +342,7 @@ function StudentDetail({ r, help, onClose, onPictures, onRemove }: { r: Report; 
         <div>
           <h3 className="mb-2 font-black">Where they may need help</h3>
           {help.length ? <ul className="list-disc space-y-1 pl-5 font-bold text-red-800">{help.map((h, i) => <li key={i}>{h}</li>)}</ul> : <p className="font-bold text-green-800">✓ No warning signs right now.</p>}
-          {r.struggling.length > 0 && (
-            <>
-              <h3 className="mb-1 mt-4 font-black">Questions they keep missing</h3>
-              <ul className="space-y-2">{r.struggling.map((q) => <li key={q.item} className="rounded-xl bg-red-50 p-2 text-sm"><b>{q.subject}</b> · {placeName(q.zone)} · missed {q.wrong}×<div>{q.text ?? q.item}</div></li>)}</ul>
-            </>
-          )}
+
           <h3 className="mb-2 mt-4 font-black">Subjects</h3>
           <table className="w-full text-sm"><thead><tr className="text-left text-stone-600"><th>Subject</th><th>Questions solved</th><th>Right 1st try</th><th>Wrong answers</th></tr></thead><tbody>
             {SUBJECTS.map((s) => { const v = r.subjects[s]; if (!v) return null; const att = v.right + v.wrong; return <tr key={s}><td className="font-bold">{s}</td><td>{v.questions}</td><td>{v.right ? `${Math.round((100 * v.first_try) / v.right)}%` : '–'}</td><td>{v.wrong} of {att}</td></tr>; })}
@@ -344,6 +357,7 @@ function StudentDetail({ r, help, onClose, onPictures, onRemove }: { r: Report; 
           <div className="mt-4 flex gap-3"><button onClick={onPictures} className={btn}>New secret pictures</button><button onClick={onRemove} className="rounded-full bg-red-700 px-5 py-2 font-bold text-white">Remove student</button></div>
         </div>
       </div>
+      <SkillsPanel r={r} onChanged={onChanged} />
     </Box>
   );
 }
@@ -396,4 +410,116 @@ function ago(t: string) {
   const s = (Date.now() - +new Date(t)) / 1000;
   if (s < 120) return 'just now'; if (s < 3600) return `${Math.round(s / 60)} min ago`; if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   return new Date(t).toLocaleDateString();
+}
+
+// ---------------- skills to work on, and practice missions ----------------
+function PracticeCell({ r }: { r: Report }) {
+  const open = openMission(r);
+  const done = (r.assignments ?? []).filter((a) => a.completed_at).length;
+  if (open) {
+    const sk = SKILL[open.skill];
+    return <span className="inline-block rounded-full bg-blue-100 px-2 py-0.5 font-bold text-blue-900" title={sk?.blurb}>{sk?.title ?? open.skill}: step {Math.min(4, (open.progress?.step ?? 0) + 1)} of 4</span>;
+  }
+  const top = skillsToWorkOn(r).find((x) => x.open > 0 && SKILL[x.skill]);
+  return (
+    <div className="space-y-1">
+      {top && <div className="text-xs font-bold text-amber-900">Suggested: {SKILL[top.skill].title}</div>}
+      {done > 0 && <div className="text-xs font-bold text-green-800">✓ {done} mission{done > 1 ? 's' : ''} done</div>}
+      {!top && !done && <span className="text-xs text-stone-500">–</span>}
+    </div>
+  );
+}
+
+const SUBJECT_STYLE: Record<string, string> = { Math: 'bg-blue-100 text-blue-900', Science: 'bg-green-100 text-green-900', History: 'bg-orange-100 text-orange-900', Detective: 'bg-purple-100 text-purple-900' };
+
+function SkillsPanel({ r, onChanged }: { r: Report; onChanged: () => void }) {
+  const groups = skillsToWorkOn(r);
+  const [pick, setPick] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const missions = r.assignments ?? [];
+  const send = async (skill: string) => {
+    setBusy(true); setErr('');
+    const { error } = await sb()!.rpc('assign_practice', { p_student: r.id, p_skill: skill, p_note: note.trim() || null });
+    setBusy(false);
+    if (error) setErr(error.message); else { setNote(''); setPick(''); onChanged(); }
+  };
+  const cancel = async (id: string) => {
+    if (!confirm('Take back this practice mission? Their progress on it will be kept in the record.')) return;
+    const { error } = await sb()!.rpc('cancel_practice', { p_assignment: id });
+    if (error) setErr(error.message); else onChanged();
+  };
+  return (
+    <div className="mt-6 border-t-2 border-amber-800/20 pt-5">
+      <h3 className="text-xl font-black text-amber-900">Skills to work on</h3>
+      <p className="mb-3 text-sm text-stone-700">Every question {r.display_name} missed, grouped by the skill it practices, with what they chose and the right answer. Use it for one-to-one feedback, or send a practice mission: it starts at the very basics and builds, step by step, to the level of the game&rsquo;s questions.</p>
+      {err && <p className="mb-3 rounded-xl bg-red-100 p-2 font-bold text-red-800">{err}</p>}
+
+      {missions.length > 0 && (
+        <div className="mb-4 space-y-2">
+          {missions.map((m) => {
+            const sk = SKILL[m.skill], step = Math.min(4, m.progress?.step ?? 0), scores = m.progress?.scores ?? [];
+            return (
+              <div key={m.id} className={`flex flex-wrap items-center gap-3 rounded-xl p-3 ${m.completed_at ? 'bg-green-50' : 'bg-blue-50'}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-black ${SUBJECT_STYLE[sk?.subject ?? ''] ?? ''}`}>{sk?.subject}</span>
+                <b>{sk?.title ?? m.skill}</b>
+                <span className="text-sm">{m.completed_at ? `✓ Completed ${new Date(m.completed_at).toLocaleDateString()}` : `Sent ${new Date(m.created_at).toLocaleDateString()} · on step ${step + 1} of 4`}</span>
+                <span className="flex gap-1 text-xs">{[0, 1, 2, 3].map((i) => <span key={i} title={sk?.steps[i].title} className={`rounded px-1.5 py-0.5 font-bold ${i < step ? 'bg-green-600 text-white' : 'bg-stone-200 text-stone-600'}`}>{i + 1}{i < step && scores[i] !== undefined ? `: ${scores[i]}/3` : ''}</span>)}</span>
+                {m.note && <span className="text-sm italic text-stone-600">&ldquo;{m.note}&rdquo;</span>}
+                {!m.completed_at && <button className="ml-auto text-sm font-bold text-red-800 underline" onClick={() => void cancel(m.id)}>Take back</button>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {!groups.length ? <p className="text-sm font-bold text-green-800">No missed questions yet.</p> : (
+        <div className="space-y-3">
+          {groups.map((g) => {
+            const sk = SKILL[g.skill], subject: string = sk?.subject ?? g.qs[0]?.subject ?? '';
+            const sent = missions.find((m) => m.skill === g.skill && !m.completed_at);
+            return (
+              <details key={g.skill} className="rounded-xl border-2 border-amber-800/20 bg-white/70 p-3" open={g.open > 0}>
+                <summary className="flex cursor-pointer flex-wrap items-center gap-3">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-black ${SUBJECT_STYLE[subject] ?? ''}`}>{subject}</span>
+                  <b>{sk?.title ?? (subject === 'Detective' ? 'Mystery reasoning' : 'Other')}</b>
+                  <span className={`text-sm font-bold ${g.open ? 'text-red-800' : 'text-green-800'}`}>{g.open ? `${g.open} question${g.open > 1 ? 's' : ''} still not right` : 'all got right in the end'} · {g.wrong} wrong answer{g.wrong > 1 ? 's' : ''}</span>
+                  {sk && (sent ? <span className="ml-auto text-sm font-bold text-blue-900">Mission sent</span> : <button disabled={busy} onClick={(e) => { e.preventDefault(); void send(g.skill); }} className="ml-auto rounded-full bg-green-700 px-4 py-1.5 text-sm font-bold text-white hover:bg-green-600 disabled:opacity-40">Send practice mission</button>)}
+                </summary>
+                <ul className="mt-3 space-y-2">
+                  {g.qs.map((q) => (
+                    <li key={q.item} className={`rounded-lg p-2 text-sm ${q.solved ? 'bg-green-50' : 'bg-red-50'}`}>
+                      <div className="font-bold">{q.text ?? q.item}</div>
+                      <div className="mt-1 flex flex-wrap gap-x-4 text-stone-700">
+                        {q.chose && <span>They chose: <b className="text-red-800">{q.chose}</b></span>}
+                        {q.right && <span>Right answer: <b className="text-green-800">{q.right}</b></span>}
+                        <span>Missed {q.wrong}× in {placeName(q.zone)}</span>
+                        <span className={q.solved ? 'font-bold text-green-800' : 'font-bold text-red-800'}>{q.solved ? '✓ got it later' : 'not right yet'}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {sk && <p className="mt-2 text-xs text-stone-600">Practice mission steps: {sk.steps.map((st, i) => `${i + 1}. ${st.title}`).join(' → ')}</p>}
+              </details>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl bg-amber-50 p-3">
+        <label className="text-sm font-bold">Send any practice mission
+          <select className="mt-1 block rounded-lg border-2 border-amber-800/30 bg-white px-2 py-1.5" value={pick} onChange={(e) => setPick(e.target.value)}>
+            <option value="">Choose a skill…</option>
+            {(['Math', 'Science', 'History'] as const).map((subj) => <optgroup key={subj} label={subj}>{SKILLS.filter((x) => x.subject === subj).map((x) => <option key={x.id} value={x.id}>{x.title}: {x.blurb}</option>)}</optgroup>)}
+          </select>
+        </label>
+        <label className="flex-1 text-sm font-bold">Note to the student (optional)
+          <input className="mt-1 block w-full rounded-lg border-2 border-amber-800/30 bg-white px-2 py-1.5 font-normal" maxLength={300} placeholder="e.g. Let’s practice sharing before we try the crocodile question again!" value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+        <button disabled={!pick || busy} onClick={() => void send(pick)} className={btn}>Send</button>
+      </div>
+      <p className="mt-1 text-xs text-stone-600">The note goes with the next mission you send. The mission appears on the board in the student&rsquo;s Clubhouse within a minute.</p>
+    </div>
+  );
 }

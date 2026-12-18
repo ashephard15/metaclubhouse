@@ -59,3 +59,25 @@ export async function studentLogout() {
   const c = sb();
   if (s && c) await c.rpc('student_logout', { p_token: s.token });
 }
+
+/** A practice mission the teacher sent. */
+export interface Assignment { id: string; skill: string; note: string | null; progress: { step: number; scores: number[] }; created_at: string }
+
+/** The signed-in student's open practice missions (none when signed out or offline). */
+export async function fetchAssignments(): Promise<Assignment[]> {
+  const s = currentStudent(), c = sb();
+  if (!s || !c) return [];
+  const { data, error } = await c.rpc('student_assignments', { p_token: s.token });
+  if (error) return [];
+  return ((data ?? []) as Assignment[]).map((a) => ({ ...a, progress: { step: a.progress?.step ?? 0, scores: a.progress?.scores ?? [] } }));
+}
+
+/** Saves progress on a mission (kept for a later retry if the network is down). */
+export async function savePractice(id: string, progress: { step: number; scores: number[] }, done: boolean) {
+  const s = currentStudent(), c = sb();
+  if (!s || !c) return;
+  const { error } = await c.rpc('student_practice', { p_token: s.token, p_assignment: id, p_progress: progress, p_done: done });
+  if (error) {
+    try { localStorage.setItem(`te-practice-${id}`, JSON.stringify({ progress, done })); } catch { /* storage full */ }
+  } else localStorage.removeItem(`te-practice-${id}`);
+}

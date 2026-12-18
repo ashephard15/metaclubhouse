@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { startTracking } from './online/tracker';
+import { fetchAssignments, savePractice } from './online/student';
 import { getSettings, onSettings } from './settings';
 import { Home } from 'lucide-react';
 import { ADVENTURE, SERIES } from './data/adventure';
@@ -38,6 +39,23 @@ export default function Game({ onHome }: { onHome: () => void }) {
   // minutes played and answers go to the teacher's dashboard (when a student is signed in)
   useEffect(() => startTracking(() => zoneRef.current, () => xrRef.current), []);
   useEffect(() => onSettings((st) => engineRef.current?.applySettings(st)), []);
+  // practice missions from the teacher: check now and every minute (a newly sent one appears on the Clubhouse board)
+  useEffect(() => {
+    let stop = false;
+    const check = async () => {
+      // first, send any practice progress saved while offline
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)!;
+        if (!k.startsWith('te-practice-')) continue;
+        try { const v = JSON.parse(localStorage.getItem(k)!); await savePractice(k.slice(12), v.progress, v.done); } catch { /* try later */ }
+      }
+      const list = await fetchAssignments();
+      if (!stop) engineRef.current?.setAssignments(list);
+    };
+    const first = window.setTimeout(() => void check(), 3000);
+    const t = window.setInterval(() => void check(), 60_000);
+    return () => { stop = true; window.clearTimeout(first); window.clearInterval(t); };
+  }, []);
   const state: GameState = maybeState ?? { zone: 'treehouse', discovered: [], inXR: false, inspecting: null, backpackOpen: false, voiceOn: true, tool: null, hint: null, hearts: 5, energy: 5, energyBars: 3, deben: 0, pouch: {} };
   const [showHelp, setShowHelp] = useState(false);
 

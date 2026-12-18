@@ -1,0 +1,417 @@
+import * as THREE from 'three';
+import { CanvasPlane, roundRect, wrapText } from './canvasText';
+import { drawCloseButton } from './guiArt';
+import { PASS, type PracticeQ, type SkillPath, type Visual } from '../data/practice';
+
+const PX = 1600, PH = 1000, M = 1.55;
+const k = M / PX;
+const SANS = 'system-ui, sans-serif';
+const HAND = '"Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
+const INK = '#3b2412', BROWN = '#7a3d0c', GOLD = '#e2a52b', GREEN = '#2f7a2f', RED = '#b3261e', PAPER = '#f6ead0';
+
+type Rect = [number, number, number, number];
+type Region = { r: Rect; id: string };
+const inside = (r: Rect, x: number, y: number) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+const SUBJECT_COLOR: Record<string, string> = { Math: '#2b6cb0', Science: '#2f7a2f', History: '#9c4a12' };
+
+export interface PracticeProgress { step: number; scores: number[] }
+type Mode = 'learn' | 'question' | 'result' | 'done';
+
+/**
+ * A practice mission from the teacher, on one canvas (works in the headset too):
+ * a path of 4 steps across the top; each step = a voiced lesson with a picture, then 3 questions.
+ * 2 of 3 right unlocks the next step; otherwise the lesson comes round again.
+ */
+export class PracticePanel {
+  group = new THREE.Group();
+  private top = new CanvasPlane(PX, PH, M);
+  private x = new CanvasPlane(100, 100, 110 * k);
+  private regions: Region[] = [];
+  private hover = '';
+  private hoverX = false;
+  private skill: SkillPath | null = null;
+  private note = '';
+  private progress: PracticeProgress = { step: 0, scores: [] };
+  private mode: Mode = 'learn';
+  private qi = 0;
+  private right = 0;
+  private picked = -1;
+  /** Sounds and voice. */
+  onSound: ((s: 'click' | 'good' | 'bad' | 'fanfare') => void) | null = null;
+  onVoice: ((key: string) => void) | null = null;
+  /** Every answer (for the teacher), and progress to save. */
+  onAnswer: ((skill: SkillPath, step: number, q: number, correct: boolean, chose: string) => void) | null = null;
+  onProgress: ((p: PracticeProgress, done: boolean) => void) | null = null;
+
+  constructor() {
+    this.top.mesh.userData.practiceAction = 'canvas';
+    this.x.mesh.userData.practiceAction = 'close';
+    this.x.mesh.position.set((PX / 2 - 44) * k, (PH / 2 - 44) * k, 0.003);
+    this.group.add(this.top.mesh, this.x.mesh);
+    this.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m) { m.depthTest = false; o.renderOrder = o === this.top.mesh ? 24 : 25; }
+    });
+    this.group.visible = false;
+  }
+
+  get isOpen() { return this.group.visible; }
+  get interactiveMeshes(): THREE.Object3D[] { return this.group.visible ? [this.x.mesh, this.top.mesh] : []; }
+
+  open(skill: SkillPath, note: string | null, progress: PracticeProgress, position: THREE.Vector3, forward: THREE.Vector3) {
+    this.skill = skill; this.note = note ?? '';
+    this.progress = { step: Math.min(4, progress.step ?? 0), scores: [...(progress.scores ?? [])] };
+    this.mode = this.progress.step >= 4 ? 'done' : 'learn';
+    this.qi = 0; this.right = 0; this.picked = -1;
+    this.group.position.copy(position);
+    this.group.lookAt(position.x - forward.x, position.y, position.z - forward.z);
+    this.group.visible = true;
+    this.draw(); this.drawX();
+    this.speakNow();
+  }
+
+  hide() { this.group.visible = false; }
+
+  private speakNow() {
+    const s = this.skill; if (!s) return;
+    const st = this.progress.step;
+    if (this.mode === 'learn') this.onVoice?.(`practice-${s.id}-${st}`);
+    else if (this.mode === 'question' && this.picked < 0) this.onVoice?.(`practice-${s.id}-${st}-q${this.qi}`);
+    else if (this.mode === 'done') this.onVoice?.('practice-done');
+  }
+
+  private px(point: THREE.Vector3): [number, number] {
+    const p = this.top.mesh.worldToLocal(point.clone());
+    return [(p.x / M + 0.5) * PX, (0.5 - p.y / ((M * PH) / PX)) * PH];
+  }
+
+  setHover(obj: THREE.Object3D | null, point: THREE.Vector3 | null) {
+    const hx = obj === this.x.mesh;
+    if (hx !== this.hoverX) { this.hoverX = hx; this.drawX(); }
+    let id = '';
+    if (obj === this.top.mesh && point) { const [x, y] = this.px(point); id = this.regions.find((r) => inside(r.r, x, y))?.id ?? ''; }
+    if (id !== this.hover) { this.hover = id; this.draw(); }
+  }
+
+  click(obj: THREE.Object3D, point: THREE.Vector3): 'close' | null {
+    if (obj === this.x.mesh) return 'close';
+    const [x, y] = this.px(point);
+    const id = this.regions.find((r) => inside(r.r, x, y))?.id ?? '';
+    const s = this.skill; if (!s || !id) return null;
+    const step = s.steps[this.progress.step];
+    if (id === 'listen') { this.onSound?.('click'); this.speakNow(); return null; }
+    if (id === 'ready') { this.onSound?.('click'); this.mode = 'question'; this.qi = 0; this.right = 0; this.picked = -1; this.draw(); this.speakNow(); return null; }
+    if (id === 'relearn') { this.onSound?.('click'); this.mode = 'learn'; this.draw(); this.speakNow(); return null; }
+    if (id === 'finish') return 'close';
+    if (id.startsWith('opt') && this.mode === 'question' && this.picked < 0) {
+      const i = +id.slice(3), q = step.qs[this.qi];
+      this.picked = i;
+      const ok = i === q.answer;
+      if (ok) this.right++;
+      this.onSound?.(ok ? 'good' : 'bad');
+      this.onAnswer?.(s, this.progress.step, this.qi, ok, q.options[i]);
+      this.draw();
+      return null;
+    }
+    if (id === 'next' && this.mode === 'question' && this.picked >= 0) {
+      this.onSound?.('click');
+      if (this.qi < 2) { this.qi++; this.picked = -1; this.draw(); this.speakNow(); return null; }
+      // end of the step
+      const st = this.progress.step;
+      this.progress.scores[st] = Math.max(this.progress.scores[st] ?? 0, this.right);
+      if (this.right >= PASS) {
+        this.progress.step = st + 1;
+        const done = this.progress.step >= 4;
+        this.onProgress?.({ ...this.progress, scores: [...this.progress.scores] }, done);
+        if (done) { this.mode = 'done'; this.onSound?.('fanfare'); this.onVoice?.('practice-done'); }
+        else { this.mode = 'result'; this.onSound?.('good'); this.onVoice?.('practice-step-pass'); }
+      } else {
+        this.onProgress?.({ ...this.progress, scores: [...this.progress.scores] }, false);
+        this.mode = 'result'; this.onVoice?.('practice-step-retry');
+      }
+      this.draw();
+      return null;
+    }
+    if (id === 'nextstep' && this.mode === 'result') { this.onSound?.('click'); this.mode = 'learn'; this.draw(); this.speakNow(); return null; }
+    return null;
+  }
+
+  // ---------------- drawing ----------------
+  private drawX() { this.x.draw((ctx, w, h) => { if (!drawCloseButton(ctx, w, h, this.hoverX)) { ctx.clearRect(0, 0, w, h); ctx.fillStyle = this.hoverX ? '#d23a2a' : '#a8281c'; ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 - 4, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(32, 32); ctx.lineTo(68, 68); ctx.moveTo(68, 32); ctx.lineTo(32, 68); ctx.stroke(); } }); }
+
+  private button(ctx: CanvasRenderingContext2D, id: string, r: Rect, label: string, color = GREEN) {
+    const hov = this.hover === id;
+    ctx.fillStyle = hov ? '#ffffff22' : '#00000000';
+    ctx.save();
+    ctx.shadowColor = '#00000055'; ctx.shadowBlur = hov ? 18 : 8; ctx.shadowOffsetY = 4;
+    ctx.fillStyle = color; roundRect(ctx, r[0], r[1], r[2], r[3], r[3] / 2); ctx.fill();
+    ctx.restore();
+    if (hov) { ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 6; roundRect(ctx, r[0], r[1], r[2], r[3], r[3] / 2); ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(r[3] * 0.42)}px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, r[0] + r[2] / 2, r[1] + r[3] / 2 + 2);
+    this.regions.push({ r, id });
+  }
+
+  private draw() {
+    const s = this.skill; if (!s) return;
+    this.regions = [];
+    this.top.draw((ctx) => {
+      // parchment card
+      ctx.clearRect(0, 0, PX, PH);
+      ctx.fillStyle = '#5a3416'; roundRect(ctx, 0, 0, PX, PH, 48); ctx.fill();
+      const g = ctx.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, '#fbf2dc'); g.addColorStop(1, '#efdcae');
+      ctx.fillStyle = g; roundRect(ctx, 14, 14, PX - 28, PH - 28, 38); ctx.fill();
+      // header: subject chip + title + teacher note
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = SUBJECT_COLOR[s.subject] ?? BROWN; roundRect(ctx, 50, 40, 190, 44, 22); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `bold 24px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText(s.subject.toUpperCase(), 145, 71);
+      ctx.textAlign = 'left'; ctx.fillStyle = BROWN; ctx.font = `bold 50px ${SANS}`;
+      ctx.fillText(`Teacher\u2019s Mission: ${s.title}`, 260, 80, PX - 380);
+      if (this.note) { ctx.fillStyle = '#6b4a2a'; ctx.font = `italic 26px ${SANS}`; ctx.fillText(`\u201c${this.note}\u201d`, 50, 124, PX - 140); }
+      this.drawPath(ctx, s);
+      const top = 260;
+      if (this.mode === 'learn') this.drawLearn(ctx, s, top);
+      else if (this.mode === 'question') this.drawQuestion(ctx, s, top);
+      else if (this.mode === 'result') this.drawResult(ctx, top);
+      else this.drawDone(ctx, s, top);
+    });
+  }
+
+  /** Four stepping stones: done (gold, ✓), current (glowing), locked (gray). */
+  private drawPath(ctx: CanvasRenderingContext2D, s: SkillPath) {
+    const y = 185, x0 = 190, dx = 410;
+    ctx.strokeStyle = '#c8a46a'; ctx.lineWidth = 8; ctx.setLineDash([16, 14]);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + dx * 3, y); ctx.stroke(); ctx.setLineDash([]);
+    s.steps.forEach((st, i) => {
+      const cx = x0 + i * dx, done = i < this.progress.step, cur = i === this.progress.step && this.mode !== 'done';
+      ctx.fillStyle = done ? GOLD : cur ? '#fff6d8' : '#d6c9ae';
+      ctx.strokeStyle = done ? '#9a6a10' : cur ? GOLD : '#a99c84'; ctx.lineWidth = cur ? 8 : 5;
+      ctx.beginPath(); ctx.arc(cx, y, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = done ? '#fff' : cur ? BROWN : '#7c7060'; ctx.font = `bold 30px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(done ? '\u2713' : `${i + 1}`, cx, y + 2);
+      ctx.textBaseline = 'alphabetic'; ctx.font = `${cur ? 'bold ' : ''}21px ${SANS}`; ctx.fillStyle = cur ? INK : '#6b5a48';
+      ctx.fillText(st.title, cx, y + 58, 360);
+    });
+  }
+
+  private drawLearn(ctx: CanvasRenderingContext2D, s: SkillPath, top: number) {
+    const st = s.steps[this.progress.step];
+    const hasPic = !!st.visual;
+    const tw = hasPic ? 720 : PX - 140;
+    ctx.textAlign = 'left'; ctx.fillStyle = BROWN; ctx.font = `bold 40px ${SANS}`;
+    ctx.fillText(`Step ${this.progress.step + 1}: ${st.title}`, 70, top + 40);
+    ctx.fillStyle = INK; ctx.font = `38px ${HAND}`;
+    const lines = wrapText(ctx, st.learn, tw);
+    lines.forEach((l, i) => ctx.fillText(l, 70, top + 110 + i * 52));
+    if (hasPic) {
+      ctx.fillStyle = '#fffaf0'; roundRect(ctx, 830, top + 10, 700, 500, 24); ctx.fill();
+      ctx.strokeStyle = '#d8bf8a'; ctx.lineWidth = 4; ctx.stroke();
+      drawVisual(ctx, st.visual!, 830, top + 10, 700, 500);
+    }
+    this.button(ctx, 'listen', [70, PH - 150, 300, 86], '\u{1F50A} Hear it', '#8a6a3a');
+    this.button(ctx, 'ready', [PX - 470, PH - 150, 400, 86], 'I\u2019m ready \u25B6');
+  }
+
+  private drawQuestion(ctx: CanvasRenderingContext2D, s: SkillPath, top: number) {
+    const st = s.steps[this.progress.step];
+    const q: PracticeQ = st.qs[this.qi];
+    ctx.textAlign = 'left'; ctx.fillStyle = '#6b5a48'; ctx.font = `bold 26px ${SANS}`;
+    ctx.fillText(`Step ${this.progress.step + 1} \u00b7 Question ${this.qi + 1} of 3`, 70, top + 20);
+    // stars for right answers so far
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < this.right ? GOLD : '#d6c9ae'; ctx.font = `40px ${SANS}`; ctx.fillText('\u2605', PX - 220 + i * 50, top + 26); }
+    ctx.fillStyle = INK; ctx.font = `bold 42px ${SANS}`;
+    const lines = wrapText(ctx, q.q, PX - 160);
+    lines.forEach((l, i) => ctx.fillText(l, 70, top + 90 + i * 54));
+    const oy = top + 110 + lines.length * 54;
+    q.options.forEach((o, i) => {
+      const r: Rect = [70, oy + i * 108, PX - 140, 92];
+      const answered = this.picked >= 0, isRight = i === q.answer, isPicked = i === this.picked;
+      const hov = !answered && this.hover === `opt${i}`;
+      ctx.fillStyle = answered ? (isRight ? '#d8f0d0' : isPicked ? '#f6d4d0' : '#f3ead6') : hov ? '#fff4d0' : '#fffaf0';
+      roundRect(ctx, r[0], r[1], r[2], r[3], 22); ctx.fill();
+      ctx.strokeStyle = answered ? (isRight ? GREEN : isPicked ? RED : '#d8c7a0') : hov ? GOLD : '#c8a46a'; ctx.lineWidth = hov || (answered && (isRight || isPicked)) ? 6 : 3; ctx.stroke();
+      ctx.fillStyle = SUBJECT_COLOR[s.subject] ?? BROWN; ctx.beginPath(); ctx.arc(r[0] + 50, r[1] + 46, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `bold 30px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ABC'[i], r[0] + 50, r[1] + 48);
+      ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = `36px ${SANS}`; ctx.fillText(o, r[0] + 100, r[1] + 48, r[2] - 180);
+      if (answered && isRight) { ctx.fillStyle = GREEN; ctx.font = `bold 40px ${SANS}`; ctx.fillText('\u2713', r[0] + r[2] - 60, r[1] + 48); }
+      ctx.textBaseline = 'alphabetic';
+      if (!answered) this.regions.push({ r, id: `opt${i}` });
+    });
+    if (this.picked >= 0) {
+      const ok = this.picked === q.answer;
+      const fy = oy + 3 * 108 + 6;
+      ctx.fillStyle = ok ? '#e4f4dc' : '#fbe7e3'; roundRect(ctx, 70, fy, PX - 560, PH - fy - 40, 20); ctx.fill();
+      ctx.fillStyle = ok ? GREEN : RED; ctx.font = `bold 32px ${SANS}`;
+      ctx.fillText(ok ? 'That\u2019s right!' : 'Not quite.', 96, fy + 44);
+      ctx.fillStyle = INK; ctx.font = `34px ${SANS}`;
+      wrapText(ctx, q.why, PX - 640).slice(0, 3).forEach((l, i) => ctx.fillText(l, 96, fy + 92 + i * 44));
+      this.button(ctx, 'next', [PX - 450, PH - 140, 380, 86], this.qi < 2 ? 'Next \u25B6' : 'See my score');
+    }
+  }
+
+  private drawResult(ctx: CanvasRenderingContext2D, top: number) {
+    const passed = (this.progress.scores[this.progress.step - 1] ?? 0) >= PASS && this.right >= PASS;
+    ctx.textAlign = 'center';
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < this.right ? GOLD : '#d6c9ae'; ctx.font = `110px ${SANS}`; ctx.fillText('\u2605', PX / 2 - 150 + i * 150, top + 170); }
+    ctx.fillStyle = passed ? GREEN : BROWN; ctx.font = `bold 56px ${SANS}`;
+    ctx.fillText(passed ? 'Step complete!' : 'Let\u2019s look at it again', PX / 2, top + 290);
+    ctx.fillStyle = INK; ctx.font = `36px ${HAND}`;
+    ctx.fillText(passed ? `You got ${this.right} out of 3. On to step ${this.progress.step + 1}!` : `You got ${this.right} out of 3. Read the lesson once more, then try again. You can do it!`, PX / 2, top + 360, PX - 200);
+    this.button(ctx, 'nextstep', [PX / 2 - 220, PH - 190, 440, 96], passed ? 'Next step \u25B6' : 'Back to the lesson');
+  }
+
+  private drawDone(ctx: CanvasRenderingContext2D, s: SkillPath, top: number) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = GOLD; ctx.font = `150px ${SANS}`; ctx.fillText('\u{1F3C6}', PX / 2, top + 170);
+    ctx.fillStyle = GREEN; ctx.font = `bold 60px ${SANS}`; ctx.fillText('Mission complete!', PX / 2, top + 280);
+    ctx.fillStyle = INK; ctx.font = `36px ${HAND}`;
+    ctx.fillText(`You worked through all 4 steps of ${s.title}, from the basics to game level.`, PX / 2, top + 350, PX - 200);
+    ctx.fillText('Your teacher will see how well you did. You earned 5 deben!', PX / 2, top + 400, PX - 200);
+    this.button(ctx, 'finish', [PX / 2 - 270, PH - 190, 540, 96], 'Back to the Clubhouse');
+  }
+}
+
+// ---------------- the lesson pictures ----------------
+function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, c = '#d08a1e') {
+  ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#7a4a10'; ctx.lineWidth = 2; ctx.stroke();
+}
+function label(ctx: CanvasRenderingContext2D, t: string, x: number, y: number, size = 30, color = INK, align: CanvasTextAlign = 'center') {
+  ctx.fillStyle = color; ctx.font = `bold ${size}px ${SANS}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); ctx.textBaseline = 'alphabetic';
+}
+/** Egyptian numerals: coils of rope (100), heel bones (10), strokes (1). */
+function glyphs(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, s: number) {
+  const h = Math.floor(n / 100), t = Math.floor((n % 100) / 10), o = n % 10;
+  ctx.strokeStyle = INK; ctx.lineWidth = s * 0.09; ctx.lineCap = 'round';
+  let cx = x;
+  for (let i = 0; i < h; i++) { ctx.beginPath(); for (let a = 0; a < Math.PI * 5; a += 0.2) { const rr = (s * 0.42 * a) / (Math.PI * 5); ctx.lineTo(cx + s * 0.45 + Math.cos(a) * rr, y + s * 0.5 + Math.sin(a) * rr); } ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx + s * 0.45, y + s * 0.05); ctx.lineTo(cx + s * 0.45, y + s * 0.5); ctx.stroke(); cx += s * 1.05; }
+  for (let i = 0; i < t; i++) { ctx.beginPath(); ctx.moveTo(cx + s * 0.1, y + s); ctx.lineTo(cx + s * 0.1, y + s * 0.45); ctx.arc(cx + s * 0.35, y + s * 0.45, s * 0.25, Math.PI, 0); ctx.lineTo(cx + s * 0.6, y + s); ctx.stroke(); cx += s * 0.8; }
+  for (let i = 0; i < o; i++) { ctx.beginPath(); ctx.moveTo(cx + s * 0.15, y + s * 0.1); ctx.lineTo(cx + s * 0.15, y + s); ctx.stroke(); cx += s * 0.35; }
+  return cx - x;
+}
+
+export function drawVisual(ctx: CanvasRenderingContext2D, v: Visual, x: number, y: number, w: number, h: number) {
+  ctx.save();
+  const cx = x + w / 2;
+  switch (v.k) {
+    case 'groups': {
+      const gw = Math.min(200, (w - 60) / v.groups - 20);
+      const gx0 = cx - (v.groups * (gw + 20) - 20) / 2;
+      for (let g = 0; g < v.groups; g++) {
+        const bx = gx0 + g * (gw + 20), by = y + 90;
+        ctx.fillStyle = '#e9d3a0'; roundRect(ctx, bx, by, gw, gw, 30); ctx.fill(); ctx.strokeStyle = '#a77b3a'; ctx.lineWidth = 4; ctx.stroke();
+        const per = Math.ceil(Math.sqrt(v.each));
+        for (let i = 0; i < v.each; i++) dot(ctx, bx + gw * ((i % per) + 0.5) / per, by + gw * (Math.floor(i / per) + 0.5) / per, Math.min(22, gw / per / 3));
+      }
+      label(ctx, `${v.groups} groups of ${v.each}`, cx, y + 360, 34);
+      label(ctx, `${v.groups} \u00d7 ${v.each} = ${v.groups * v.each}`, cx, y + 420, 44, BROWN);
+      break;
+    }
+    case 'array': {
+      const cell = Math.min(70, (w - 120) / v.cols, 300 / v.rows);
+      const ax = cx - (v.cols * cell) / 2, ay = y + 60;
+      for (let r = 0; r < v.rows; r++) for (let c = 0; c < v.cols; c++) dot(ctx, ax + (c + 0.5) * cell, ay + (r + 0.5) * cell, cell * 0.32);
+      label(ctx, `${v.rows} rows of ${v.cols}`, cx, ay + v.rows * cell + 50, 32);
+      label(ctx, `${v.rows} \u00d7 ${v.cols} = ${v.rows * v.cols}`, cx, ay + v.rows * cell + 110, 44, BROWN);
+      break;
+    }
+    case 'share': {
+      const each = v.total / v.groups;
+      const gw = Math.min(190, (w - 60) / v.groups - 20), gx0 = cx - (v.groups * (gw + 20) - 20) / 2;
+      label(ctx, `${v.total} coins shared by ${v.groups}`, cx, y + 50, 32);
+      for (let g = 0; g < v.groups; g++) {
+        const bx = gx0 + g * (gw + 20), by = y + 110;
+        ctx.fillStyle = '#e9d3a0'; roundRect(ctx, bx, by, gw, 230, 26); ctx.fill(); ctx.strokeStyle = '#a77b3a'; ctx.lineWidth = 4; ctx.stroke();
+        for (let i = 0; i < each; i++) dot(ctx, bx + gw / 2 + ((i % 2) - 0.5) * 50, by + 50 + Math.floor(i / 2) * 60, 22, '#e2b42b');
+        label(ctx, `${each}`, bx + gw / 2, by + 260, 30, BROWN);
+      }
+      label(ctx, `${v.total} \u00f7 ${v.groups} = ${each}`, cx, y + 440, 44, BROWN);
+      break;
+    }
+    case 'bars': {
+      const max = Math.max(v.a[1], v.b[1]), bw = w - 120;
+      [[v.a, '#b8652a'], [v.b, '#2b6cb0']].forEach(([b, col], i) => {
+        const [name, len] = b as [string, number];
+        const by = y + 90 + i * 150;
+        label(ctx, name, x + 60, by - 26, 28, INK, 'left');
+        ctx.fillStyle = col as string; roundRect(ctx, x + 60, by, (bw * len) / max, 60, 14); ctx.fill();
+        if (i === 1) for (let s = 1; s * len < max + 0.01; s++) { ctx.strokeStyle = '#2b6cb0'; ctx.setLineDash([8, 8]); ctx.lineWidth = 3; roundRect(ctx, x + 60 + (bw * len * s) / max, by, (bw * len) / max, 60, 14); if (s * len + len <= max + 0.01) ctx.stroke(); }
+        ctx.setLineDash([]);
+      });
+      label(ctx, `${v.a[1]} \u00f7 ${v.b[1]} = ${v.a[1] / v.b[1]} times as long`, cx, y + 430, 38, BROWN);
+      break;
+    }
+    case 'ruler': {
+      const rw = w - 100, rx = x + 50, ry = y + 160, meters = Math.max(1, Math.ceil(v.m));
+      ctx.fillStyle = '#f2c94c'; ctx.fillRect(rx, ry, rw, 80); ctx.strokeStyle = '#8a6a10'; ctx.lineWidth = 3; ctx.strokeRect(rx, ry, rw, 80);
+      const per = rw / meters;
+      for (let m = 0; m <= meters; m++) {
+        ctx.beginPath(); ctx.moveTo(rx + m * per, ry); ctx.lineTo(rx + m * per, ry + 60); ctx.lineWidth = 4; ctx.stroke();
+        label(ctx, `${m} m`, rx + m * per, ry + 110, 28);
+        if (m < meters) for (let c = 1; c < 10; c++) { ctx.beginPath(); ctx.moveTo(rx + m * per + (c * per) / 10, ry); ctx.lineTo(rx + m * per + (c * per) / 10, ry + (c === 5 ? 40 : 22)); ctx.lineWidth = 2; ctx.stroke(); }
+      }
+      // the length being shown
+      ctx.fillStyle = '#c0392b'; roundRect(ctx, rx, ry - 50, per * v.m, 24, 12); ctx.fill();
+      label(ctx, v.m === 1 ? '1 m = 100 cm' : `${v.m} m = ${Math.round(v.m * 100)} cm`, cx, y + 70, 40, BROWN);
+      label(ctx, 'Each little mark is 10 cm', cx, y + 360, 28, '#6b5a48');
+      break;
+    }
+    case 'rect': {
+      const sw = v.square ? 300 : 400, sh = 300, rx = cx - sw / 2, ry = y + 80;
+      ctx.fillStyle = '#efdcae'; ctx.fillRect(rx, ry, sw, sh); ctx.strokeStyle = BROWN; ctx.lineWidth = 8; ctx.strokeRect(rx, ry, sw, sh);
+      label(ctx, v.w, cx, ry - 30, 32, BROWN); label(ctx, v.w, cx, ry + sh + 34, 32, BROWN);
+      label(ctx, v.h, rx - 60, ry + sh / 2, 32, BROWN); label(ctx, v.h, rx + sw + 60, ry + sh / 2, 32, BROWN);
+      label(ctx, v.square ? 'Perimeter = 4 \u00d7 one side' : 'Perimeter = add all 4 sides', cx, y + 470, 32);
+      break;
+    }
+    case 'blocks': {
+      let bx = x + 80;
+      for (let i = 0; i < (v.hundreds ?? 0); i++) { ctx.fillStyle = '#9ad'; ctx.fillRect(bx, y + 80, 200, 200); ctx.strokeRect(bx, y + 80, 200, 200); bx += 220; }
+      for (let i = 0; i < v.tens; i++) { for (let j = 0; j < 10; j++) { ctx.fillStyle = '#6bb36b'; ctx.fillRect(bx, y + 80 + j * 28, 28, 28); ctx.strokeStyle = '#2f6a2f'; ctx.lineWidth = 2; ctx.strokeRect(bx, y + 80 + j * 28, 28, 28); } bx += 50; }
+      bx += 30;
+      for (let i = 0; i < v.ones; i++) { ctx.fillStyle = '#e2b42b'; ctx.fillRect(bx, y + 332, 28, 28); ctx.strokeStyle = '#8a6a10'; ctx.strokeRect(bx, y + 332, 28, 28); bx += 40; }
+      const n = (v.hundreds ?? 0) * 100 + v.tens * 10 + v.ones;
+      label(ctx, `${v.tens} tens + ${v.ones} ones = ${n}`, cx, y + 440, 40, BROWN);
+      break;
+    }
+    case 'numerals': {
+      if (v.legend) {
+        [[100, '100: coil of rope'], [10, '10: heel bone'], [1, '1: stroke']].forEach(([n, t], i) => {
+          glyphs(ctx, n as number, x + 120, y + 60 + i * 140, 90);
+          label(ctx, t as string, x + 300, y + 105 + i * 140, 34, INK, 'left');
+        });
+      } else {
+        const s = 100;
+        ctx.save(); ctx.globalAlpha = 0; const gw = glyphs(ctx, v.n, 0, 0, s); ctx.restore();
+        glyphs(ctx, v.n, cx - gw / 2, y + 120, s);
+        label(ctx, `= ${v.n}`, cx, y + 330, 54, BROWN);
+        label(ctx, 'heel bone = 10, stroke = 1', cx, y + 410, 28, '#6b5a48');
+      }
+      break;
+    }
+    case 'layers': {
+      const n = v.labels.length, lh = 360 / n, cols = ['#e8c98e', '#cfa36a', '#b98a55', '#9c6f43', '#7d5735'];
+      v.labels.forEach((t, i) => {
+        ctx.fillStyle = cols[Math.min(i, cols.length - 1)]; ctx.beginPath();
+        const ly = y + 60 + i * lh;
+        ctx.moveTo(x + 50, ly + 8 * Math.sin(i)); ctx.bezierCurveTo(x + 250, ly - 10, x + 450, ly + 14, x + w - 50, ly); ctx.lineTo(x + w - 50, ly + lh); ctx.lineTo(x + 50, ly + lh); ctx.closePath(); ctx.fill();
+        label(ctx, t, cx, ly + lh / 2 + 4, 28, i > 1 ? '#fff' : INK);
+      });
+      label(ctx, '\u2191 younger      older \u2193', cx, y + 460, 28, BROWN);
+      break;
+    }
+    case 'steps': {
+      const n = v.items.length, bw = (w - 60 - (n - 1) * 24) / n;
+      v.items.forEach((t, i) => {
+        const bx = x + 30 + i * (bw + 24), by = y + 150;
+        ctx.fillStyle = '#efdcae'; roundRect(ctx, bx, by, bw, 180, 20); ctx.fill(); ctx.strokeStyle = '#a77b3a'; ctx.lineWidth = 4; ctx.stroke();
+        label(ctx, `${i + 1}`, bx + bw / 2, by + 34, 34, BROWN);
+        ctx.fillStyle = INK; ctx.font = `bold 22px ${SANS}`; ctx.textAlign = 'center';
+        wrapText(ctx, t, bw - 20).forEach((l, j) => ctx.fillText(l, bx + bw / 2, by + 86 + j * 28));
+        if (i < n - 1) label(ctx, '\u25B6', bx + bw + 12, by + 90, 22, '#a77b3a');
+      });
+      break;
+    }
+  }
+  ctx.restore();
+}

@@ -91,6 +91,8 @@ export class InfoPanel {
   }
 
   /** returns 'correct' | 'wrong' | 'close' | null */
+  /** The option the player last picked (for the teacher's report). */
+  lastIndex = -1;
   activate(obj: THREE.Object3D): 'correct' | 'wrong' | 'close' | null {
     const act = obj.userData.panelAction as { type: string; index?: number } | undefined;
     if (!act || !this.group.visible) return null;
@@ -100,6 +102,7 @@ export class InfoPanel {
     }
     if (act.type === 'answer' && act.index !== undefined && this.artifact) {
       if (this.feedback === 'correct' || this.feedback === 'already') return null;
+      this.lastIndex = act.index;
       if (act.index === this.artifact.quiz.answerIndex) {
         this.feedback = 'correct';
         this.redraw();

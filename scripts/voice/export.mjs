@@ -78,5 +78,22 @@ lines['mission-locked-whales'] = "Not yet! The Valley of the Whales is far out i
 lines['trunk-need-key'] = "Doctor Selim's padlock has an ammonite spiral on it, just like the golden Expedition Key! Open your backpack and take out the key to hold it in your hand, then click the padlock.";
 lines['trunk-locked'] = 'A heavy steel trunk stamped: Property of Doctor Selim, Nile Museum. It is locked tight. Doctor Hassan might know who has the key.';
 lines['trunk-open'] = "Inside Doctor Selim's trunk: a canteen, a field radio, a book about whales, a letter from Doctor Nour and his expedition map. A red X marks Wadi Al-Hitan, the Valley of the Whales, where skeletons of early whales with little back legs lie in the desert sand. The team is setting up camp there now. Read Doctor Nour's letter, then use the field radio to call the team!";
+// Practice missions a teacher sends: each step's lesson, and each question with its choices
+const pout = join(dir, 'practice.mjs');
+await build({ entryPoints: ['src/data/practice.ts'], bundle: true, format: 'esm', outfile: pout, logLevel: 'silent' });
+const { SKILLS } = await import(pathToFileURL(pout).href);
+// say the symbols the way a teacher would read them
+const speak = (t) => t.replace(/∩/g, ' heel bone ').replace(/\|/g, ' stroke ').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/ \+ /g, ' plus ').replace(/ = /g, ' equals ')
+  .replace(/(\d),(\d{3})/g, '$1$2').replace(/\s+/g, ' ').trim();
+for (const sk of SKILLS) sk.steps.forEach((st, si) => {
+  lines[`practice-${sk.id}-${si}`] = speak(`Step ${si + 1}: ${st.title}. ${st.learn}`);
+  st.qs.forEach((qq, qi) => {
+    lines[`practice-${sk.id}-${si}-q${qi}`] = speak(`${qq.q} ${qq.options.map((o, i) => `${letters[i]}: ${o}.`).join(' ')}`);
+  });
+});
+lines['practice-start'] = "You have a mission from your teacher! It's on the board in the Clubhouse. Tap it when you're ready to start.";
+lines['practice-step-pass'] = "Step complete! Great thinking. Let's go on to the next step.";
+lines['practice-step-retry'] = "Let's look at that one again together. Read the lesson once more, then have another go. You can do it!";
+lines['practice-done'] = "Mission complete! You worked through every step, from the basics all the way up. Your teacher will see how well you did. Amazing work, explorer!";
 writeFileSync('scripts/voice/lines.json', JSON.stringify(lines, null, 2));
 console.log(Object.keys(lines).length, 'lines');

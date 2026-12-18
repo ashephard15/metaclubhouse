@@ -3,7 +3,7 @@ import { currentStudent, snapshotGame } from './student';
 
 /** One thing that happened while playing (see the events table in supabase/schema.sql). */
 export interface GameEvent {
-  kind: 'answer' | 'hint' | 'find' | 'flag' | 'mission' | 'beat';
+  kind: 'answer' | 'hint' | 'find' | 'flag' | 'mission' | 'beat' | 'practice';
   zone?: string;
   subject?: 'Math' | 'Science' | 'History' | 'Detective';
   item?: string;
