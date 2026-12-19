@@ -44,6 +44,7 @@ import { CasePanel, type CaseMode } from './CasePanel';
 import { ADVENTURE, SERIES } from '../data/adventure';
 import { track, gameChanged, type GameEvent } from '../online/tracker';
 import { PracticePanel, type PracticeProgress } from './PracticePanel';
+import { PointerBeam } from './Pointer';
 import { SKILL } from '../data/practice';
 import { savePractice, type Assignment } from '../online/student';
 import { CASE, CASE_BADGE, CASE_LINES, EVIDENCE, EVIDENCE_ITEM, DENIALS as DENIALS_TEXT, type EvidenceId } from '../data/case';
@@ -95,7 +96,11 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 interface ControllerRig {
   target: THREE.XRTargetRaySpace;
-  line: THREE.Line;
+  pointer: PointerBeam;
+  /** The aim, smoothed so a shaky hand doesn't make the dot jitter. */
+  aim: THREE.Quaternion;
+  /** What was pointed at when the trigger went down: the click goes there, even if pressing tilts the controller. */
+  pressHit?: Hit | null;
   reticle: THREE.Mesh;
   source: XRInputSource | null;
   hovered: Hit | null;
@@ -4017,23 +4022,25 @@ export class Engine {
     const handFactory = new XRHandModelFactory();
     for (let i = 0; i < 2; i++) {
       const target = this.renderer.xr.getController(i);
-      const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]),
-        new THREE.LineBasicMaterial({ color: 0xf7c95c, transparent: true, opacity: 0.8 }),
-      );
-      line.scale.z = 5;
-      target.add(line);
+      const pointer = new PointerBeam();
+      this.scene.add(pointer.beam, pointer.cursor);
       const reticle = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 32), new THREE.MeshBasicMaterial({ color: 0x7ee08a, side: THREE.DoubleSide }));
       reticle.rotation.x = -Math.PI / 2;
       reticle.visible = false;
       this.scene.add(reticle);
 
       const grip = this.renderer.xr.getControllerGrip(i);
-      const rig: ControllerRig = { target, line, reticle, source: null, hovered: null, grip };
+      const rig: ControllerRig = { target, pointer, aim: new THREE.Quaternion(), reticle, source: null, hovered: null, grip };
       target.addEventListener('connected', (e) => { rig.source = (e as unknown as { data: XRInputSource }).data; });
-      target.addEventListener('disconnected', () => { rig.source = null; reticle.visible = false; });
-      target.addEventListener('select', () => { if (!rig.grab) this.activate(rig.hovered, rig.source); });
-      target.addEventListener('selectstart', () => { rig.held = true; });
+      target.addEventListener('disconnected', () => { rig.source = null; reticle.visible = false; pointer.hide(); });
+      target.addEventListener('select', () => {
+        if (rig.grab) return;
+        // click what was under the dot when the trigger went down
+        const hit = rig.pressHit !== undefined ? rig.pressHit : rig.hovered;
+        rig.pressHit = undefined;
+        this.activate(hit, rig.source);
+      });
+      target.addEventListener('selectstart', () => { rig.held = true; rig.pressHit = rig.hovered; pointer.pressed(); });
       target.addEventListener('selectend', () => { rig.held = false; });
       // squeeze the grip while pointing at a panel to pick it up and move it out of the way
       target.addEventListener('squeezestart', () => this.grabStart(rig));
@@ -4080,6 +4087,14 @@ export class Engine {
     this.pulse(rig.source, 0.5, 60);
   }
 
+  /** The beam starts at the controller and runs along the (smoothed) aim to what it points at. */
+  private placeBeam(c: ControllerRig, origin: THREE.Vector3, dir: THREE.Vector3, length: number, hit: THREE.Vector3 | null, state: 'idle' | 'hot' | 'grab', dt = 1 / 72) {
+    const b = c.pointer.beam;
+    b.position.copy(origin);
+    b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
+    c.pointer.update(length, hit, this.headPose().pos, state, dt);
+  }
+
   /** Move a held panel with the pointer; the thumbstick pushes it away or pulls it closer. It always faces you. */
   private grabMove(c: ControllerRig, origin: THREE.Vector3, dir: THREE.Vector3) {
     const g = c.grab!;
@@ -4089,8 +4104,7 @@ export class Engine {
     g.group.position.copy(at);
     const head = this.headPose().pos;
     g.group.lookAt(head.x, at.y, head.z);
-    c.line.scale.z = g.dist;
-    (c.line.material as THREE.LineBasicMaterial).color.set(0x5ab0ff);
+    this.placeBeam(c, origin, dir, g.dist, null, 'grab');
     c.reticle.visible = false;
   }
 
@@ -4124,24 +4138,26 @@ export class Engine {
     const panelHovers: THREE.Object3D[] = [];
     let expHover: Hit | null = null;
     for (const c of this.controllers) {
-      if (!c.source || c.source.targetRayMode !== 'tracked-pointer') { c.line.visible = false; c.reticle.visible = false; continue; }
-      c.line.visible = true;
+      if (!c.source || c.source.targetRayMode !== 'tracked-pointer') { c.pointer.hide(); c.reticle.visible = false; continue; }
       const origin = new THREE.Vector3();
       const quat = new THREE.Quaternion();
       c.target.getWorldPosition(origin);
       c.target.getWorldQuaternion(quat);
-      const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
+      // steady the aim: small wobbles are smoothed out, real moves follow at once
+      const turn = c.aim.angleTo(quat);
+      if (turn > 0.5 || c.aim.lengthSq() < 0.5) c.aim.copy(quat);
+      else c.aim.slerp(quat, Math.min(1, dt * 14 + turn * 9));
+      const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(c.aim);
       if (c.grab) { this.grabMove(c, origin, dir); continue; }
       // the hand holding the phone or tablet doesn't point; tap them with the other hand
-      if (c.grip.children.some((ch) => (ch === this.phone.group || ch === this.tablet.group) && ch.visible)) { c.line.visible = false; c.reticle.visible = false; c.hovered = null; continue; }
+      if (c.grip.children.some((ch) => (ch === this.phone.group || ch === this.tablet.group) && ch.visible)) { c.pointer.hide(); c.reticle.visible = false; c.hovered = null; continue; }
       const hit = this.castRay(origin, dir);
       if (hit?.kind !== c.hovered?.kind || (hit?.kind === 'artifact' && c.hovered?.kind === 'artifact' && hit.artifact !== c.hovered.artifact)) {
         if (hit && hit.kind !== 'floor') this.pulse(c.source, 0.15, 20);
       }
       c.hovered = hit;
-      c.line.scale.z = hit ? origin.distanceTo(hit.point) : 5;
-      const lm = c.line.material as THREE.LineBasicMaterial;
-      lm.color.set(hit && hit.kind !== 'floor' ? 0x7ee08a : 0xf7c95c);
+      const hot = !!hit && hit.kind !== 'floor';
+      this.placeBeam(c, origin, dir, hit ? origin.distanceTo(hit.point) : 4, hot ? hit.point : null, hot ? 'hot' : 'idle', dt);
       c.reticle.visible = hit?.kind === 'floor' && !this.panel.isOpen && !this.backpack.isOpen;
       if (hit?.kind === 'floor') c.reticle.position.copy(hit.point).setY(0.01);
       if (hit?.kind === 'panel') { panelHovers.push(hit.object); if (!expHover && (hit.object.userData.expAction || hit.object.userData.digAction || hit.object.userData.radioAction || hit.object.userData.whaleAction || hit.object.userData.caseAction || hit.object.userData.practiceAction)) expHover = hit; }
