@@ -19,7 +19,28 @@ export type Visual =
   | { k: 'steps'; items: string[] };
 
 export interface PracticeQ { q: string; options: [string, string, string]; answer: 0 | 1 | 2; why: string }
-export interface PracticeStep { title: string; learn: string; visual?: Visual; qs: [PracticeQ, PracticeQ, PracticeQ] }
+/**
+ * An animated worked example ("Show me how"): one example solved step by step, a frame at a time,
+ * each frame with a spoken caption. Captions come from demoCaptions() so the voice and the picture always agree.
+ */
+export type Demo =
+  | { k: 'groups'; groups: number; each: number }
+  | { k: 'array'; rows: number; cols: number }
+  | { k: 'line'; start: number; hop: number; hops: number; end: string }
+  | { k: 'share'; total: number; groups: number }
+  | { k: 'chunk'; total: number; size: number }
+  | { k: 'fit'; big: number; small: number; unit: string }
+  | { k: 'combine'; a: number; b: number }
+  | { k: 'takeaway'; a: number; b: number }
+  | { k: 'maketen'; a: number; b: number }
+  | { k: 'compare'; a: number; b: number }
+  | { k: 'column'; a: number; b: number; op: '+' | '-' }
+  | { k: 'split'; a: number; b: number }
+  | { k: 'perimeter'; w: number; h: number; unit: string }
+  | { k: 'numerals'; n: number }
+  | { k: 'ruler'; m: number };
+
+export interface PracticeStep { title: string; learn: string; visual?: Visual; demo?: Demo; qs: [PracticeQ, PracticeQ, PracticeQ] }
 export interface SkillPath { id: string; subject: Subject; title: string; blurb: string; steps: [PracticeStep, PracticeStep, PracticeStep, PracticeStep] }
 
 const q = (text: string, options: [string, string, string], answer: 0 | 1 | 2, why: string): PracticeQ => ({ q: text, options, answer, why });
@@ -27,21 +48,63 @@ const q = (text: string, options: [string, string, string], answer: 0 | 1 | 2, w
 export const SKILLS: SkillPath[] = [
   // ================= MATH =================
   {
+    id: 'm-add', subject: 'Math', title: 'Addition', blurb: 'Putting together, counting on, making ten, and carrying',
+    steps: [
+      { title: 'Putting together', learn: 'Adding means putting groups together to find how many there are in all. 3 scarabs and 4 more scarabs make 7 scarabs. We write it 3 + 4 = 7.', demo: { k: 'combine', a: 3, b: 4 },
+        qs: [q('2 dates and 3 more dates. How many dates in all?', ['5', '6', '4'], 0, '2 + 3 = 5.'),
+             q('Which one means adding?', ['Taking some away', 'Putting groups together', 'Sharing equally'], 1, 'Adding puts groups together.'),
+             q('4 + 4 = ?', ['6', '9', '8'], 2, 'Two groups of 4 make 8.')] },
+      { title: 'Counting on', learn: 'Start at the bigger number and count on. For 8 + 5, start at 8, then count 5 more: 9, 10, 11, 12, 13.', demo: { k: 'line', start: 8, hop: 1, hops: 5, end: 'We landed on 13. So 8 + 5 = 13.' },
+        qs: [q('Start at 6 and count on 3. Where do you land?', ['8', '9', '10'], 1, '7, 8, 9: you land on 9.'),
+             q('7 + 4 = ?', ['10', '12', '11'], 2, 'Start at 7, count on 4: 8, 9, 10, 11.'),
+             q('To add 9 + 3, which number should you start at?', ['9', '3', '0'], 0, 'Start at the bigger number: fewer counts.')] },
+      { title: 'Make a ten', learn: 'Tens are easy to add. For 8 + 5, move 2 from the 5 to make the 8 into 10. Then 10 + 3 = 13.', demo: { k: 'maketen', a: 8, b: 5 },
+        qs: [q('For 8 + 6, how many does 8 need to make 10?', ['2', '4', '6'], 0, '8 + 2 = 10.'),
+             q('9 + 5 is the same as 10 + ?', ['5', '4', '6'], 1, 'Move 1 from the 5 to the 9: 10 + 4.'),
+             q('7 + 6 = ?', ['12', '14', '13'], 2, '7 + 3 = 10, then 3 more: 13.')] },
+      { title: 'Adding bigger numbers', learn: 'Line up the tens and the ones. Add the ones first. If the ones make 10 or more, carry a ten over to the tens column.', demo: { k: 'column', a: 27, b: 15, op: '+' },
+        qs: [q('27 + 15 = ?', ['32', '42', '312'], 1, 'Ones: 7 + 5 = 12, write 2 and carry 1. Tens: 2 + 1 + 1 = 4. Answer 42.'),
+             q('A dig pit has sides of 6, 4, 6 and 4 m. How far is it all the way around?', ['20 m', '24 m', '10 m'], 0, '6 + 4 + 6 + 4 = 20 m.'),
+             q('Nefer has 36 deben and earns 25 more. How many deben now?', ['51', '511', '61'], 2, 'Ones: 6 + 5 = 11, write 1 carry 1. Tens: 3 + 2 + 1 = 6. Answer 61.')] },
+    ],
+  },
+  {
+    id: 'm-subtract', subject: 'Math', title: 'Subtraction', blurb: 'Taking away, counting back, finding the difference, and borrowing',
+    steps: [
+      { title: 'Taking away', learn: 'Subtracting means taking some away and counting what is left. 7 dates, eat 3: 4 are left. We write it 7 − 3 = 4.', demo: { k: 'takeaway', a: 7, b: 3 },
+        qs: [q('5 scarabs, and 2 fly away. How many are left?', ['3', '7', '2'], 0, '5 − 2 = 3.'),
+             q('Which one means subtracting?', ['Adding more', 'Taking away', 'Sharing'], 1, 'Subtracting takes some away.'),
+             q('9 − 4 = ?', ['6', '13', '5'], 2, 'Take 4 away from 9: 5 left.')] },
+      { title: 'Counting back', learn: 'To take away a small number, count back. For 12 − 4, start at 12 and count back 4: 11, 10, 9, 8.', demo: { k: 'line', start: 12, hop: -1, hops: 4, end: 'We landed on 8. So 12 − 4 = 8.' },
+        qs: [q('Start at 10 and count back 3. Where do you land?', ['7', '13', '8'], 0, '9, 8, 7: you land on 7.'),
+             q('15 − 2 = ?', ['17', '13', '12'], 1, 'Count back 2: 14, 13.'),
+             q('Counting back by 1s from 20, what comes after 19?', ['20', '21', '18'], 2, 'Counting back goes down: 20, 19, 18.')] },
+      { title: 'How many more?', learn: 'To find how many more one group has, match them up in pairs. The ones without a partner are the difference. 9 compared with 5: 4 more.', demo: { k: 'compare', a: 9, b: 5 },
+        qs: [q('Amira has 9 shells and Nour has 5. How many more does Amira have?', ['14', '4', '5'], 1, '9 − 5 = 4 more.'),
+             q('A 10 m boat and a 6 m boat. How much longer is the big boat?', ['4 m', '16 m', '6 m'], 0, '10 − 6 = 4 m longer.'),
+             q('Which question asks for the difference?', ['How many in all?', 'How many in each?', 'How many more?'], 2, '"How many more" means subtract to find the difference.')] },
+      { title: 'Subtracting bigger numbers', learn: 'Line up the tens and the ones. Start with the ones. If there are not enough ones, borrow: break one ten into 10 ones.', demo: { k: 'column', a: 42, b: 17, op: '-' },
+        qs: [q('42 − 17 = ?', ['35', '25', '59'], 1, 'Borrow a ten: 12 − 7 = 5 ones, 3 − 1 = 2 tens. Answer 25.'),
+             q('The Great Pyramid was 146 m tall. Now it is about 138 m. How many meters shorter is it?', ['8 m', '12 m', '284 m'], 0, '146 − 138 = 8 m.'),
+             q('Ahmose had 50 deben and spent 24. How many are left?', ['36', '74', '26'], 2, 'Borrow a ten: 10 − 4 = 6 ones, 4 − 2 = 2 tens. Answer 26.')] },
+    ],
+  },
+  {
     id: 'm-multiply', subject: 'Math', title: 'Multiplication', blurb: 'Equal groups, arrays, times facts and word problems',
     steps: [
-      { title: 'Equal groups', learn: 'Multiplying means adding equal groups. 3 baskets with 4 dates in each is 4 + 4 + 4, which makes 12. We write it 3 × 4 = 12.', visual: { k: 'groups', groups: 3, each: 4 },
+      { title: 'Equal groups', demo: { k: 'groups', groups: 3, each: 4 }, learn: 'Multiplying means adding equal groups. 3 baskets with 4 dates in each is 4 + 4 + 4, which makes 12. We write it 3 × 4 = 12.', visual: { k: 'groups', groups: 3, each: 4 },
         qs: [q('2 baskets have 5 dates in each. How many dates?', ['7', '10', '12'], 1, '5 + 5 = 10, so 2 × 5 = 10.'),
              q('Which adds up 4 groups of 2 scarabs?', ['2 + 2 + 2 + 2', '4 + 2', '4 + 4 + 4'], 0, '4 groups of 2 means adding 2 four times.'),
              q('3 groups of 3 beads. How many beads?', ['6', '12', '9'], 2, '3 + 3 + 3 = 9, so 3 × 3 = 9.')] },
-      { title: 'Arrays', learn: 'Things in rows and columns make an array. 3 rows of 5 trilobites is 3 × 5 = 15. Turn it sideways and it is 5 × 3: still 15!', visual: { k: 'array', rows: 3, cols: 5 },
+      { title: 'Arrays', demo: { k: 'array', rows: 3, cols: 5 }, learn: 'Things in rows and columns make an array. 3 rows of 5 trilobites is 3 × 5 = 15. Turn it sideways and it is 5 × 3: still 15!', visual: { k: 'array', rows: 3, cols: 5 },
         qs: [q('2 rows of 6 jars. How many jars?', ['8', '12', '14'], 1, '6 + 6 = 12, so 2 × 6 = 12.'),
              q('An array has 4 rows of 3. Which array has the same number?', ['3 rows of 4', '4 rows of 4', '3 rows of 3'], 0, 'Turning an array doesn\u2019t change how many: 4 × 3 = 3 × 4 = 12.'),
              q('5 rows of 2 stones. How many stones?', ['7', '12', '10'], 2, 'Count by 2s five times: 2, 4, 6, 8, 10.')] },
-      { title: 'Times facts', learn: 'Skip-counting finds a times fact fast. For 4 × 5, count by 5s four times: 5, 10, 15, 20. So 4 × 5 = 20.', visual: { k: 'groups', groups: 4, each: 5 },
+      { title: 'Times facts', demo: { k: 'line', start: 0, hop: 5, hops: 4, end: '4 hops of 5 land on 20. So 4 × 5 = 20.' }, learn: 'Skip-counting finds a times fact fast. For 4 × 5, count by 5s four times: 5, 10, 15, 20. So 4 × 5 = 20.', visual: { k: 'groups', groups: 4, each: 5 },
         qs: [q('4 × 5 = ?', ['9', '20', '25'], 1, 'Count by 5s four times: 5, 10, 15, 20.'),
              q('3 × 6 = ?', ['18', '16', '9'], 0, 'Count by 6s three times: 6, 12, 18.'),
              q('2 × 8 = ?', ['10', '14', '16'], 2, 'Double 8 is 16.')] },
-      { title: 'Game level', learn: 'Word problems hide multiplication. Look for words like each, every or per. Find how many groups and how many in each group, then multiply.',
+      { title: 'Game level', demo: { k: 'array', rows: 4, cols: 5 }, learn: 'Word problems hide multiplication. Look for words like each, every or per. Find how many groups and how many in each group, then multiply.',
         qs: [q('Amira\u2019s display has 4 shelves with 5 trilobites on each. How many trilobites?', ['20', '9', '45'], 0, '4 groups of 5: 4 × 5 = 20.'),
              q('Nefer sells dates for 2 deben a basket. How much for 3 baskets?', ['5', '8', '6'], 2, '3 baskets × 2 deben = 6 deben.'),
              q('The Nile rises 2 cubits a week for 4 weeks. How many cubits in all?', ['8', '6', '10'], 0, '4 weeks × 2 cubits = 8 cubits.')] },
@@ -50,19 +113,19 @@ export const SKILLS: SkillPath[] = [
   {
     id: 'm-divide', subject: 'Math', title: 'Division and comparing', blurb: 'Sharing, division facts, halves and "how many times longer"',
     steps: [
-      { title: 'Sharing equally', learn: 'Dividing means sharing equally. 12 coins shared by 3 explorers gives each one 4 coins. We write it 12 ÷ 3 = 4.', visual: { k: 'share', total: 12, groups: 3 },
+      { title: 'Sharing equally', demo: { k: 'share', total: 12, groups: 3 }, learn: 'Dividing means sharing equally. 12 coins shared by 3 explorers gives each one 4 coins. We write it 12 ÷ 3 = 4.', visual: { k: 'share', total: 12, groups: 3 },
         qs: [q('8 dates shared by 2 friends. How many each?', ['4', '6', '10'], 0, 'Share 8 into 2 equal groups: 4 each.'),
              q('10 beads go into 5 bags, the same in each. How many in a bag?', ['5', '2', '15'], 1, '10 ÷ 5 = 2, because 5 × 2 = 10.'),
              q('9 stones make 3 equal piles. How many in each pile?', ['6', '12', '3'], 2, '9 ÷ 3 = 3, because 3 × 3 = 9.')] },
-      { title: 'Division undoes multiplication', learn: 'Division is multiplication backwards. Because 3 × 4 = 12, we know 12 ÷ 3 = 4 and 12 ÷ 4 = 3. Half of a number is the same as dividing by 2.', visual: { k: 'array', rows: 3, cols: 4 },
+      { title: 'Division undoes multiplication', demo: { k: 'chunk', total: 12, size: 4 }, learn: 'Division is multiplication backwards. Because 3 × 4 = 12, we know 12 ÷ 3 = 4 and 12 ÷ 4 = 3. Half of a number is the same as dividing by 2.', visual: { k: 'array', rows: 3, cols: 4 },
         qs: [q('5 × 4 = 20, so 20 ÷ 5 = ?', ['4', '15', '25'], 0, 'Division undoes multiplication: 20 ÷ 5 = 4.'),
              q('16 ÷ 4 = ?', ['12', '4', '8'], 1, '4 × 4 = 16, so 16 ÷ 4 = 4.'),
              q('What is half of 18?', ['9', '16', '8'], 0, 'Half means 18 ÷ 2 = 9.')] },
-      { title: 'How many times longer?', learn: 'To find how many times longer one thing is, divide the big length by the small one. A 12 m boat next to a 3 m boat: 12 ÷ 3 = 4, so it is 4 times as long.', visual: { k: 'bars', a: ['12 m boat', 12], b: ['3 m boat', 3] },
+      { title: 'How many times longer?', demo: { k: 'fit', big: 12, small: 3, unit: 'm' }, learn: 'To find how many times longer one thing is, divide the big length by the small one. A 12 m boat next to a 3 m boat: 12 ÷ 3 = 4, so it is 4 times as long.', visual: { k: 'bars', a: ['12 m boat', 12], b: ['3 m boat', 3] },
         qs: [q('A 10 m rope and a 2 m rope. How many times longer is the big rope?', ['5', '8', '12'], 0, '10 ÷ 2 = 5 times longer.'),
              q('A 6 m crocodile and a 3 m crocodile. How many times longer is the big one?', ['3', '9', '2'], 2, '6 ÷ 3 = 2 times longer.'),
              q('A 20 cm bone and a 5 cm bone. How many times as long is the big bone?', ['15', '4', '25'], 1, '20 ÷ 5 = 4 times as long.')] },
-      { title: 'Game level', learn: 'In the game, compare animals by dividing, and find halves by dividing by 2. Check your answer by multiplying back.', visual: { k: 'bars', a: ['Sarcosuchus 12 m', 12], b: ['Nile crocodile 4 m', 4] },
+      { title: 'Game level', demo: { k: 'fit', big: 12, small: 4, unit: 'm' }, learn: 'In the game, compare animals by dividing, and find halves by dividing by 2. Check your answer by multiplying back.', visual: { k: 'bars', a: ['Sarcosuchus 12 m', 12], b: ['Nile crocodile 4 m', 4] },
         qs: [q('Sarcosuchus was 12 m long. A Nile crocodile is 4 m. How many times longer was Sarcosuchus?', ['3', '8', '16'], 0, '12 ÷ 4 = 3. Check: 3 × 4 = 12.'),
              q('Basilosaurus was 18 m long. Half of it was the tail end. How long was the tail end?', ['6 m', '9 m', '16 m'], 1, 'Half of 18 is 18 ÷ 2 = 9 m.'),
              q('24 baskets are loaded equally onto 4 boats. How many baskets on each boat?', ['20', '28', '6'], 2, '24 ÷ 4 = 6. Check: 4 × 6 = 24.')] },
@@ -71,19 +134,19 @@ export const SKILLS: SkillPath[] = [
   {
     id: 'm-measure', subject: 'Math', title: 'Measuring and units', blurb: 'Meters and centimeters, converting, half meters',
     steps: [
-      { title: 'Meters and centimeters', learn: 'We measure length in units. A meter is about one big step. A centimeter is tiny, about as wide as your finger. 100 centimeters make 1 meter.', visual: { k: 'ruler', m: 1 },
+      { title: 'Meters and centimeters', demo: { k: 'ruler', m: 1 }, learn: 'We measure length in units. A meter is about one big step. A centimeter is tiny, about as wide as your finger. 100 centimeters make 1 meter.', visual: { k: 'ruler', m: 1 },
         qs: [q('Which unit is best for measuring a whale?', ['centimeters', 'meters', 'grams'], 1, 'Whales are huge, so we use the big unit: meters. Grams measure weight, not length.'),
              q('How many centimeters make 1 meter?', ['100', '10', '1,000'], 0, '100 cm = 1 m.'),
              q('Which is longer?', ['1 meter', '50 centimeters', 'They are the same'], 0, '1 m is 100 cm, which is longer than 50 cm.')] },
-      { title: 'Changing meters to centimeters', learn: 'To turn meters into centimeters, multiply by 100. So 3 m = 300 cm. To go back from centimeters to meters, divide by 100.', visual: { k: 'ruler', m: 3 },
+      { title: 'Changing meters to centimeters', demo: { k: 'ruler', m: 3 }, learn: 'To turn meters into centimeters, multiply by 100. So 3 m = 300 cm. To go back from centimeters to meters, divide by 100.', visual: { k: 'ruler', m: 3 },
         qs: [q('2 m = how many cm?', ['20', '200', '2,000'], 1, '2 × 100 = 200 cm.'),
              q('5 m = how many cm?', ['500', '50', '5,000'], 0, '5 × 100 = 500 cm.'),
              q('400 cm = how many m?', ['40', '4', '400'], 1, '400 ÷ 100 = 4 m.')] },
-      { title: 'Half meters', learn: '2.5 m means 2 and a half meters. Half a meter is 50 cm. So 2.5 m is 200 cm plus 50 cm, which is 250 cm.', visual: { k: 'ruler', m: 2.5 },
+      { title: 'Half meters', demo: { k: 'ruler', m: 2.5 }, learn: '2.5 m means 2 and a half meters. Half a meter is 50 cm. So 2.5 m is 200 cm plus 50 cm, which is 250 cm.', visual: { k: 'ruler', m: 2.5 },
         qs: [q('Half a meter is how many centimeters?', ['5', '50', '25'], 1, 'Half of 100 cm is 50 cm.'),
              q('1.5 m = how many cm?', ['150', '15', '105'], 0, '1 m = 100 cm, plus half a meter = 50 cm: 150 cm.'),
              q('3.5 m = how many cm?', ['305', '35', '350'], 2, '300 cm + 50 cm = 350 cm.')] },
-      { title: 'Game level', learn: 'On the dig grid each square is 1 meter. Count the squares, then change the units if the question asks for centimeters. Read the units in every question!',
+      { title: 'Game level', demo: { k: 'line', start: 0, hop: 50, hops: 2, end: '2 steps of 50 km is 100 km.' }, learn: 'On the dig grid each square is 1 meter. Count the squares, then change the units if the question asks for centimeters. Read the units in every question!',
         qs: [q('A fossil is 2.5 m east of the stake. How many centimeters is that?', ['25', '250', '205'], 1, '2.5 m = 200 cm + 50 cm = 250 cm.'),
              q('An explorer drinks 4 liters of water a day. How many liters for 3 days?', ['12', '7', '43'], 0, '3 days × 4 liters = 12 liters.'),
              q('On the map, 1 step of the scale bar is 50 km. The valley is 2 steps away. How far?', ['52 km', '25 km', '100 km'], 2, '2 × 50 km = 100 km.')] },
@@ -92,19 +155,19 @@ export const SKILLS: SkillPath[] = [
   {
     id: 'm-perimeter', subject: 'Math', title: 'Shapes and perimeter', blurb: 'Adding sides, squares, multiplying big numbers',
     steps: [
-      { title: 'All the way around', learn: 'Perimeter is the distance all the way around a shape. Walk around the edge and add up every side.', visual: { k: 'rect', w: '4 m', h: '3 m' },
+      { title: 'All the way around', demo: { k: 'perimeter', w: 4, h: 3, unit: 'm' }, learn: 'Perimeter is the distance all the way around a shape. Walk around the edge and add up every side.', visual: { k: 'rect', w: '4 m', h: '3 m' },
         qs: [q('A rectangle has sides of 4, 3, 4 and 3 m. What is its perimeter?', ['7 m', '12 m', '14 m'], 2, '4 + 3 + 4 + 3 = 14 m.'),
              q('How many sides does a square have?', ['4', '3', '5'], 0, 'A square has 4 sides, all the same length.'),
              q('A triangle has sides of 2, 3 and 4 cm. What is its perimeter?', ['9 cm', '24 cm', '7 cm'], 0, '2 + 3 + 4 = 9 cm.')] },
-      { title: 'Squares', learn: 'A square has 4 equal sides, so its perimeter is 4 times one side. A square with 5 m sides has a perimeter of 4 × 5 = 20 m.', visual: { k: 'rect', w: '5 m', h: '5 m', square: true },
+      { title: 'Squares', demo: { k: 'perimeter', w: 5, h: 5, unit: 'm' }, learn: 'A square has 4 equal sides, so its perimeter is 4 times one side. A square with 5 m sides has a perimeter of 4 × 5 = 20 m.', visual: { k: 'rect', w: '5 m', h: '5 m', square: true },
         qs: [q('A square has 3 m sides. What is its perimeter?', ['9 m', '12 m', '6 m'], 1, '4 × 3 = 12 m.'),
              q('A square has 10 cm sides. What is its perimeter?', ['40 cm', '14 cm', '100 cm'], 0, '4 × 10 = 40 cm.'),
              q('A square\u2019s perimeter is 8 m. How long is each side?', ['4 m', '2 m', '6 m'], 1, '8 ÷ 4 = 2 m.')] },
-      { title: 'Multiplying big numbers', learn: 'For big sides, multiply in parts. 4 × 230 is 4 × 200 = 800, plus 4 × 30 = 120. Add them: 800 + 120 = 920.',
+      { title: 'Multiplying big numbers', demo: { k: 'split', a: 4, b: 230 }, learn: 'For big sides, multiply in parts. 4 × 230 is 4 × 200 = 800, plus 4 × 30 = 120. Add them: 800 + 120 = 920.',
         qs: [q('4 × 100 = ?', ['400', '104', '40'], 0, '4 hundreds = 400.'),
              q('4 × 25 = ?', ['29', '100', '80'], 1, '4 × 20 = 80 and 4 × 5 = 20; 80 + 20 = 100.'),
              q('4 × 120 = ?', ['124', '420', '480'], 2, '4 × 100 = 400 and 4 × 20 = 80; 400 + 80 = 480.')] },
-      { title: 'Game level', learn: 'The Great Pyramid sits on a square base. To find the distance around it, multiply one side by 4.', visual: { k: 'rect', w: '230 m', h: '230 m', square: true },
+      { title: 'Game level', demo: { k: 'perimeter', w: 230, h: 230, unit: 'm' }, learn: 'The Great Pyramid sits on a square base. To find the distance around it, multiply one side by 4.', visual: { k: 'rect', w: '230 m', h: '230 m', square: true },
         qs: [q('The Great Pyramid\u2019s square base has sides of about 230 m. What is its perimeter?', ['234 m', '920 m', '460 m'], 1, '4 × 230 = 800 + 120 = 920 m.'),
              q('A square stone block has 2 m sides. What is its perimeter?', ['8 m', '4 m', '6 m'], 0, '4 × 2 = 8 m.'),
              q('A dig pit is a rectangle 6 m long and 4 m wide. What is its perimeter?', ['10 m', '24 m', '20 m'], 2, '6 + 4 + 6 + 4 = 20 m.')] },
@@ -113,19 +176,19 @@ export const SKILLS: SkillPath[] = [
   {
     id: 'm-numerals', subject: 'Math', title: 'Place value and Egyptian numbers', blurb: 'Ones, tens and hundreds, then reading Egyptian numerals',
     steps: [
-      { title: 'Place value', learn: 'Every digit has a place. In 23, the 2 means 2 tens, which is 20, and the 3 means 3 ones. So 23 is 20 + 3.', visual: { k: 'blocks', tens: 2, ones: 3 },
+      { title: 'Place value', demo: { k: 'numerals', n: 23 }, learn: 'Every digit has a place. In 23, the 2 means 2 tens, which is 20, and the 3 means 3 ones. So 23 is 20 + 3.', visual: { k: 'blocks', tens: 2, ones: 3 },
         qs: [q('In 47, what does the 4 mean?', ['4 ones', '4 tens', '4 hundreds'], 1, 'The 4 is in the tens place: 40.'),
              q('2 tens and 6 ones make which number?', ['26', '62', '8'], 0, '20 + 6 = 26.'),
              q('Which number has 5 hundreds?', ['50', '15', '512'], 2, 'In 512, the 5 is in the hundreds place: 500.')] },
-      { title: 'Egyptian symbols', learn: 'Egyptians wrote numbers with pictures. A stroke means 1. A heel bone, shaped like an arch, means 10. A coil of rope means 100.', visual: { k: 'numerals', n: 111, legend: true },
+      { title: 'Egyptian symbols', demo: { k: 'numerals', n: 111 }, learn: 'Egyptians wrote numbers with pictures. A stroke means 1. A heel bone, shaped like an arch, means 10. A coil of rope means 100.', visual: { k: 'numerals', n: 111, legend: true },
         qs: [q('What is the heel bone ∩ worth?', ['1', '10', '100'], 1, 'The heel bone means 10.'),
              q('What number is | | | ?', ['3', '30', '111'], 0, 'Three strokes: 1 + 1 + 1 = 3.'),
              q('What number is ∩ ∩ ?', ['2', '11', '20'], 2, 'Two heel bones: 10 + 10 = 20.')] },
-      { title: 'Reading Egyptian numbers', learn: 'To read an Egyptian number, add up the symbols. Three heel bones and two strokes is 10 + 10 + 10 + 1 + 1, which is 32.', visual: { k: 'numerals', n: 32 },
+      { title: 'Reading Egyptian numbers', demo: { k: 'numerals', n: 32 }, learn: 'To read an Egyptian number, add up the symbols. Three heel bones and two strokes is 10 + 10 + 10 + 1 + 1, which is 32.', visual: { k: 'numerals', n: 32 },
         qs: [q('What number is ∩ | | | | ?', ['14', '41', '5'], 0, '10 + 4 ones = 14.'),
              q('What number is ∩ ∩ ∩ ∩ | ?', ['5', '41', '14'], 1, '4 tens = 40, plus 1 = 41.'),
              q('How would a scribe write 12?', ['∩ | |', '| ∩ ∩', '∩ ∩ |'], 0, '12 = one ten and two ones: ∩ | |.')] },
-      { title: 'Game level', learn: 'Ahmose the scribe uses these symbols in the market. Count the tens first, then the ones.', visual: { k: 'numerals', n: 23 },
+      { title: 'Game level', demo: { k: 'numerals', n: 23 }, learn: 'Ahmose the scribe uses these symbols in the market. Count the tens first, then the ones.', visual: { k: 'numerals', n: 23 },
         qs: [q('What number is ∩ ∩ | | | ?', ['5', '23', '32'], 1, '2 tens = 20, plus 3 ones = 23.'),
              q('A coil of rope, one heel bone and two strokes. What number?', ['112', '13', '1,102'], 0, '100 + 10 + 2 = 112.'),
              q('How would a scribe write 31?', ['| | | ∩', '∩ | | |', '∩ ∩ ∩ |'], 2, '31 = three tens and one one: ∩ ∩ ∩ |.')] },
@@ -338,6 +401,8 @@ export function skillOf(subject: string | null | undefined, item: string, text?:
     if (/perimeter|around|pyramid.*side|square base|sides of/.test(t)) return 'm-perimeter';
     if (/÷|times longer|times as|half|share|each boat|divide|crocodile/.test(t)) return 'm-divide';
     if (/\bcm\b|centimet|\bm east|metre|meter|liter|litre|\bkm\b|scale bar|measure|tape|grid|whales:measure|camp:measure/.test(t)) return 'm-measure';
+    if (/−| - \d|take away|\bleft\b|fewer|how many more|shorter|difference|spent|count back/.test(t)) return 'm-subtract';
+    if (/ \+ |\badd|in all|altogether|total|plus|count on/.test(t)) return 'm-add';
     return 'm-multiply';
   }
   if (subject === 'Science') {
@@ -354,4 +419,114 @@ export function skillOf(subject: string | null | undefined, item: string, text?:
     return 'h-writing';
   }
   return null;
+}
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/** The spoken caption for each frame of a demo, in order. */
+export function demoCaptions(d: Demo): string[] {
+  switch (d.k) {
+    case 'groups': {
+      const out = [`We have ${d.groups} baskets. We put ${d.each} dates in each basket.`];
+      for (let i = 1; i <= d.groups; i++) out.push(`Basket ${i}: ${d.each} ${i === 1 ? 'dates' : 'more'}. That makes ${i * d.each}.`);
+      out.push(`${d.groups} groups of ${d.each} is ${d.groups * d.each}. So ${d.groups} × ${d.each} = ${d.groups * d.each}.`);
+      return out;
+    }
+    case 'array': {
+      const out = [`Let's build ${d.rows} rows, with ${d.cols} in each row.`];
+      for (let i = 1; i <= d.rows; i++) out.push(`Row ${i}. ${i} × ${d.cols} = ${i * d.cols}.`);
+      out.push(`${d.rows} rows of ${d.cols} make ${d.rows * d.cols}. Turn it sideways and it is still ${d.rows * d.cols}!`);
+      return out;
+    }
+    case 'line': {
+      const out = [`Start at ${d.start}.`];
+      for (let i = 1; i <= d.hops; i++) out.push(`Hop ${d.hop > 0 ? 'forward' : 'back'} ${Math.abs(d.hop)}: ${d.start + i * d.hop}.`);
+      out.push(d.end);
+      return out;
+    }
+    case 'share': {
+      const each = d.total / d.groups;
+      const out = [`We have ${d.total} coins to share between ${d.groups} baskets, fairly.`];
+      for (let i = 1; i <= each; i++) out.push(`Round ${i}: one coin into each basket. ${plural(d.total - i * d.groups, 'coin')} left.`);
+      out.push(`Each basket has ${each}. So ${d.total} ÷ ${d.groups} = ${each}.`);
+      return out;
+    }
+    case 'chunk': {
+      const n = d.total / d.size;
+      const out = [`How many groups of ${d.size} can we make from ${d.total}?`];
+      for (let i = 1; i <= n; i++) out.push(`Take away a group of ${d.size}. That's ${plural(i, 'group')}, and ${d.total - i * d.size} left.`);
+      out.push(`We made ${n} groups. So ${d.total} ÷ ${d.size} = ${n}, because ${n} × ${d.size} = ${d.total}.`);
+      return out;
+    }
+    case 'fit': {
+      const n = d.big / d.small;
+      const out = [`The long one is ${d.big} ${d.unit}. The short one is ${d.small} ${d.unit}.`];
+      for (let i = 1; i <= n; i++) out.push(`Lay the short one down, ${plural(i, 'time')}. That reaches ${i * d.small} ${d.unit}.`);
+      out.push(`The short one fits ${n} times. ${d.big} ÷ ${d.small} = ${n}, so the long one is ${n} times as long.`);
+      return out;
+    }
+    case 'combine':
+      return [`Here are ${d.a} scarabs, and here are ${d.b} more.`, 'Push the two groups together.', `Start at ${d.a} and count on ${d.b}: ${Array.from({ length: d.b }, (_, i) => d.a + i + 1).join(', ')}.`, `${d.a} + ${d.b} = ${d.a + d.b}.`];
+    case 'takeaway':
+      return [`We start with ${d.a} dates.`, `Take away ${d.b}: cross them out, one at a time.`, `Count what is left: ${d.a - d.b}.`, `So ${d.a} − ${d.b} = ${d.a - d.b}.`];
+    case 'maketen': {
+      const need = 10 - d.a, rest = d.b - need;
+      return [`${d.a} + ${d.b}. Let's make a ten first.`, `${d.a} needs ${need} more to make 10. Move ${need} over from the ${d.b}.`, `Now we have 10, and ${rest} left over.`, `10 + ${rest} = ${d.a + d.b}. So ${d.a} + ${d.b} = ${d.a + d.b}.`];
+    }
+    case 'compare':
+      return [`Here are ${d.a}, and here are ${d.b}. Which has more, and how many more?`, 'Match them up in pairs.', `${d.a - d.b} have no partner. That is the difference.`, `${d.a} − ${d.b} = ${d.a - d.b}. So there are ${d.a - d.b} more.`];
+    case 'column': {
+      const [at, ao, bt, bo] = [Math.floor(d.a / 10), d.a % 10, Math.floor(d.b / 10), d.b % 10];
+      if (d.op === '+') {
+        const ones = ao + bo, carry = ones >= 10 ? 1 : 0, tens = at + bt + carry;
+        const out = ['Line up the numbers: tens under tens, ones under ones.', `Add the ones first: ${ao} + ${bo} = ${ones}.`];
+        if (carry) out.push(`${ones} ones is 1 ten and ${ones - 10} ones. Write ${ones - 10}, and carry the 1 ten over to the tens.`);
+        out.push(`Add the tens: ${at} + ${bt}${carry ? ' + 1' : ''} = ${tens}.`);
+        out.push(`So ${d.a} + ${d.b} = ${d.a + d.b}.`);
+        return out;
+      }
+      const borrow = ao < bo;
+      const out = ['Line up the numbers: tens under tens, ones under ones.'];
+      if (borrow) {
+        out.push(`Start with the ones: ${ao} take away ${bo}? There are not enough ones.`);
+        out.push(`Borrow: break 1 ten into 10 ones. Now there are ${at - 1} tens and ${ao + 10} ones.`);
+        out.push(`Ones: ${ao + 10} − ${bo} = ${ao + 10 - bo}.`);
+        out.push(`Tens: ${at - 1} − ${bt} = ${at - 1 - bt}.`);
+      } else {
+        out.push(`Ones: ${ao} − ${bo} = ${ao - bo}.`);
+        out.push(`Tens: ${at} − ${bt} = ${at - bt}.`);
+      }
+      out.push(`So ${d.a} − ${d.b} = ${d.a - d.b}.`);
+      return out;
+    }
+    case 'split': {
+      const h = Math.floor(d.b / 100) * 100, r = d.b - h;
+      return [`${d.a} × ${d.b} looks hard. Split ${d.b} into ${h} and ${r}.`, `${d.a} × ${h} = ${d.a * h}.`, `${d.a} × ${r} = ${d.a * r}.`, `Add the parts: ${d.a * h} + ${d.a * r} = ${d.a * d.b}. So ${d.a} × ${d.b} = ${d.a * d.b}.`];
+    }
+    case 'perimeter': {
+      const sides = [d.w, d.h, d.w, d.h];
+      const out = ['Let\u2019s walk all the way around the edge.'];
+      let sum = 0;
+      sides.forEach((v, i) => { sum += v; out.push(`Side ${i + 1}: ${v} ${d.unit}. ${i ? `Total so far: ${sum} ${d.unit}.` : ''}`.trim()); });
+      out.push(d.w === d.h ? `The perimeter is ${sum} ${d.unit}. All 4 sides are the same, so it is also 4 × ${d.w} = ${sum}.` : `The perimeter is ${sum} ${d.unit}.`);
+      return out;
+    }
+    case 'numerals': {
+      const h = Math.floor(d.n / 100), t = Math.floor((d.n % 100) / 10), o = d.n % 10;
+      const out = [`Let's write ${d.n} the Egyptian way.`];
+      if (h) out.push(`${plural(h, 'hundred')}: draw ${h === 1 ? 'a coil of rope' : `${h} coils of rope`}.`);
+      if (t) out.push(`${plural(t, 'ten')}: draw ${t === 1 ? 'a heel bone' : `${t} heel bones`}.`);
+      if (o) out.push(`${plural(o, 'one')}: draw ${o === 1 ? 'a stroke' : `${o} strokes`}.`);
+      out.push(`Count it up: ${[h ? h * 100 : 0, t ? t * 10 : 0, o].filter(Boolean).join(' + ')} = ${d.n}.`);
+      return out;
+    }
+    case 'ruler': {
+      const whole = Math.floor(d.m), half = d.m - whole >= 0.5;
+      const out = [`How many centimeters is ${d.m} ${d.m === 1 ? 'meter' : 'meters'}? Each meter is 100 centimeters.`];
+      for (let i = 1; i <= whole; i++) out.push(`Meter ${i}: ${i * 100} centimeters.`);
+      if (half) out.push(`Half a meter more: 50 centimeters. Total ${Math.round(d.m * 100)}.`);
+      out.push(`So ${d.m} m = ${Math.round(d.m * 100)} cm.`);
+      return out;
+    }
+  }
 }

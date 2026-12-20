@@ -81,11 +81,12 @@ lines['trunk-open'] = "Inside Doctor Selim's trunk: a canteen, a field radio, a 
 // Practice missions a teacher sends: each step's lesson, and each question with its choices
 const pout = join(dir, 'practice.mjs');
 await build({ entryPoints: ['src/data/practice.ts'], bundle: true, format: 'esm', outfile: pout, logLevel: 'silent' });
-const { SKILLS } = await import(pathToFileURL(pout).href);
+const { SKILLS, demoCaptions } = await import(pathToFileURL(pout).href);
 // say the symbols the way a teacher would read them
-const speak = (t) => t.replace(/∩/g, ' heel bone ').replace(/\|/g, ' stroke ').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/ \+ /g, ' plus ').replace(/ = /g, ' equals ')
+const speak = (t) => t.replace(/∩/g, ' heel bone ').replace(/\|/g, ' stroke ').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/ − /g, ' minus ').replace(/−(\d)/g, 'minus $1').replace(/→/g, ' becomes ').replace(/ \+ /g, ' plus ').replace(/ = /g, ' equals ')
   .replace(/(\d),(\d{3})/g, '$1$2').replace(/\s+/g, ' ').trim();
 for (const sk of SKILLS) sk.steps.forEach((st, si) => {
+  if (st.demo) demoCaptions(st.demo).forEach((c, fi) => { lines[`demo-${sk.id}-${si}-${fi}`] = speak(c); });
   lines[`practice-${sk.id}-${si}`] = speak(`Step ${si + 1}: ${st.title}. ${st.learn}`);
   st.qs.forEach((qq, qi) => {
     lines[`practice-${sk.id}-${si}-q${qi}`] = speak(`${qq.q} ${qq.options.map((o, i) => `${letters[i]}: ${o}.`).join(' ')}`);

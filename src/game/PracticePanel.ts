@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { CanvasPlane, roundRect, wrapText } from './canvasText';
 import { drawCloseButton } from './guiArt';
-import { PASS, type PracticeQ, type SkillPath, type Visual } from '../data/practice';
+import { PASS, demoCaptions, type PracticeQ, type SkillPath, type Visual } from '../data/practice';
+import { drawDemo, demoFrameCount, glyphs } from './demoDraw';
 
 const PX = 1600, PH = 1000, M = 1.55;
 const k = M / PX;
@@ -15,7 +16,7 @@ const inside = (r: Rect, x: number, y: number) => x >= r[0] && x <= r[0] + r[2] 
 const SUBJECT_COLOR: Record<string, string> = { Math: '#2b6cb0', Science: '#2f7a2f', History: '#9c4a12' };
 
 export interface PracticeProgress { step: number; scores: number[] }
-type Mode = 'learn' | 'question' | 'result' | 'done';
+type Mode = 'learn' | 'demo' | 'question' | 'result' | 'done';
 
 /**
  * A practice mission from the teacher, on one canvas (works in the headset too):
@@ -36,6 +37,10 @@ export class PracticePanel {
   private qi = 0;
   private right = 0;
   private picked = -1;
+  /** "Show me how": which frame, how far its movement has played, and where to go back to after. */
+  private frame = 0;
+  private frameT = 1;
+  private demoBack: 'learn' | 'question' = 'learn';
   /** Sounds and voice. */
   onSound: ((s: 'click' | 'good' | 'bad' | 'fanfare') => void) | null = null;
   onVoice: ((key: string) => void) | null = null;
@@ -72,10 +77,24 @@ export class PracticePanel {
 
   hide() { this.group.visible = false; }
 
+  /** Plays the movement in a "Show me how" frame. */
+  update(dt: number) {
+    if (!this.group.visible || this.mode !== 'demo' || this.frameT >= 1) return;
+    this.frameT = Math.min(1, this.frameT + dt / 1.6);
+    this.draw();
+  }
+
+  private startDemo(from: 'learn' | 'question') {
+    this.demoBack = from; this.mode = 'demo'; this.frame = 0; this.frameT = 0;
+    this.draw(); this.speakNow();
+  }
+  private gotoFrame(f: number) { this.frame = f; this.frameT = 0; this.draw(); this.speakNow(); }
+
   private speakNow() {
     const s = this.skill; if (!s) return;
     const st = this.progress.step;
     if (this.mode === 'learn') this.onVoice?.(`practice-${s.id}-${st}`);
+    else if (this.mode === 'demo') this.onVoice?.(`demo-${s.id}-${st}-${this.frame}`);
     else if (this.mode === 'question' && this.picked < 0) this.onVoice?.(`practice-${s.id}-${st}-q${this.qi}`);
     else if (this.mode === 'done') this.onVoice?.('practice-done');
   }
@@ -100,6 +119,18 @@ export class PracticePanel {
     const s = this.skill; if (!s || !id) return null;
     const step = s.steps[this.progress.step];
     if (id === 'listen') { this.onSound?.('click'); this.speakNow(); return null; }
+    if (id === 'showme') { this.onSound?.('click'); this.startDemo(this.mode === 'question' ? 'question' : 'learn'); return null; }
+    if (this.mode === 'demo' && step.demo) {
+      const n = demoFrameCount(step.demo);
+      if (id === 'dnext') { this.onSound?.('click'); if (this.frame < n - 1) this.gotoFrame(this.frame + 1); return null; }
+      if (id === 'dback') { this.onSound?.('click'); if (this.frame > 0) this.gotoFrame(this.frame - 1); return null; }
+      if (id === 'dreplay') { this.onSound?.('click'); this.gotoFrame(0); return null; }
+      if (id === 'ddone') {
+        this.onSound?.('click');
+        if (this.demoBack === 'question') { this.mode = 'question'; this.draw(); return null; }
+        this.mode = 'question'; this.qi = 0; this.right = 0; this.picked = -1; this.draw(); this.speakNow(); return null;
+      }
+    }
     if (id === 'ready') { this.onSound?.('click'); this.mode = 'question'; this.qi = 0; this.right = 0; this.picked = -1; this.draw(); this.speakNow(); return null; }
     if (id === 'relearn') { this.onSound?.('click'); this.mode = 'learn'; this.draw(); this.speakNow(); return null; }
     if (id === 'finish') return 'close';
@@ -171,6 +202,7 @@ export class PracticePanel {
       this.drawPath(ctx, s);
       const top = 260;
       if (this.mode === 'learn') this.drawLearn(ctx, s, top);
+      else if (this.mode === 'demo') this.drawDemoMode(ctx, s, top);
       else if (this.mode === 'question') this.drawQuestion(ctx, s, top);
       else if (this.mode === 'result') this.drawResult(ctx, top);
       else this.drawDone(ctx, s, top);
@@ -209,7 +241,32 @@ export class PracticePanel {
       drawVisual(ctx, st.visual!, 830, top + 10, 700, 500);
     }
     this.button(ctx, 'listen', [70, PH - 150, 300, 86], '\u{1F50A} Hear it', '#8a6a3a');
+    if (st.demo) this.button(ctx, 'showme', [PX / 2 - 230, PH - 150, 460, 86], '\u25B6 Show me how', '#c27a12');
     this.button(ctx, 'ready', [PX - 470, PH - 150, 400, 86], 'I\u2019m ready \u25B6');
+  }
+
+  /** "Show me how": the worked example, frame by frame, with its caption and controls. */
+  private drawDemoMode(ctx: CanvasRenderingContext2D, s: SkillPath, top: number) {
+    const st = s.steps[this.progress.step];
+    const d = st.demo; if (!d) return;
+    const caps = demoCaptions(d), n = demoFrameCount(d);
+    ctx.textAlign = 'left'; ctx.fillStyle = BROWN; ctx.font = `bold 34px ${SANS}`;
+    ctx.fillText(`Show me how: ${st.title}`, 70, top + 26);
+    ctx.fillStyle = '#6b5a48'; ctx.font = `bold 24px ${SANS}`; ctx.textAlign = 'right';
+    ctx.fillText(`${this.frame + 1} of ${n}`, PX - 70, top + 26);
+    // the picture
+    ctx.fillStyle = '#fffaf0'; roundRect(ctx, 60, top + 50, PX - 120, 470, 24); ctx.fill();
+    ctx.strokeStyle = '#d8bf8a'; ctx.lineWidth = 4; ctx.stroke();
+    drawDemo(ctx, d, this.frame, this.frameT, 60, top + 50, PX - 120, 470);
+    // the caption, big
+    ctx.fillStyle = INK; ctx.font = `38px ${HAND}`; ctx.textAlign = 'center';
+    wrapText(ctx, caps[this.frame] ?? '', PX - 200).slice(0, 2).forEach((l, i) => ctx.fillText(l, PX / 2, top + 570 + i * 46));
+    // progress dots
+    for (let i = 0; i < n; i++) { ctx.fillStyle = i <= this.frame ? GOLD : '#d6c9ae'; ctx.beginPath(); ctx.arc(PX / 2 - ((n - 1) * 26) / 2 + i * 26, top + 650, 8, 0, Math.PI * 2); ctx.fill(); }
+    if (this.frame > 0) this.button(ctx, 'dback', [70, PH - 130, 240, 80], '\u25C0 Back', '#8a6a3a');
+    this.button(ctx, 'dreplay', [330, PH - 130, 320, 80], '\u21BB From the start', '#8a6a3a');
+    if (this.frame < n - 1) this.button(ctx, 'dnext', [PX - 400, PH - 130, 330, 80], 'Next \u25B6', '#c27a12');
+    else this.button(ctx, 'ddone', [PX - 520, PH - 130, 450, 80], this.demoBack === 'question' ? 'Back to the question \u25B6' : 'Now I try \u25B6');
   }
 
   private drawQuestion(ctx: CanvasRenderingContext2D, s: SkillPath, top: number) {
@@ -246,6 +303,7 @@ export class PracticePanel {
       ctx.fillStyle = INK; ctx.font = `34px ${SANS}`;
       wrapText(ctx, q.why, PX - 640).slice(0, 3).forEach((l, i) => ctx.fillText(l, 96, fy + 92 + i * 44));
       this.button(ctx, 'next', [PX - 450, PH - 140, 380, 86], this.qi < 2 ? 'Next \u25B6' : 'See my score');
+      if (!ok && st.demo) this.button(ctx, 'showme', [PX - 450, PH - 250, 380, 86], '\u25B6 Show me how', '#c27a12');
     }
   }
 
@@ -279,17 +337,6 @@ function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, c =
 function label(ctx: CanvasRenderingContext2D, t: string, x: number, y: number, size = 30, color = INK, align: CanvasTextAlign = 'center') {
   ctx.fillStyle = color; ctx.font = `bold ${size}px ${SANS}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); ctx.textBaseline = 'alphabetic';
 }
-/** Egyptian numerals: coils of rope (100), heel bones (10), strokes (1). */
-function glyphs(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, s: number) {
-  const h = Math.floor(n / 100), t = Math.floor((n % 100) / 10), o = n % 10;
-  ctx.strokeStyle = INK; ctx.lineWidth = s * 0.09; ctx.lineCap = 'round';
-  let cx = x;
-  for (let i = 0; i < h; i++) { ctx.beginPath(); for (let a = 0; a < Math.PI * 5; a += 0.2) { const rr = (s * 0.42 * a) / (Math.PI * 5); ctx.lineTo(cx + s * 0.45 + Math.cos(a) * rr, y + s * 0.5 + Math.sin(a) * rr); } ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx + s * 0.45, y + s * 0.05); ctx.lineTo(cx + s * 0.45, y + s * 0.5); ctx.stroke(); cx += s * 1.05; }
-  for (let i = 0; i < t; i++) { ctx.beginPath(); ctx.moveTo(cx + s * 0.1, y + s); ctx.lineTo(cx + s * 0.1, y + s * 0.45); ctx.arc(cx + s * 0.35, y + s * 0.45, s * 0.25, Math.PI, 0); ctx.lineTo(cx + s * 0.6, y + s); ctx.stroke(); cx += s * 0.8; }
-  for (let i = 0; i < o; i++) { ctx.beginPath(); ctx.moveTo(cx + s * 0.15, y + s * 0.1); ctx.lineTo(cx + s * 0.15, y + s); ctx.stroke(); cx += s * 0.35; }
-  return cx - x;
-}
-
 export function drawVisual(ctx: CanvasRenderingContext2D, v: Visual, x: number, y: number, w: number, h: number) {
   ctx.save();
   const cx = x + w / 2;

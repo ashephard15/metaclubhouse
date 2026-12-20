@@ -4353,6 +4353,7 @@ export class Engine {
     this.radio.update(dt);
     this.updateThoughts();
     this.whale.update(dt);
+    this.practice.update(dt);
     // tape measure over the dig grid: follow the pointer
     if (this.measureOverlay) {
       let hp: THREE.Vector3 | null = null;
