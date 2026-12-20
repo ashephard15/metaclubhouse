@@ -64,6 +64,7 @@ export class PracticePanel {
   get interactiveMeshes(): THREE.Object3D[] { return this.group.visible ? [this.x.mesh, this.top.mesh] : []; }
 
   open(skill: SkillPath, note: string | null, progress: PracticeProgress, position: THREE.Vector3, forward: THREE.Vector3) {
+    setOnPicLoad(() => { if (this.group.visible) this.draw(); });
     this.skill = skill; this.note = note ?? '';
     this.progress = { step: Math.min(4, progress.step ?? 0), scores: [...(progress.scores ?? [])] };
     this.mode = this.progress.step >= 4 ? 'done' : 'learn';
@@ -230,17 +231,24 @@ export class PracticePanel {
 
   private drawLearn(ctx: CanvasRenderingContext2D, s: SkillPath, top: number) {
     const st = s.steps[this.progress.step];
-    const hasPic = !!st.visual;
+    const hasPic = !!st.visual || !!st.demo;
     const tw = hasPic ? 720 : PX - 140;
     ctx.textAlign = 'left'; ctx.fillStyle = BROWN; ctx.font = `bold 40px ${SANS}`;
-    ctx.fillText(`Step ${this.progress.step + 1}: ${st.title}`, 70, top + 40);
+    const head = `Step ${this.progress.step + 1}: ${st.title}`, fit = Math.min(40, Math.floor((40 * (hasPic ? 740 : PX - 140)) / ctx.measureText(head).width));
+    ctx.font = `bold ${fit}px ${SANS}`; ctx.fillText(head, 70, top + 40);
     ctx.fillStyle = INK; ctx.font = `38px ${HAND}`;
     const lines = wrapText(ctx, st.learn, tw);
     lines.forEach((l, i) => ctx.fillText(l, 70, top + 110 + i * 52));
     if (hasPic) {
       ctx.fillStyle = '#fffaf0'; roundRect(ctx, 830, top + 10, 700, 500, 24); ctx.fill();
       ctx.strokeStyle = '#d8bf8a'; ctx.lineWidth = 4; ctx.stroke();
-      drawVisual(ctx, st.visual!, 830, top + 10, 700, 500);
+      if (st.visual) drawVisual(ctx, st.visual, 830, top + 10, 700, 500);
+      else if (st.demo) {
+        // no picture of its own: show the finished worked example, shrunk to fit
+        const W = 1100, H = 470, off = demoCanvas(W, H), oc = off.getContext('2d')!;
+        oc.clearRect(0, 0, W, H); drawDemo(oc, st.demo, demoFrameCount(st.demo) - 1, 1, 0, 0, W, H);
+        const sc = Math.min(680 / W, 480 / H); ctx.drawImage(off, 830 + 350 - (W * sc) / 2, top + 10 + 250 - (H * sc) / 2, W * sc, H * sc);
+      }
     }
     this.button(ctx, 'listen', [70, PH - 150, 300, 86], '\u{1F50A} Hear it', '#8a6a3a');
     if (st.demo) this.button(ctx, 'showme', [PX / 2 - 230, PH - 150, 460, 86], '\u25B6 Show me how', '#c27a12');
@@ -351,17 +359,19 @@ export function drawVisual(ctx: CanvasRenderingContext2D, v: Visual, x: number, 
         ctx.fillStyle = '#e9d3a0'; roundRect(ctx, bx, by, gw, gw, 30); ctx.fill(); ctx.strokeStyle = '#a77b3a'; ctx.lineWidth = 4; ctx.stroke();
         const per = Math.ceil(Math.sqrt(v.each));
         for (let i = 0; i < v.each; i++) dot(ctx, bx + gw * ((i % per) + 0.5) / per, by + gw * (Math.floor(i / per) + 0.5) / per, Math.min(22, gw / per / 3));
+        label(ctx, `${(g + 1) * v.each}`, bx + gw / 2, by + gw + 30, 30, GOLD);
       }
-      label(ctx, `${v.groups} groups of ${v.each}`, cx, y + 360, 34);
+      label(ctx, `${v.groups} groups of ${v.each}: ${Array(v.groups).fill(v.each).join(' + ')}`, cx, y + 360, 32);
       label(ctx, `${v.groups} \u00d7 ${v.each} = ${v.groups * v.each}`, cx, y + 420, 44, BROWN);
       break;
     }
     case 'array': {
       const cell = Math.min(70, (w - 120) / v.cols, 300 / v.rows);
       const ax = cx - (v.cols * cell) / 2, ay = y + 60;
-      for (let r = 0; r < v.rows; r++) for (let c = 0; c < v.cols; c++) dot(ctx, ax + (c + 0.5) * cell, ay + (r + 0.5) * cell, cell * 0.32);
-      label(ctx, `${v.rows} rows of ${v.cols}`, cx, ay + v.rows * cell + 50, 32);
-      label(ctx, `${v.rows} \u00d7 ${v.cols} = ${v.rows * v.cols}`, cx, ay + v.rows * cell + 110, 44, BROWN);
+      for (let r = 0; r < v.rows; r++) { for (let c = 0; c < v.cols; c++) dot(ctx, ax + (c + 0.5) * cell, ay + (r + 0.5) * cell, cell * 0.32); label(ctx, `row ${r + 1}`, ax - 20, ay + (r + 0.5) * cell, 22, '#6b5a48', 'right'); }
+      label(ctx, `${v.rows} rows of ${v.cols}`, cx, ay + v.rows * cell + 40, 32);
+      label(ctx, `${v.rows} \u00d7 ${v.cols} = ${v.rows * v.cols}`, cx, ay + v.rows * cell + 95, 44, BROWN);
+      if (v.note) label(ctx, v.note, cx, ay + v.rows * cell + 150, 26, '#6b5a48');
       break;
     }
     case 'share': {
@@ -386,7 +396,9 @@ export function drawVisual(ctx: CanvasRenderingContext2D, v: Visual, x: number, 
         ctx.fillStyle = col as string; roundRect(ctx, x + 60, by, (bw * len) / max, 60, 14); ctx.fill();
         if (i === 1) for (let s = 1; s * len < max + 0.01; s++) { ctx.strokeStyle = '#2b6cb0'; ctx.setLineDash([8, 8]); ctx.lineWidth = 3; roundRect(ctx, x + 60 + (bw * len * s) / max, by, (bw * len) / max, 60, 14); if (s * len + len <= max + 0.01) ctx.stroke(); }
         ctx.setLineDash([]);
+        if (i === 1) for (let s = 0; (s + 1) * len <= max + 0.01; s++) label(ctx, `${s + 1}`, x + 60 + (bw * len * (s + 0.5)) / max, by + 30, 28, s ? '#2b6cb0' : '#fff');
       });
+      label(ctx, `The short one fits ${v.a[1] / v.b[1]} times.`, cx, y + 380, 28, '#6b5a48');
       label(ctx, `${v.a[1]} \u00f7 ${v.b[1]} = ${v.a[1] / v.b[1]} times as long`, cx, y + 430, 38, BROWN);
       break;
     }
@@ -397,12 +409,13 @@ export function drawVisual(ctx: CanvasRenderingContext2D, v: Visual, x: number, 
       for (let m = 0; m <= meters; m++) {
         ctx.beginPath(); ctx.moveTo(rx + m * per, ry); ctx.lineTo(rx + m * per, ry + 60); ctx.lineWidth = 4; ctx.stroke();
         label(ctx, `${m} m`, rx + m * per, ry + 106, 28); label(ctx, `${m * 100} cm`, rx + m * per, ry + 136, 22, '#8a6a10');
-        if (m < meters) for (let c = 1; c < 10; c++) { const tx = rx + m * per + (c * per) / 10; ctx.beginPath(); ctx.moveTo(tx, ry); ctx.lineTo(tx, ry + (c === 5 ? 40 : 22)); ctx.lineWidth = 2; ctx.stroke(); if (m === 0 || c === 5) label(ctx, `${m * 100 + c * 10}`, tx, ry + 66, 20, '#6b5a48'); }
+        if (m < meters) for (let c = 1; c < 10; c++) { const tx = rx + m * per + (c * per) / 10; ctx.beginPath(); ctx.moveTo(tx, ry); ctx.lineTo(tx, ry + (c === 5 ? 40 : 22)); ctx.lineWidth = 2; ctx.stroke(); if (meters === 1 || c === 5) label(ctx, `${m * 100 + c * 10}`, tx, ry + 66, 20, '#6b5a48'); }
       }
       // the length being shown
       ctx.fillStyle = '#c0392b'; roundRect(ctx, rx, ry - 50, per * v.m, 24, 12); ctx.fill();
       label(ctx, v.m === 1 ? '1 m = 100 cm' : `${v.m} m = ${Math.round(v.m * 100)} cm`, cx, y + 70, 40, BROWN);
-      label(ctx, 'Each little space is 10 cm. 10 spaces = 100 cm = 1 m', cx, y + 370, 28, '#6b5a48');
+      label(ctx, 'Each little space is 10 cm.', cx, y + 380, 28, '#6b5a48');
+      label(ctx, '10 spaces = 100 cm = 1 m', cx, y + 420, 28, '#6b5a48');
       break;
     }
     case 'rect': {
@@ -410,7 +423,8 @@ export function drawVisual(ctx: CanvasRenderingContext2D, v: Visual, x: number, 
       ctx.fillStyle = '#efdcae'; ctx.fillRect(rx, ry, sw, sh); ctx.strokeStyle = BROWN; ctx.lineWidth = 8; ctx.strokeRect(rx, ry, sw, sh);
       label(ctx, v.w, cx, ry - 30, 32, BROWN); label(ctx, v.w, cx, ry + sh + 34, 32, BROWN);
       label(ctx, v.h, rx - 60, ry + sh / 2, 32, BROWN); label(ctx, v.h, rx + sw + 60, ry + sh / 2, 32, BROWN);
-      label(ctx, v.square ? 'Perimeter = 4 \u00d7 one side' : 'Perimeter = add all 4 sides', cx, y + 470, 32);
+      const a = parseFloat(v.w), b = parseFloat(v.h), unit = v.w.replace(/[\d.,\s]/g, '');
+      label(ctx, v.square ? `4 \u00d7 ${a} = ${4 * a} ${unit}` : `${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} ${unit}`, cx, y + 470, 32, BROWN);
       break;
     }
     case 'blocks': {
@@ -433,8 +447,9 @@ export function drawVisual(ctx: CanvasRenderingContext2D, v: Visual, x: number, 
         const s = 100;
         ctx.save(); ctx.globalAlpha = 0; const gw = glyphs(ctx, v.n, 0, 0, s); ctx.restore();
         glyphs(ctx, v.n, cx - gw / 2, y + 120, s);
-        label(ctx, `= ${v.n}`, cx, y + 330, 54, BROWN);
-        label(ctx, 'heel bone = 10, stroke = 1', cx, y + 410, 28, '#6b5a48');
+        const parts = [...Array(Math.floor(v.n / 100)).fill(100), ...Array(Math.floor((v.n % 100) / 10)).fill(10), ...Array(v.n % 10).fill(1)];
+        label(ctx, `${parts.join(' + ')} = ${v.n}`, cx, y + 320, parts.length > 6 ? 34 : 44, BROWN);
+        label(ctx, 'coil = 100, heel bone = 10, stroke = 1', cx, y + 410, 28, '#6b5a48');
       }
       break;
     }
@@ -452,15 +467,157 @@ export function drawVisual(ctx: CanvasRenderingContext2D, v: Visual, x: number, 
     case 'steps': {
       const n = v.items.length, bw = (w - 60 - (n - 1) * 24) / n;
       v.items.forEach((t, i) => {
-        const bx = x + 30 + i * (bw + 24), by = y + 150;
-        ctx.fillStyle = '#efdcae'; roundRect(ctx, bx, by, bw, 180, 20); ctx.fill(); ctx.strokeStyle = '#a77b3a'; ctx.lineWidth = 4; ctx.stroke();
+        const bx = x + 30 + i * (bw + 24), by = y + 120;
+        ctx.fillStyle = '#efdcae'; roundRect(ctx, bx, by, bw, 260, 20); ctx.fill(); ctx.strokeStyle = '#a77b3a'; ctx.lineWidth = 4; ctx.stroke();
         label(ctx, `${i + 1}`, bx + bw / 2, by + 34, 34, BROWN);
-        ctx.fillStyle = INK; ctx.font = `bold 22px ${SANS}`; ctx.textAlign = 'center';
-        wrapText(ctx, t, bw - 20).forEach((l, j) => ctx.fillText(l, bx + bw / 2, by + 86 + j * 28));
-        if (i < n - 1) label(ctx, '\u25B6', bx + bw + 12, by + 90, 22, '#a77b3a');
+        ctx.fillStyle = INK; ctx.font = `bold ${n > 3 ? 25 : 28}px ${SANS}`; ctx.textAlign = 'center';
+        wrapText(ctx, t, bw - 16).forEach((l, j) => ctx.fillText(l, bx + bw / 2, by + 90 + j * 32));
+        if (i < n - 1) label(ctx, '\u25B6', bx + bw + 12, by + 130, 22, '#a77b3a');
       });
+      break;
+    }
+    case 'pics': {
+      const n = v.items.length, gap = v.arrows ? 70 : 24, iw = (w - 60 - (n - 1) * gap) / n, ih = v.note ? 300 : 350;
+      v.items.forEach((it, i) => {
+        const bx = x + 30 + i * (iw + gap), im = pic(it.src);
+        if (im) { const sc = Math.min(iw / im.width, (ih - 20) / im.height); ctx.drawImage(im, bx + iw / 2 - (im.width * sc) / 2, y + 20 + (ih - 20) / 2 - (im.height * sc) / 2, im.width * sc, im.height * sc); }
+        ctx.fillStyle = INK; ctx.font = `bold 26px ${SANS}`; ctx.textAlign = 'center';
+        wrapText(ctx, it.label, iw).slice(0, 3).forEach((l, j) => ctx.fillText(l, bx + iw / 2, y + ih + 34 + j * 30));
+        if (v.arrows && i < n - 1) label(ctx, '\u2192', bx + iw + gap / 2, y + ih / 2 + 20, 50, BROWN);
+      });
+      if (v.note) { ctx.fillStyle = BROWN; ctx.font = `bold 26px ${SANS}`; wrapText(ctx, v.note, w - 60).slice(0, 2).forEach((l, j) => ctx.fillText(l, cx, y + 440 + j * 32)); }
+      break;
+    }
+    case 'table': {
+      const cw = (w - 60) / 2, rh = Math.min(100, 400 / (v.rows.length + 1));
+      ctx.font = `bold 24px ${SANS}`; ctx.textAlign = 'center';
+      [v.head, ...v.rows].forEach((r, i) => {
+        const ry = y + 40 + i * rh;
+        ctx.fillStyle = i === 0 ? '#e9d3a0' : i % 2 ? '#fffaf0' : '#f6ead0'; ctx.fillRect(x + 30, ry, w - 60, rh);
+        ctx.strokeStyle = '#d8bf8a'; ctx.lineWidth = 2; ctx.strokeRect(x + 30, ry, cw, rh); ctx.strokeRect(x + 30 + cw, ry, cw, rh);
+        r.forEach((t, c) => { ctx.fillStyle = i === 0 ? BROWN : INK; ctx.font = `${i === 0 ? 'bold ' : ''}24px ${SANS}`; const ls = wrapText(ctx, t, cw - 24).slice(0, 3); ls.forEach((l, j) => ctx.fillText(l, x + 30 + cw * c + cw / 2, ry + rh / 2 + 8 + (j - (ls.length - 1) / 2) * 28)); });
+      });
+      break;
+    }
+    case 'swap': {
+      [v.a, v.b].forEach((p, i) => {
+        const bx = i ? x + w - 290 : x + 30;
+        ctx.fillStyle = '#efdcae'; roundRect(ctx, bx, y + 120, 260, 220, 24); ctx.fill(); ctx.strokeStyle = '#a77b3a'; ctx.lineWidth = 4; ctx.stroke();
+        label(ctx, p[0], bx + 130, y + 165, 32, BROWN);
+        ctx.fillStyle = INK; ctx.font = `24px ${SANS}`; ctx.textAlign = 'center'; wrapText(ctx, p[1], 220).forEach((l, j) => ctx.fillText(l, bx + 130, y + 225 + j * 30));
+      });
+      label(ctx, '\u21C4', cx, y + 230, 80, GREEN); label(ctx, 'swap', cx, y + 290, 26, GREEN);
+      label(ctx, 'No coins: each gets what they need.', cx, y + 420, 28, BROWN);
+      break;
+    }
+    case 'scale': {
+      ctx.strokeStyle = BROWN; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cx, y + 340); ctx.lineTo(cx, y + 110); ctx.moveTo(cx - 220, y + 110); ctx.lineTo(cx + 220, y + 110); ctx.moveTo(cx - 70, y + 340); ctx.lineTo(cx + 70, y + 340); ctx.stroke();
+      [[-1, v.left, '#c98a3a'], [1, v.right, '#b0703a']].forEach(([sd, t, col]) => {
+        const px = cx + (sd as number) * 220;
+        ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px, y + 110); ctx.lineTo(px - 80, y + 220); ctx.moveTo(px, y + 110); ctx.lineTo(px + 80, y + 220); ctx.stroke();
+        ctx.fillStyle = col as string; ctx.beginPath(); ctx.ellipse(px, y + 225, 100, 22, 0, 0, Math.PI * 2); ctx.fill();
+        label(ctx, t as string, px, y + 275, 28, INK);
+      });
+      label(ctx, 'level', cx, y + 80, 24, GREEN);
+      ctx.fillStyle = BROWN; ctx.font = `bold 28px ${SANS}`; ctx.textAlign = 'center'; wrapText(ctx, v.note, w - 60).forEach((l, j) => ctx.fillText(l, cx, y + 420 + j * 34));
+      break;
+    }
+    case 'ramp': {
+      const gy = y + 320;
+      ctx.fillStyle = '#c9a26a'; ctx.fillRect(x + 30, gy, w - 60, 14);
+      // left: lifting straight up
+      ctx.fillStyle = '#d9c39a'; ctx.fillRect(x + 220, gy - 200, 60, 200);
+      ctx.fillStyle = '#8a6a3a'; ctx.fillRect(x + 80, gy - 60, 70, 60);
+      ctx.strokeStyle = RED; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(x + 115, gy - 75); ctx.lineTo(x + 115, gy - 190); ctx.stroke();
+      ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(x + 95, gy - 185); ctx.lineTo(x + 135, gy - 185); ctx.lineTo(x + 115, gy - 225); ctx.fill();
+      label(ctx, 'Lift straight up:', x + 160, y + 390, 24, RED); label(ctx, 'BIG force, short way', x + 160, y + 425, 24, RED);
+      // right: the ramp
+      ctx.fillStyle = '#d9c39a'; ctx.beginPath(); ctx.moveTo(x + 360, gy); ctx.lineTo(x + w - 60, gy); ctx.lineTo(x + w - 60, gy - 200); ctx.fill();
+      const ang = Math.atan2(200, w - 420);
+      ctx.save(); ctx.translate(x + 470, gy - (110 * 200) / (w - 420)); ctx.rotate(-ang); ctx.fillStyle = '#8a6a3a'; ctx.fillRect(-35, -60, 70, 60);
+      ctx.strokeStyle = GREEN; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(45, -30); ctx.lineTo(120, -30); ctx.stroke(); ctx.fillStyle = GREEN; ctx.beginPath(); ctx.moveTo(115, -42); ctx.lineTo(140, -30); ctx.lineTo(115, -18); ctx.fill(); ctx.restore();
+      label(ctx, 'Push up a long ramp:', x + 520, y + 390, 24, GREEN); label(ctx, 'small force, longer way', x + 520, y + 425, 24, GREEN);
+      label(ctx, 'Same height, less force with the ramp.', cx, y + 60, 28, BROWN);
+      break;
+    }
+    case 'triangle': {
+      const r = 150, ty = y + 230, P = [0, 1, 2].map((i) => [cx + r * Math.cos(-Math.PI / 2 + (i * 2 * Math.PI) / 3), ty + r * Math.sin(-Math.PI / 2 + (i * 2 * Math.PI) / 3)]);
+      ctx.fillStyle = '#ffe2b0'; ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 10; ctx.beginPath(); P.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath(); ctx.fill(); ctx.stroke();
+      label(ctx, v.center, cx, ty + 20, 40, RED);
+      const mids = [0, 1, 2].map((i) => [(P[i][0] + P[(i + 1) % 3][0]) / 2, (P[i][1] + P[(i + 1) % 3][1]) / 2]);
+      const off = [[60, -20], [0, 40], [-60, -20]];
+      v.sides.forEach((t, i) => label(ctx, t, mids[i][0] + off[i][0], mids[i][1] + off[i][1], 32, BROWN));
+      label(ctx, v.note, cx, y + 450, 28, INK);
+      break;
+    }
+    case 'cartouche': {
+      ctx.fillStyle = '#f3e1b0'; ctx.strokeStyle = BROWN; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.ellipse(cx, y + 210, 120, 180, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 90, y + 410); ctx.lineTo(cx + 90, y + 410); ctx.stroke();
+      ctx.fillStyle = '#e2a52b'; ctx.beginPath(); ctx.arc(cx, y + 110, 38, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#b97a10'; ctx.lineWidth = 4; ctx.stroke();
+      label(ctx, 'RA', cx, y + 110, 22, BROWN);
+      label(ctx, 'mes', cx, y + 210, 34, INK); label(ctx, 'ses', cx, y + 280, 34, INK);
+      label(ctx, '\u2190 sun god Ra', cx + 140, y + 110, 24, BROWN, 'left'); label(ctx, 'goes first', cx + 168, y + 140, 22, BROWN, 'left');
+      label(ctx, 'oval = royal name', cx - 140, y + 240, 24, BROWN, 'right');
+      label(ctx, 'The oval protects the name.', cx, y + 465, 26, '#6b5a48');
+      break;
+    }
+    case 'nile': {
+      ctx.fillStyle = '#f1d9a0'; ctx.fillRect(x + 30, y + 30, w - 60, 440);
+      const rx = x + 200;
+      ctx.strokeStyle = '#7cb04a'; ctx.lineWidth = 80; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(rx, y + 460); ctx.bezierCurveTo(rx + 70, y + 330, rx - 60, y + 190, rx + 10, y + 80); ctx.stroke();
+      ctx.strokeStyle = '#3c8ed6'; ctx.lineWidth = 18; ctx.beginPath(); ctx.moveTo(rx, y + 460); ctx.bezierCurveTo(rx + 70, y + 330, rx - 60, y + 190, rx + 10, y + 80); ctx.stroke();
+      ctx.fillStyle = '#7cb04a'; ctx.beginPath(); ctx.moveTo(rx + 10, y + 90); ctx.lineTo(rx - 80, y + 40); ctx.lineTo(rx + 100, y + 40); ctx.fill(); ctx.lineCap = 'butt';
+      label(ctx, 'N \u2191', x + w - 80, y + 65, 30, INK);
+      label(ctx, 'Desert', x + 90, y + 300, 26, '#a07a3a'); label(ctx, 'Desert', x + w - 110, y + 420, 30, '#a07a3a');
+      if (v.travel) {
+        label(ctx, '\u2191 Floating north:', x + 300, y + 150, 26, '#1f5fa0', 'left'); label(ctx, 'the current carries you', x + 300, y + 182, 22, '#1f5fa0', 'left');
+        label(ctx, '\u2193 Sailing south:', x + 300, y + 260, 26, GREEN, 'left'); label(ctx, 'the north wind pushes', x + 300, y + 292, 22, GREEN, 'left');
+        label(ctx, 'to the sea', rx + 10, y + 52, 20, '#fff');
+      } else {
+        label(ctx, 'Blue = the Nile', x + 300, y + 150, 28, '#1f5fa0', 'left'); label(ctx, 'Green = farms and towns', x + 300, y + 195, 28, GREEN, 'left');
+        label(ctx, 'People lived by the water.', x + 300, y + 250, 28, BROWN, 'left');
+      }
+      break;
+    }
+    case 'pyramid': {
+      const by = y + 380;
+      ctx.fillStyle = '#e8c98e'; ctx.beginPath(); ctx.moveTo(cx - 200, by); ctx.lineTo(cx, by - 260); ctx.lineTo(cx + 200, by); ctx.fill();
+      ctx.fillStyle = '#cfa36a'; ctx.beginPath(); ctx.moveTo(cx + 40, by - 20); ctx.lineTo(cx, by - 260); ctx.lineTo(cx + 200, by); ctx.fill();
+      label(ctx, 'N', cx, y + 40, 32, RED); label(ctx, 'S', cx, by + 32, 30, INK); label(ctx, 'W', cx - 250, by - 110, 32, INK); label(ctx, 'E', cx + 250, by - 110, 32, INK);
+      label(ctx, 'Each side faces N, S, E or W', cx, y + 470, 26, BROWN);
+      label(ctx, 'Tomb for Khufu', cx - 250, y + 120, 24, BROWN); label(ctx, '~4,500 years ago', cx - 250, y + 150, 22, '#6b5a48');
+      break;
+    }
+    case 'grid': {
+      const cs = 100, gx = x + 50, gy = y + 60;
+      ctx.strokeStyle = '#a77b3a'; ctx.lineWidth = 2;
+      for (let i = 0; i <= 6; i++) { ctx.beginPath(); ctx.moveTo(gx + i * cs, gy); ctx.lineTo(gx + i * cs, gy + 3 * cs); ctx.stroke(); }
+      for (let j = 0; j <= 3; j++) { ctx.beginPath(); ctx.moveTo(gx, gy + j * cs); ctx.lineTo(gx + 6 * cs, gy + j * cs); ctx.stroke(); }
+      for (let i = 0; i < 6; i++) label(ctx, `${i + 1}`, gx + i * cs + cs / 2, gy + 3 * cs + 26, 22, '#6b5a48');
+      ctx.fillStyle = RED; ctx.fillRect(gx - 6, gy + 1.5 * cs - 30, 12, 60); label(ctx, 'stake', gx, gy + 1.5 * cs - 50, 22, RED);
+      ctx.strokeStyle = '#2b6cb0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(gx, gy + 1.5 * cs); ctx.lineTo(gx + 2.5 * cs, gy + 1.5 * cs); ctx.stroke();
+      dot(ctx, gx + 2.5 * cs, gy + 1.5 * cs, 16, '#e2b42b'); label(ctx, 'fossil', gx + 2.5 * cs, gy + 1.5 * cs + 34, 22, INK);
+      label(ctx, 'Each square = 1 m', gx + 3 * cs, gy - 26, 26, BROWN);
+      label(ctx, '2 and a half squares east = 2.5 m = 250 cm', cx, y + 440, 28, BROWN);
       break;
     }
   }
   ctx.restore();
+}
+
+/** The game's own pictures for lessons; a redraw is asked for when each one arrives. */
+const PICS = new Map<string, HTMLImageElement>();
+export let onPicLoad: (() => void) | null = null;
+export function setOnPicLoad(f: (() => void) | null) { onPicLoad = f; }
+function pic(name: string): HTMLImageElement | null {
+  let im = PICS.get(name);
+  if (!im) { im = new Image(); im.onload = () => onPicLoad?.(); im.src = `${import.meta.env.BASE_URL}assets/cutouts/${name}.png`; PICS.set(name, im); }
+  return im.complete && im.naturalWidth ? im : null;
+}
+let demoCnv: HTMLCanvasElement | null = null;
+function demoCanvas(w: number, h: number) {
+  if (!demoCnv) demoCnv = document.createElement('canvas');
+  if (demoCnv.width !== w || demoCnv.height !== h) { demoCnv.width = w; demoCnv.height = h; }
+  return demoCnv;
 }
