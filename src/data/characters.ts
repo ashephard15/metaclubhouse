@@ -26,7 +26,7 @@ export interface Topic {
   /** Reward for asking (or for the correct answer). */
   reward?: { energyBars?: number; deben?: number };
   /** Opens a hands-on activity instead of answer buttons; `done` is what they say when you finish it. */
-  game?: 'scale' | 'hunt' | 'labels' | 'hint' | 'measure' | 'photos' | 'cliff' | 'timeline' | 'caseboard' | 'confess' | 'tape';
+  game?: 'fish' | 'scale' | 'hunt' | 'labels' | 'hint' | 'measure' | 'photos' | 'cliff' | 'timeline' | 'caseboard' | 'confess' | 'tape';
   done?: string;
   /** For a search: what they say while you are still looking. */
   progress?: string;
@@ -260,6 +260,11 @@ export const CHARACTERS: Character[] = [
         ],
       },
       { ask: 'Do you have anything to eat?', say: 'Hungry, are you? I grill fish caught fresh from the Nile, and I have sweet figs from the riverbank. Pay me in deben!', shop: 'ramses' },
+      {
+        ask: 'Can I help you catch fish?', subject: 'Math', game: 'fish', sets: 'nile-fishing',
+        say: 'Grab a line, explorer! I pay 1 deben for a tilapia, 2 deben for a catfish and 5 deben for a big Nile perch. Fill my basket with 10 deben of fish, and I will pay you for every one.',
+        done: 'A fine basket! Spend your deben at the market: a faience necklace costs 6 deben, a perfect gift for your best friend. Come back and fish any time!',
+      },
     ],
     giftThanks: 'A necklace for an old sailor? Ha! I will wear it for good luck on the river. Thank you, friend!',
   },

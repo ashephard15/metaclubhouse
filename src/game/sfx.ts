@@ -30,6 +30,8 @@ export class Sfx {
     o.stop(t0 + dur + 0.05);
   }
 
+  splash() { this.unlock(); this.tone(420, 0, 0.08, 'sine', 0.12); this.tone(260, 0.04, 0.18, 'sine', 0.1); this.tone(160, 0.1, 0.25, 'triangle', 0.06); }
+  bite() { this.unlock(); this.tone(660, 0, 0.06, 'square', 0.06); this.tone(660, 0.12, 0.06, 'square', 0.06); }
   click() { this.unlock(); this.tone(880, 0, 0.08, 'triangle', 0.1); }
   wrong() { this.unlock(); this.tone(220, 0, 0.18, 'square', 0.08); this.tone(180, 0.12, 0.22, 'square', 0.08); }
   correct() { this.unlock(); [523, 659, 784].forEach((f, i) => this.tone(f, i * 0.09, 0.3, 'triangle')); }

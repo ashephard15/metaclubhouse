@@ -28,6 +28,8 @@ import { sayKey } from '../data/sayKey';
 import { MathBoard, BOARD_H } from './MathBoard';
 import { EnergyPickup, drawDeben } from './EnergyPickup';
 import { ScalePanel } from './ScalePanel';
+import { FishingPanel } from './FishingPanel';
+import { FISH_LINES } from '../data/fishing';
 import { JournalPanel } from './JournalPanel';
 import { HUNT_FINDS, KIT_FLAG, HUNT_STARTED, HUNT_LINES, foundFlag, BURIED, BURIED_DONE, revealedFlag, gridToPx, pxToGrid, GRID, MEASURE_TOLERANCE, type HuntFind } from '../data/hunt';
 import { ShopPanel } from './ShopPanel';
@@ -203,6 +205,7 @@ export class Engine {
   private dialogue = new DialoguePanel();
   private board = new MathBoard();
   private scale = new ScalePanel();
+  private fishing = new FishingPanel();
   private journal = new JournalPanel();
   private exp = new ExpeditionPanel();
   private radio = new RadioPanel();
@@ -295,7 +298,7 @@ export class Engine {
     this.camera.position.set(0, 1.6, 0);
     this.rig.add(this.camera);
     this.scene.add(this.backdrop.group);
-    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group, this.exp.group, this.dig.group, this.radio.group, this.whale.group, this.casePanel.group, this.practice.group);
+    this.scene.add(this.rig, this.zoneGroup, this.dynamicGroup, this.panel.group, this.backpack.group, this.missions.group, this.phone.group, this.tablet.group, this.dialogue.group, this.puzzle.group, this.board.group, this.scale.group, this.shop.group, this.journal.group, this.exp.group, this.dig.group, this.radio.group, this.whale.group, this.casePanel.group, this.practice.group, this.fishing.group);
     window.addEventListener('pagehide', () => this.claimPickups()); // never lose an earned Energy Bar
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.2);
@@ -399,6 +402,7 @@ export class Engine {
     this.board.hide();
     this.topicPage = 0;
     this.scale.hide();
+    this.fishing.hide(); this.fishTopic = null;
     this.shop.hide();
     this.journal.hide();
     this.claimPickups();
@@ -1849,8 +1853,8 @@ export class Engine {
 
   // ---------------- interaction ----------------
   private interactTargets(): THREE.Object3D[] {
-    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.exp.interactiveMeshes, ...this.dig.interactiveMeshes, ...this.radio.interactiveMeshes, ...this.whale.interactiveMeshes, ...this.casePanel.interactiveMeshes, ...this.practice.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
-    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.shop.isOpen && !this.journal.isOpen && !this.exp.isOpen && !this.dig.isOpen && !this.radio.isOpen && !this.whale.isOpen && !this.casePanel.isOpen && !this.practice.isOpen) {
+    const t: THREE.Object3D[] = [...this.panel.interactiveMeshes, ...this.backpack.interactiveMeshes, ...this.missions.interactiveMeshes, ...this.phone.interactiveMeshes, ...this.tablet.interactiveMeshes, ...this.dialogue.interactiveMeshes, ...this.puzzle.interactiveMeshes, ...this.board.interactiveMeshes, ...this.scale.interactiveMeshes, ...this.fishing.interactiveMeshes, ...this.shop.interactiveMeshes, ...this.journal.interactiveMeshes, ...this.exp.interactiveMeshes, ...this.dig.interactiveMeshes, ...this.radio.interactiveMeshes, ...this.whale.interactiveMeshes, ...this.casePanel.interactiveMeshes, ...this.practice.interactiveMeshes, ...this.pickups.filter((p) => !p.collected).map((p) => p.plane.mesh)];
+    if (!this.panel.isOpen && !this.backpack.isOpen && !this.missions.isOpen && !this.phone.isOpen && !this.tablet.isOpen && !this.dialogue.isOpen && !this.puzzle.isOpen && !this.scale.isOpen && !this.fishing.isOpen && !this.shop.isOpen && !this.journal.isOpen && !this.exp.isOpen && !this.dig.isOpen && !this.radio.isOpen && !this.whale.isOpen && !this.casePanel.isOpen && !this.practice.isOpen) {
       t.push(...this.hubItems.values(), ...this.hubTargets, ...this.characterNodes, ...this.spotNodes.filter((n) => n.visible), ...this.mysteryNodes);
       for (const n of this.artifactNodes) t.push(n.node);
       for (const p of this.portalNodes) t.push(p.node); // whole portal (swirl + hit area) is clickable
@@ -1867,7 +1871,7 @@ export class Engine {
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       if (o.userData.panelAction || o.userData.backpackAction || o.userData.missionAction || o.userData.deviceAction) return { kind: 'panel', object: o, point: h.point };
-      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.shopAction || o.userData.journalAction || o.userData.expAction || o.userData.digAction || o.userData.radioAction || o.userData.whaleAction || o.userData.caseAction || o.userData.practiceAction) return { kind: 'panel', object: o, point: h.point };
+      if (o.userData.dialogueAction || o.userData.puzzleAction || o.userData.boardAction || o.userData.pickupAction || o.userData.scaleAction || o.userData.fishAction || o.userData.shopAction || o.userData.journalAction || o.userData.expAction || o.userData.digAction || o.userData.radioAction || o.userData.whaleAction || o.userData.caseAction || o.userData.practiceAction) return { kind: 'panel', object: o, point: h.point };
       if (o.userData.mystery) return { kind: 'mystery', step: o.userData.mystery, point: h.point };
       if (o.userData.clubAction) return { kind: 'club', action: o.userData.clubAction, point: h.point, box: o.userData.walkBox };
       for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.spot !== undefined) return { kind: 'spot', index: q.userData.spot, point: h.point };
@@ -1956,6 +1960,7 @@ export class Engine {
       return;
     }
     if (hit.kind === 'panel' && hit.object.userData.scaleAction) { this.scaleAction(hit.object); return; }
+    if (hit.kind === 'panel' && hit.object.userData.fishAction) { this.fishAction(hit.object); return; }
     if (hit.kind === 'panel' && hit.object.userData.shopAction) { this.shopAction(hit.object); return; }
     if (hit.kind === 'panel' && hit.object.userData.pickupAction) { this.collectPickup(hit.object.userData.pickupAction as EnergyPickup); return; }
     if (hit.kind === 'panel' && hit.object.userData.boardAction) { if (hit.object.userData.boardAction === 'close') { this.sfx.click(); this.board.hide(); } return; }
@@ -3524,6 +3529,40 @@ export class Engine {
     this.scale.open(at, L.fwd);
   }
 
+  private fishTopic: { c: Character; t: Topic; i: number } | null = null;
+
+  /** Fishing from Ramses' boat (can be played again: the basket is paid every time). */
+  private openFishing(c: Character, t: Topic, i: number) {
+    const L = this.talkLayout;
+    if (!L) return;
+    this.fishTopic = { c, t, i };
+    this.dialogue.group.visible = false;
+    const at = L.pos.clone().addScaledVector(L.fwd, 1.25).addScaledVector(L.right, L.offset);
+    at.y = L.pos.y - 0.08;
+    this.fishing.onSound = (snd) => {
+      if (snd === 'good' || snd === 'bad') this.panelAnswer(snd, 'river:fishing', 'Math');
+      if (snd === 'good') this.sfx.correct(); else if (snd === 'bad') this.sfx.wrong(); else if (snd === 'splash') this.sfx.splash(); else if (snd === 'bite') this.sfx.bite(); else this.sfx.click();
+    };
+    this.fishing.onVoice = (key) => { if (FISH_LINES[key] || key.startsWith('fish-')) this.narrator.play(key); };
+    this.fishing.onDone = (deben, clue) => {
+      const ft = this.fishTopic;
+      this.fishTopic = null;
+      this.setVitals({ deben: this.state.deben + deben });
+      this.learn(ft?.t.sets);
+      if (clue) this.learn('fish-fossil-tooth');
+      if (!ft) return;
+      this.dialogue.group.visible = true;
+      const line = ft.t.done ?? 'Thank you!';
+      this.showTopics(ft.c, line);
+      this.speakAs(ft.c, `t${ft.i}-done`, line);
+    };
+    this.fishing.open(at, L.fwd);
+  }
+
+  private fishAction(obj: THREE.Object3D) {
+    if (this.fishing.action(obj) === 'close') { this.sfx.click(); this.fishing.hide(); this.fishTopic = null; this.backToTalk(); }
+  }
+
   private scaleAction(obj: THREE.Object3D) {
     if (this.scale.action(obj) === 'close') { this.sfx.click(); this.scale.hide(); this.scaleTopic = null; this.backToTalk(); }
   }
@@ -3701,6 +3740,7 @@ export class Engine {
       this.openExp('labels');
       return;
     }
+    if (t.game === 'fish') { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openFishing(c, t, i); return; }
     if (t.game === 'scale' && !(t.sets && this.flags.has(t.sets))) { this.showTopics(c, t.say); this.speakAs(c, `t${i}`, t.say); this.openScale(c, t, i); return; }
     if (t.options && !(t.sets && this.flags.has(t.sets))) {
       this.pendingTask = i;
@@ -3947,6 +3987,7 @@ export class Engine {
     this.dialogue.hide();
     this.board.hide();
     this.scale.hide();
+    this.fishing.hide(); this.fishTopic = null;
     this.shop.hide();
     this.journal.hide();
     this.exp.hide();
@@ -4116,7 +4157,7 @@ export class Engine {
   private grabHintUntil = 0;
   private updateGrabHint(t: number) {
     if (this.grabHintDone || !this.renderer.xr.isPresenting) { if (this.grabHint) this.grabHint.mesh.visible = false; return; }
-    const open = [this.dialogue.group, this.exp.group, this.journal.group, this.panel.group, this.puzzle.group, this.scale.group, this.shop.group].find((gr) => gr.visible);
+    const open = [this.dialogue.group, this.exp.group, this.journal.group, this.panel.group, this.puzzle.group, this.scale.group, this.fishing.group, this.shop.group].find((gr) => gr.visible);
     if (!open) { if (this.grabHint) this.grabHint.mesh.visible = false; return; }
     if (!this.grabHint) {
       this.grabHint = makeLabel('✋ Squeeze the grip to move this panel', 0.75, '#fff8e1', 'rgba(30,60,110,0.85)');
@@ -4177,6 +4218,7 @@ export class Engine {
     this.puzzle.setHovered(panelHovers[0] ?? null);
     this.board.setHovered(panelHovers[0] ?? null);
     this.scale.setHovered(panelHovers[0] ?? null);
+    this.fishing.setHovered(panelHovers[0] ?? null);
     this.journal.setHovered(panelHovers[0] ?? null);
     this.shop.setHovered(panelHovers[0] ?? null);
     for (const p of this.pickups) p.setHovered(p.plane.mesh === panelHovers[0]);
@@ -4285,6 +4327,7 @@ export class Engine {
     this.puzzle.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.board.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.scale.setHovered(hit?.kind === 'panel' ? hit.object : null);
+    this.fishing.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.journal.setHovered(hit?.kind === 'panel' ? hit.object : null);
     this.exp.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
     this.dig.setHover(hit?.kind === 'panel' ? hit.object : null, hit?.kind === 'panel' ? hit.point : null);
@@ -4354,6 +4397,7 @@ export class Engine {
     this.updateThoughts();
     this.whale.update(dt);
     this.practice.update(dt);
+    this.fishing.update(dt);
     // tape measure over the dig grid: follow the pointer
     if (this.measureOverlay) {
       let hp: THREE.Vector3 | null = null;

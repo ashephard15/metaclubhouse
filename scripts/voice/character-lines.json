@@ -575,6 +575,18 @@
   "character": "Captain Ramses (Boat Captain)",
   "text": "Hungry, are you? I grill fish caught fresh from the Nile, and I have sweet figs from the riverbank. Pay me in deben!"
  },
+ "c-ramses-t5": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "Grab a line, explorer! I pay 1 deben for a tilapia, 2 deben for a catfish and 5 deben for a big Nile perch. Fill my basket with 10 deben of fish, and I will pay you for every one."
+ },
+ "c-ramses-t5-done": {
+  "voice": "am_onyx",
+  "speed": 0.95,
+  "character": "Captain Ramses (Boat Captain)",
+  "text": "A fine basket! Spend your deben at the market: a faience necklace costs 6 deben, a perfect gift for your best friend. Come back and fish any time!"
+ },
  "c-ramses-gift": {
   "voice": "am_onyx",
   "speed": 0.95,

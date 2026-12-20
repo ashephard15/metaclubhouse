@@ -568,5 +568,19 @@
  "demo-m-numerals-3-0": "f1510c830aec99c0c7def31790523fa54684f20b",
  "demo-m-numerals-3-1": "715df8c178493bc58a4bf7278ff9a2c6c9414941",
  "demo-m-numerals-3-2": "9f66b241097e5aa4dd569b8d0de5bb0e8cb57c78",
- "demo-m-numerals-3-3": "099253d693a39105613a9497d84d5670f6918010"
+ "demo-m-numerals-3-3": "099253d693a39105613a9497d84d5670f6918010",
+ "fish-start": "2825e6689d107435130aa2e14a9a84b34a045401",
+ "fish-bite": "8f4847be315e5a053807bf464d5da66afbabb95d",
+ "fish-big": "33c218ac7f8ab9a41d3f43f124354edf21a98ae3",
+ "fish-keep-puffer": "ee8cd8376fa58eeb5eb4ebf9f463031ddeaeb036",
+ "fish-sell": "761865528b0657a225135e98764682cbbbf60cb6",
+ "fish-sell-wrong": "9544a9cc26f8039092f4a58f38fc1cbc069be9c3",
+ "fish-paid": "858ca5dd03b30e3f6667133eaf67a89f62a9e846",
+ "fish-tilapia": "5e771d60c71dff9f6b32522fcdc5be00ce34b346",
+ "fish-catfish": "ee08d69b7899999d74f3230c9164ddd2fdc28f1d",
+ "fish-perch": "4a966da9c4e44f30d125478fa234853c9139c63f",
+ "fish-puffer": "fa0553f21d46aed6e8b3ec85db55bcc15f6adf9e",
+ "fish-sandal": "d56b495d698745e2f2cf353690d0c83df998d86e",
+ "fish-croc": "9fb2d22f2fb1c8fbfd552eafa68ce080776a3177",
+ "fish-fossil": "15a47bc08022d10207e719397e1deca07da8b562"
 }

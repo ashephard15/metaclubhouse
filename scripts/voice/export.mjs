@@ -69,6 +69,9 @@ for (const z of Object.values(ZONE_VIEWS)) for (const v of Object.values(z.views
 const hout = join(dir, 'hunt.mjs');
 await build({ entryPoints: ['src/data/hunt.ts'], bundle: true, format: 'esm', outfile: hout, logLevel: 'silent' });
 Object.assign(lines, (await import(pathToFileURL(hout).href)).HUNT_LINES);
+const fout = join(dir, 'fishing.mjs');
+await build({ entryPoints: ['src/data/fishing.ts'], bundle: true, format: 'esm', outfile: fout, logLevel: 'silent' });
+{ const F = await import(pathToFileURL(fout).href); Object.assign(lines, F.FISH_LINES); for (const c of Object.values(F.CATCHES)) lines[`fish-${c.id}`] = c.fact; }
 lines['hint-lantern-use'] = "It's too dark in here! Open your backpack and take out the Oil Lantern.";
 lines['hint-lantern-find'] = "It's too dark in here! Go back to the Clubhouse and find the Oil Lantern.";
 lines['already'] = "You already found this one! Great memory, explorer!";
