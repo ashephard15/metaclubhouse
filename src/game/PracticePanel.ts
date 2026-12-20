@@ -80,7 +80,9 @@ export class PracticePanel {
   /** Plays the movement in a "Show me how" frame. */
   update(dt: number) {
     if (!this.group.visible || this.mode !== 'demo' || this.frameT >= 1) return;
-    this.frameT = Math.min(1, this.frameT + dt / 1.6);
+    const d = this.skill?.steps[this.progress.step]?.demo;
+    // counting a meter by tens keeps pace with the voice (about half a second a mark)
+    this.frameT = Math.min(1, this.frameT + dt / (d?.k === 'ruler' && this.frame === 1 ? 6 : 1.6));
     this.draw();
   }
 
@@ -394,13 +396,13 @@ export function drawVisual(ctx: CanvasRenderingContext2D, v: Visual, x: number, 
       const per = rw / meters;
       for (let m = 0; m <= meters; m++) {
         ctx.beginPath(); ctx.moveTo(rx + m * per, ry); ctx.lineTo(rx + m * per, ry + 60); ctx.lineWidth = 4; ctx.stroke();
-        label(ctx, `${m} m`, rx + m * per, ry + 110, 28);
-        if (m < meters) for (let c = 1; c < 10; c++) { ctx.beginPath(); ctx.moveTo(rx + m * per + (c * per) / 10, ry); ctx.lineTo(rx + m * per + (c * per) / 10, ry + (c === 5 ? 40 : 22)); ctx.lineWidth = 2; ctx.stroke(); }
+        label(ctx, `${m} m`, rx + m * per, ry + 106, 28); label(ctx, `${m * 100} cm`, rx + m * per, ry + 136, 22, '#8a6a10');
+        if (m < meters) for (let c = 1; c < 10; c++) { const tx = rx + m * per + (c * per) / 10; ctx.beginPath(); ctx.moveTo(tx, ry); ctx.lineTo(tx, ry + (c === 5 ? 40 : 22)); ctx.lineWidth = 2; ctx.stroke(); if (m === 0 || c === 5) label(ctx, `${m * 100 + c * 10}`, tx, ry + 66, 20, '#6b5a48'); }
       }
       // the length being shown
       ctx.fillStyle = '#c0392b'; roundRect(ctx, rx, ry - 50, per * v.m, 24, 12); ctx.fill();
       label(ctx, v.m === 1 ? '1 m = 100 cm' : `${v.m} m = ${Math.round(v.m * 100)} cm`, cx, y + 70, 40, BROWN);
-      label(ctx, 'Each little mark is 10 cm', cx, y + 360, 28, '#6b5a48');
+      label(ctx, 'Each little space is 10 cm. 10 spaces = 100 cm = 1 m', cx, y + 370, 28, '#6b5a48');
       break;
     }
     case 'rect': {

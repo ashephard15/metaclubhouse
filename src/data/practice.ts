@@ -134,7 +134,7 @@ export const SKILLS: SkillPath[] = [
   {
     id: 'm-measure', subject: 'Math', title: 'Measuring and units', blurb: 'Meters and centimeters, converting, half meters',
     steps: [
-      { title: 'Meters and centimeters', demo: { k: 'ruler', m: 1 }, learn: 'We measure length in units. A meter is about one big step. A centimeter is tiny, about as wide as your finger. 100 centimeters make 1 meter.', visual: { k: 'ruler', m: 1 },
+      { title: 'Meters and centimeters', demo: { k: 'ruler', m: 1 }, learn: 'We measure length in units. A meter is about one big step. A centimeter is tiny, about as wide as your finger. 100 centimeters make 1 meter. On our ruler each little space is 10 centimeters, so 10 spaces make 1 meter.', visual: { k: 'ruler', m: 1 },
         qs: [q('Which unit is best for measuring a whale?', ['centimeters', 'meters', 'grams'], 1, 'Whales are huge, so we use the big unit: meters. Grams measure weight, not length.'),
              q('How many centimeters make 1 meter?', ['100', '10', '1,000'], 0, '100 cm = 1 m.'),
              q('Which is longer?', ['1 meter', '50 centimeters', 'They are the same'], 0, '1 m is 100 cm, which is longer than 50 cm.')] },
@@ -522,8 +522,9 @@ export function demoCaptions(d: Demo): string[] {
     }
     case 'ruler': {
       const whole = Math.floor(d.m), half = d.m - whole >= 0.5;
-      const out = [`How many centimeters is ${d.m} ${d.m === 1 ? 'meter' : 'meters'}? Each meter is 100 centimeters.`];
-      for (let i = 1; i <= whole; i++) out.push(`Meter ${i}: ${i * 100} centimeters.`);
+      const out = [`How many centimeters is ${d.m} ${d.m === 1 ? 'meter' : 'meters'}? Each little space on the ruler is 10 centimeters.`];
+      out.push('Count by tens: 10, 20, 30, 40, 50, 60, 70, 80, 90, 100. 10 spaces make 1 meter.');
+      for (let i = 2; i <= whole; i++) out.push(`Meter ${i}: ${i * 100} centimeters.`);
       if (half) out.push(`Half a meter more: 50 centimeters. Total ${Math.round(d.m * 100)}.`);
       out.push(`So ${d.m} m = ${Math.round(d.m * 100)} cm.`);
       return out;

@@ -344,18 +344,20 @@ export function drawDemo(ctx: CanvasRenderingContext2D, d: Demo, f: number, t: n
     }
     case 'ruler': {
       const meters = Math.max(1, Math.ceil(d.m)), rw = w - 120, rx = x + 60, ry = y + 140, per = rw / meters;
+      const whole = Math.floor(d.m), half = d.m % 1 >= 0.5;
+      // frame 0: empty; frame 1: count the first meter by tens; then one meter per frame, a half, and the total
+      const at = (k: number) => (k <= 0 ? 0 : k >= last ? d.m : Math.min(k, whole) + (half && k > whole ? 0.5 : 0));
+      const filled = f === last ? d.m : at(f);
+      const cur = f === last ? filled : f === 1 ? Math.floor(t * 10 + 0.0001) / 10 : lerp(at(f - 1), filled, ease(t));
       ctx.fillStyle = '#f7e6a6'; ctx.fillRect(rx, ry, rw, 80); ctx.strokeStyle = '#8a6a10'; ctx.lineWidth = 3; ctx.strokeRect(rx, ry, rw, 80);
       for (let m = 0; m <= meters; m++) {
         ctx.beginPath(); ctx.moveTo(rx + m * per, ry); ctx.lineTo(rx + m * per, ry + 60); ctx.lineWidth = 4; ctx.stroke();
-        label(ctx, `${m} m`, rx + m * per, ry + 110, 28);
-        if (m < meters) for (let c = 1; c < 10; c++) { ctx.beginPath(); ctx.moveTo(rx + m * per + (c * per) / 10, ry); ctx.lineTo(rx + m * per + (c * per) / 10, ry + (c === 5 ? 40 : 22)); ctx.lineWidth = 2; ctx.stroke(); }
+        label(ctx, `${m} m`, rx + m * per, ry + 106, 28); label(ctx, `${m * 100} cm`, rx + m * per, ry + 136, 22, '#8a6a10');
+        if (m < meters) for (let c = 1; c < 10; c++) { const tx = rx + m * per + (c * per) / 10; ctx.beginPath(); ctx.moveTo(tx, ry); ctx.lineTo(tx, ry + (c === 5 ? 40 : 22)); ctx.lineWidth = 2; ctx.stroke(); if (m === 0 || c === 5) label(ctx, `${m * 100 + c * 10}`, tx, ry + 66, m === 0 && f === 1 && c * 0.1 <= cur + 0.001 ? 26 : 20, m === 0 && f === 1 && c * 0.1 <= cur + 0.001 ? RED : '#6b5a48'); }
       }
-      const whole = Math.floor(d.m), half = d.m % 1 >= 0.5;
-      const filled = f === last ? d.m : f === 0 ? 0 : Math.min(f, whole) + (half && f > whole ? 0.5 : 0);
-      const prev = f === last ? d.m : f <= 1 ? 0 : Math.min(f - 1, whole) + (half && f - 1 > whole ? 0.5 : 0);
-      const cur = f === last ? filled : lerp(prev, filled, ease(t));
-      ctx.fillStyle = '#c0392bcc'; roundRect(ctx, rx, ry - 50, per * cur, 28, 14); ctx.fill();
-      if (filled) label(ctx, `${Math.round(cur * 100)} cm`, rx + per * cur, ry - 80, 36, RED);
+      if (cur > 0) { ctx.fillStyle = '#c0392bcc'; roundRect(ctx, rx, ry - 50, per * cur, 28, 14); ctx.fill(); }
+      if (cur > 0) label(ctx, `${Math.round(cur * 100)} cm`, rx + per * cur, ry - 80, 36, RED);
+      if (f <= 1) label(ctx, 'Each little space is 10 cm. 10 spaces = 100 cm = 1 m', cx, y + h - 50, 30, BROWN);
       if (f === last) eq(ctx, `${d.m} m = ${Math.round(d.m * 100)} cm`, cx, y + h - 50, t * 2);
       break;
     }
